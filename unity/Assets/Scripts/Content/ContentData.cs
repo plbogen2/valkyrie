@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -221,7 +221,14 @@ public class ContentData
     {
         foreach (string p in contentFiles)
         {
-            AddPackByGameType(checkGameType, packIsContainer, p);
+            try
+            {
+                AddPackByGameType(checkGameType, packIsContainer, p);
+            }
+            catch (System.Exception ex)
+            {
+                ValkyrieDebug.Log("Warning: Skipping broken content pack " + p + ": " + ex.Message);
+            }
         }
     }
 
@@ -341,14 +348,14 @@ public class ContentData
         if (d == null)
         {
             ValkyrieDebug.Log("Failed to get any data out of " + path + Path.DirectorySeparatorChar + "content_pack.ini!");
-            Application.Quit();
+            return null;
         }
 
         pack.name = d.Get("ContentPack", "name");
         if (pack.name.Equals(""))
         {
             ValkyrieDebug.Log("Failed to get name data out of " + path + Path.DirectorySeparatorChar + "content_pack.ini!");
-            Application.Quit();
+            return null;
         }
 
         // id can be empty/missing

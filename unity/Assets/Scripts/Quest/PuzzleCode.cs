@@ -100,7 +100,7 @@ public class PuzzleCode : Puzzle
         public Answer(string s)
         {
             state = new List<int>();
-            foreach (string part in s.Split(" ".ToCharArray()))
+            foreach (string part in s.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
             {
                 int temp = 0;
                 int.TryParse(part, out temp);
@@ -115,7 +115,8 @@ public class PuzzleCode : Puzzle
             {
                 r += i + " ";
             }
-            r = r.Substring(0, r.Length - 1);
+            if (r.Length > 0)
+                r = r.Substring(0, r.Length - 1);
             return r;
         }
     }
@@ -145,6 +146,7 @@ public class PuzzleCode : Puzzle
 
         public bool Correct()
         {
+            if (guess.Count < answer.state.Count) return false;
             for (int i = 0; i < answer.state.Count; i++)
             {
                 if (answer.state[i] != guess[i])
@@ -158,7 +160,7 @@ public class PuzzleCode : Puzzle
         public int CorrectSpot()
         {
             int r = 0;
-            for (int i = 0; i < answer.state.Count; i++)
+            for (int i = 0; i < answer.state.Count && i < guess.Count; i++)
             {
                 if (answer.state[i] == guess[i])
                 {

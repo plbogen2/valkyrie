@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections.Generic;
 using System.IO;
 using ValkyrieTools;
@@ -43,17 +43,24 @@ public class QuestLoader {
         // Go through all directories
         foreach (string p in questDirectories)
         {
-            // load quest
-            QuestData.Quest q = new QuestData.Quest(p);
-            // Check quest is valid and of the right type
-            if (q.valid && q.type.Equals(game.gameType.TypeName()))
+            try
             {
-                // Is the quest hidden?
-                if (!q.hidden || getHidden)
+                // load quest
+                QuestData.Quest q = new QuestData.Quest(p);
+                // Check quest is valid and of the right type
+                if (q.valid && q.type.Equals(game.gameType.TypeName()))
                 {
-                    // Add quest to quest list
-                    quests.Add(p, q);
+                    // Is the quest hidden?
+                    if (!q.hidden || getHidden)
+                    {
+                        // Add quest to quest list
+                        quests.Add(p, q);
+                    }
                 }
+            }
+            catch (System.Exception ex)
+            {
+                ValkyrieDebug.Log("Warning: Skipping broken quest " + p + ": " + ex.Message);
             }
         }
 
@@ -98,17 +105,24 @@ public class QuestLoader {
             // Go through all directories
             foreach (string p in questDirectories)
             {
-                // load quest with context
-                QuestData.Quest q = new QuestData.Quest(p, context);
-                // Check quest is valid and of the right type
-                if (q.valid && q.type.Equals(context.gameType))
+                try
                 {
-                    // Is the quest hidden?
-                    if (!q.hidden || getHidden)
+                    // load quest with context
+                    QuestData.Quest q = new QuestData.Quest(p, context);
+                    // Check quest is valid and of the right type
+                    if (q.valid && q.type.Equals(context.gameType))
                     {
-                        // Add quest to quest list
-                        quests.Add(p, q);
+                        // Is the quest hidden?
+                        if (!q.hidden || getHidden)
+                        {
+                            // Add quest to quest list
+                            quests.Add(p, q);
+                        }
                     }
+                }
+                catch (System.Exception ex)
+                {
+                    ValkyrieDebug.Log("Warning: Skipping broken quest " + p + ": " + ex.Message);
                 }
             }
 
