@@ -564,3 +564,9 @@ IMPORT_SUCCESS,Importação concluída com sucesso.
 ERROR_INVALID_ZIP_NAME,Nome de arquivo ZIP inválido. Esperado: {0}
 ERROR_MISSING_IMPORT_INI,Falta o arquivo import.ini obrigatório no arquivo ZIP.
 REQUIRED,Obrigatório
+
+ABOUT_CREDITS,Créditos e colaboradores
+ABOUT_CREDITS_CREATOR,Criador e desenvolvedor principal
+ABOUT_CREDITS_CORE,Colaboradores principais
+ABOUT_CREDITS_CONTRIBUTORS,Outros colaboradores
+ABOUT_LIBS_HEADER,Bibliotecas e recursos

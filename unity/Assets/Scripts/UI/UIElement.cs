@@ -22,6 +22,7 @@ namespace Assets.Scripts.UI
         protected static float textPaddingDefault = 0.25f;
 
         protected float textPadding = textPaddingDefault;
+        protected float textVerticalPadding = 0f;
 
         // Used for calculating text size
         protected GameObject textWidthObj;
@@ -265,6 +266,7 @@ namespace Assets.Scripts.UI
                     themedFrameSet = true;
                 }
             }
+            buttonCall = call;
             EnsureHoverEffect();
             ApplyCompactBestFit();
             if (text != null)
@@ -272,7 +274,6 @@ namespace Assets.Scripts.UI
                 var txt = text.GetComponent<UnityEngine.UI.Text>();
                 if (txt != null) txt.raycastTarget = false;
             }
-            buttonCall = call;
         }
 
         private void EnsureHoverEffect()
@@ -292,6 +293,7 @@ namespace Assets.Scripts.UI
         /// Adds button properties to background area and text.</remarks>
         public virtual void SetButtonWithParams(UnityEngine.Events.UnityAction<string> call, string value)
         {
+            buttonCallWithParams = call;
             UnityEngine.UI.Button uiButton = bg.AddComponent<UnityEngine.UI.Button>();
             uiButton.interactable = true;
             uiButton.onClick.AddListener(delegate { call(value); });
@@ -301,7 +303,7 @@ namespace Assets.Scripts.UI
                 uiButton.interactable = true;
                 uiButton.onClick.AddListener(delegate { call(value); } );
             }
-            buttonCallWithParams = call;
+            ApplyCompactBestFit();
         }
 
         /// <summary>
@@ -312,6 +314,16 @@ namespace Assets.Scripts.UI
         public void SetTextPadding(float pad)
         {
             textPadding = pad;
+        }
+
+        /// <summary>
+        /// Set vertical text padding.</summary>
+        /// <param name="pad">Padding in UIScaler units.</param>
+        /// <remarks>
+        /// Must be called before SetText.</remarks>
+        public void SetTextVerticalPadding(float pad)
+        {
+            textVerticalPadding = pad;
         }
 
         /// <summary>
@@ -367,8 +379,9 @@ namespace Assets.Scripts.UI
                 transform.anchorMax = Vector2.one;
                 transform.localPosition = Vector3.zero;
                 transform.localScale = Vector3.one;
-                transform.offsetMin = new Vector2(textPadding * UIScaler.GetPixelsPerUnit(), 0);
-                transform.offsetMax = new Vector2(-textPadding * UIScaler.GetPixelsPerUnit(), 0);
+                float ppu = UIScaler.GetPixelsPerUnit();
+                transform.offsetMin = new Vector2(textPadding * ppu, textVerticalPadding * ppu);
+                transform.offsetMax = new Vector2(-textPadding * ppu, -textVerticalPadding * ppu);
 
                 if (buttonCall != null)
                 {
@@ -403,6 +416,7 @@ namespace Assets.Scripts.UI
             {
                 uiText.text = content;
             }
+            ApplyCompactBestFit();
         }
 
         /// <summary>

@@ -41,18 +41,20 @@ namespace Assets.Scripts.UI.Screens
             CreateSystemAndAccessibilityElements(grid);
 
             float center = panelX + panelW * 0.5f;
+            float footerBtnW = Mathf.Min(12.4f, grid.ColumnWidth);
+            float footerGap = 1.6f;
             UIWidgets.Button(
-                center - 10.4f,
+                center - footerBtnW - footerGap * 0.5f,
                 footerY,
-                9.2f,
+                footerBtnW,
                 2.2f,
                 CommonStringKeys.BACK.Translate(),
                 delegate { Destroyer.Dialog(); new OptionsScreen(); },
                 UIWidgetButtonStyle.Destructive);
             UIWidgets.Button(
-                center + 1.2f,
+                center + footerGap * 0.5f,
                 footerY,
-                9.2f,
+                footerBtnW,
                 2.2f,
                 EXPORT_LOG.Translate(),
                 ExportLog,

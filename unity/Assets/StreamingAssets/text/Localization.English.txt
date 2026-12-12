@@ -27,6 +27,11 @@ ABILITY,Ability
 ABOUT,About
 ABOUT_FFG,Valkyrie is a game master helper tool inspired by Fantasy Flight Games' Descent: Road to Legend. Most images used are imported from FFG applications and are copyright FFG and other rights holders. Language flags are made by Freepik from www.flaticon.com.
 ABOUT_LIBS,Valkyrie uses DotNetZip-For-Unity, NativeFilePicker from yasirkula and has code derived from Unity Studio and .NET Ogg Vorbis Encoder.
+ABOUT_CREDITS,Credits & Contributors
+ABOUT_CREDITS_CREATOR,Creator & Lead Developer
+ABOUT_CREDITS_CORE,Core Contributors
+ABOUT_CREDITS_CONTRIBUTORS,Additional Contributors
+ABOUT_LIBS_HEADER,Libraries & Assets
 ACTIONS,Actions
 ACTIVATED,Activated
 ACTIVATION,Activation

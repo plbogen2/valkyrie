@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
@@ -32,6 +32,12 @@ public class NextStageButton
         // do not display the button bar when we are in the editor
         if (Game.Get().editMode)
             return;
+
+        bool reopenMinimap = BoardMinimap.IsOpen;
+        if (reopenMinimap)
+        {
+            BoardMinimap.Close();
+        }
 
         // Clean up everything marked as 'uiphase'
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.UIPHASE))
@@ -152,6 +158,11 @@ public class NextStageButton
         ui.SetFontSize(UIScaler.GetLargeFont());
         ui.SetButton(Next);
         ui.SetBGColor(bgColor);
+
+        if (reopenMinimap)
+        {
+            BoardMinimap.Open();
+        }
     }
 
     // Button pressed

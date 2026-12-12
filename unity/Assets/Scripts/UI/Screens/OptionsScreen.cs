@@ -63,7 +63,7 @@ namespace Assets.Scripts.UI.Screens
             CreateAudioElements(grid);
 
             float center = panelX + panelW * 0.5f;
-            float footerBtnW = 11.2f;
+            float footerBtnW = Mathf.Min(14.4f, grid.ColumnWidth);
             float footerGap = 1.2f;
             UIWidgets.Button(
                 center - footerBtnW - footerGap * 0.5f,
@@ -153,6 +153,7 @@ namespace Assets.Scripts.UI.Screens
                 ResolutionManager.SetFullscreen(next);
                 game.config.data.Add("UserConfig", "fullscreen", next ? "1" : "0");
                 game.config.Save();
+                Game.Get().StartCoroutine(ReloadOptionsScreenNextFrame());
             });
         }
 
@@ -201,7 +202,8 @@ namespace Assets.Scripts.UI.Screens
             {
                 game.config.data.Add("UserConfig", "tts", next ? "1" : "0");
                 game.config.Save();
-                if (!next) TextToSpeech.Stop();
+                if (next) TextToSpeech.WarmUp(Application.temporaryCachePath);
+                else TextToSpeech.Stop();
             });
         }
 

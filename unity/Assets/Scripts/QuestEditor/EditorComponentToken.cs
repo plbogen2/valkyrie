@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Text;
 using System.Collections.Generic;
 using Assets.Scripts.Content;
@@ -171,8 +171,27 @@ public class EditorComponentToken : EditorComponentEvent
     public void SelectType(string token)
     {
         tokenComponent.tokenName = token.Split(" ".ToCharArray())[0];
-        Game.Get().CurrentQuest.Remove(tokenComponent.sectionName);
-        Game.Get().CurrentQuest.Add(tokenComponent.sectionName);
+        Game game = Game.Get();
+        if (ToolsButton.IsEdgeWallOrDoorToken(tokenComponent.tokenName) &&
+            game != null &&
+            game.gameType is MoMGameType &&
+            game.CurrentQuest != null &&
+            game.CurrentQuest.qd != null &&
+            ToolsButton.SnapEdgeWallOrDoorToken(
+                tokenComponent.location,
+                tokenComponent.tokenName,
+                game.CurrentQuest.qd.components,
+                ToolsButton.BuildSideMap(game),
+                game.CurrentQuest.boardItems,
+                out Vector2 snappedPos,
+                out int snappedRot))
+        {
+            tokenComponent.location = snappedPos;
+            tokenComponent.locationSpecified = true;
+            tokenComponent.rotation = snappedRot;
+        }
+        game.CurrentQuest.Remove(tokenComponent.sectionName);
+        game.CurrentQuest.Add(tokenComponent.sectionName);
         Update();
     }
 

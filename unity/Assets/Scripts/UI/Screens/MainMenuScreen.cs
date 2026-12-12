@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Assets.Scripts.Content;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,6 +16,11 @@ namespace Assets.Scripts.UI.Screens
         private static readonly StringKey OPTIONS = new StringKey("val", "OPTIONS");
         private static readonly StringKey ABOUT_FFG = new StringKey("val", "ABOUT_FFG");
         private static readonly StringKey ABOUT_LIBS = new StringKey("val", "ABOUT_LIBS");
+        private static readonly StringKey ABOUT_CREDITS = new StringKey("val", "ABOUT_CREDITS");
+        private static readonly StringKey ABOUT_CREDITS_CREATOR = new StringKey("val", "ABOUT_CREDITS_CREATOR");
+        private static readonly StringKey ABOUT_CREDITS_CORE = new StringKey("val", "ABOUT_CREDITS_CORE");
+        private static readonly StringKey ABOUT_CREDITS_CONTRIBUTORS = new StringKey("val", "ABOUT_CREDITS_CONTRIBUTORS");
+        private static readonly StringKey ABOUT_LIBS_HEADER = new StringKey("val", "ABOUT_LIBS_HEADER");
         private static readonly StringKey START_QUEST = new StringKey("val", "START_QUEST");
         private static readonly StringKey LOAD_QUEST = new StringKey("val", "LOAD_QUEST");
         private static readonly Color BUTTON_BG_COLOR = new Color(0, 0.03f, 0f, 0.9f);
@@ -272,48 +277,181 @@ namespace Assets.Scripts.UI.Screens
             // This will destroy all, because we shouldn't have anything left at the main menu
             Destroyer.Destroy();
 
-            Sprite bannerSprite;
-            Texture2D newTex = Resources.Load("sprites/banner") as Texture2D;
+            Game game = Game.Get();
+            UIThemePalette theme = UITheme.Current;
+            UIThemeSprites.AddScreenBackdrop();
 
-            GameObject banner = new GameObject("banner");
-            banner.tag = Game.DIALOG;
+            float totalW = UIScaler.GetWidthUnits();
+            float totalH = UIScaler.GetHeightUnits();
+            float panelW = Mathf.Min(42.0f, totalW - 4.0f);
+            float panelH = Mathf.Min(25.4f, totalH - 3.6f);
+            float panelX = (totalW - panelW) * 0.5f;
+            float panelY = 1.8f;
 
-            banner.transform.SetParent(Game.Get().uICanvas.transform);
+            Assets.Scripts.UI.Widgets.UIWidgets.Panel(panelX, panelY, panelW, panelH, ABOUT.Translate());
 
-            RectTransform trans = banner.AddComponent<RectTransform>();
-            trans.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, 1 * UIScaler.GetPixelsPerUnit(), 7f * UIScaler.GetPixelsPerUnit());
-            trans.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, (UIScaler.GetWidthUnits() - 18f) * UIScaler.GetPixelsPerUnit() / 2f, 18f * UIScaler.GetPixelsPerUnit());
-            banner.AddComponent<CanvasRenderer>();
+            Texture2D bannerTex = Resources.Load("sprites/banner") as Texture2D;
+            if (bannerTex != null)
+            {
+                float bannerW = Mathf.Min(11.5f, panelW - 6.0f);
+                float bannerH = 3.2f;
+                GameObject bannerObj = new GameObject("AboutBanner");
+                bannerObj.tag = Game.DIALOG;
+                bannerObj.transform.SetParent(game.uICanvas.transform, false);
+                RectTransform bannerRt = bannerObj.AddComponent<RectTransform>();
+                bannerRt.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, (panelY + 1.85f) * UIScaler.GetPixelsPerUnit(), bannerH * UIScaler.GetPixelsPerUnit());
+                bannerRt.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, (totalW - bannerW) * 0.5f * UIScaler.GetPixelsPerUnit(), bannerW * UIScaler.GetPixelsPerUnit());
+                Image bannerImg = bannerObj.AddComponent<Image>();
+                bannerImg.sprite = Sprite.Create(bannerTex, new Rect(0, 0, bannerTex.width, bannerTex.height), Vector2.zero, 1);
+                bannerImg.preserveAspect = true;
+                bannerImg.raycastTarget = false;
+            }
 
+            if (!string.IsNullOrEmpty(game.version))
+            {
+                UIElement verEl = new UIElement();
+                verEl.SetLocation(panelX + 2.0f, bannerTex != null ? panelY + 5.10f : panelY + 1.95f, panelW - 4.0f, 1.2f);
+                verEl.SetText("v" + game.version, theme.Accent);
+                verEl.SetBGColor(Color.clear);
+                verEl.SetFont(game.gameType.GetHeaderFont());
+                verEl.SetFontSize(UIScaler.GetSmallFont());
+            }
 
-            Image image = banner.AddComponent<Image>();
-            bannerSprite = Sprite.Create(newTex, new Rect(0, 0, newTex.width, newTex.height), Vector2.zero, 1);
-            image.sprite = bannerSprite;
-            image.rectTransform.sizeDelta = new Vector2(18f * UIScaler.GetPixelsPerUnit(), 7f * UIScaler.GetPixelsPerUnit());
+            float footerH = 2.2f;
+            float footerY = panelY + panelH - footerH - 1.3f;
+            float scrollX = panelX + 2.0f;
+            float scrollY = bannerTex != null ? panelY + 6.55f : panelY + 3.4f;
+            float scrollW = panelW - 4.0f;
+            float scrollH = Mathf.Max(6.0f, footerY - scrollY - 0.9f);
 
-            UIElement ui = new UIElement();
-            ui.SetLocation((UIScaler.GetWidthUnits() - 30f) / 2, 10, 30, 6);
-            ui.SetText(ABOUT_FFG);
-            ui.SetFontSize(UIScaler.GetMediumFont());
+            UIElementScrollVertical scrollArea = new UIElementScrollVertical();
+            scrollArea.SetLocation(scrollX, scrollY, scrollW, scrollH);
+            scrollArea.SetBGColor(theme.Surface);
+            new UIElementBorder(scrollArea, theme.BorderDefault);
 
-            ui = new UIElement();
-            ui.SetLocation((UIScaler.GetWidthUnits() - 30f) / 2, 18, 30, 5);
-            ui.SetText(ABOUT_LIBS);
-            ui.SetFontSize(UIScaler.GetMediumFont());
+            float contentX = 0.5f;
+            float contentW = scrollW - 1.7f;
+            float y = 0.5f;
 
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetWidthUnits() - 5, UIScaler.GetBottom(-3), 5, 2);
-            ui.SetText(Game.Get().version);
-            ui.SetFontSize(UIScaler.GetMediumFont());
+            UIElement ffgEl = new UIElement(scrollArea.GetScrollTransform());
+            ffgEl.SetLocation(contentX, y, contentW, 4.4f);
+            ffgEl.SetText(ABOUT_FFG.Translate(), theme.PrimaryInk);
+            ffgEl.SetBGColor(Color.clear);
+            ffgEl.SetFont(game.gameType.GetFont());
+            ffgEl.SetFontSize(UIScaler.GetSmallFont());
+            ffgEl.SetTextAlignment(TextAnchor.UpperLeft);
+            y += 4.8f;
 
-            ui = new UIElement();
-            ui.SetLocation(1, UIScaler.GetBottom(-3), 8, 2);
-            ui.SetText(CommonStringKeys.BACK);
-            ui.SetFont(Game.Get().gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(GameStateManager.MainMenu);
-            ui.SetBGColor(BUTTON_BG_COLOR);
-            new UIElementBorder(ui);
+            y += AddAboutSectionHeader(scrollArea.GetScrollTransform(), contentX, y, contentW, ABOUT_CREDITS.Translate(), theme, game);
+            y += AddContributorRow(
+                scrollArea.GetScrollTransform(),
+                contentX,
+                y,
+                contentW,
+                ABOUT_CREDITS_CREATOR.Translate(),
+                "NPBruce",
+                theme,
+                game,
+                1.5f);
+            y += AddContributorRow(
+                scrollArea.GetScrollTransform(),
+                contentX,
+                y,
+                contentW,
+                ABOUT_CREDITS_CORE.Translate(),
+                "Quantumrunner, BenRQ, eorahil, redwolf2, estarriol, seinsinnes, plbogen2",
+                theme,
+                game,
+                2.4f);
+            y += AddContributorRow(
+                scrollArea.GetScrollTransform(),
+                contentX,
+                y,
+                contentW,
+                ABOUT_CREDITS_CONTRIBUTORS.Translate(),
+                "asn-d6, mayjak, LordPyrex, luisbmier, ambush404, chmod555, Sodiumbrella, Landar77, alexandershalin",
+                theme,
+                game,
+                2.5f);
+
+            y += 0.4f;
+            y += AddAboutSectionHeader(scrollArea.GetScrollTransform(), contentX, y, contentW, ABOUT_LIBS_HEADER.Translate(), theme, game);
+
+            UIElement libsEl = new UIElement(scrollArea.GetScrollTransform());
+            libsEl.SetLocation(contentX, y, contentW, 3.6f);
+            libsEl.SetText(ABOUT_LIBS.Translate(), theme.MutedInk);
+            libsEl.SetBGColor(Color.clear);
+            libsEl.SetFont(game.gameType.GetFont());
+            libsEl.SetFontSize(UIScaler.GetSmallFont());
+            libsEl.SetTextAlignment(TextAnchor.UpperLeft);
+            y += 4.0f;
+
+            scrollArea.SetScrollSize(y + 0.4f);
+
+            float backW = Mathf.Min(12.0f, panelW - 4.0f);
+            Assets.Scripts.UI.Widgets.UIWidgets.Button(
+                (totalW - backW) * 0.5f,
+                footerY,
+                backW,
+                footerH,
+                CommonStringKeys.BACK.Translate(),
+                GameStateManager.MainMenu,
+                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Destructive);
+        }
+
+        private static float AddAboutSectionHeader(
+            Transform parent,
+            float x,
+            float y,
+            float w,
+            string title,
+            UIThemePalette theme,
+            Game game)
+        {
+            UIElement hdr = new UIElement(parent);
+            hdr.SetLocation(x, y, w, 1.5f);
+            hdr.SetText(theme.SectionGlyph + title.ToUpperInvariant(), theme.Accent);
+            hdr.SetBGColor(theme.Elevated);
+            hdr.SetFont(game.gameType.GetHeaderFont());
+            hdr.SetFontSize(UIScaler.GetSmallFont());
+            hdr.SetTextPadding(0.4f);
+            hdr.SetTextAlignment(TextAnchor.MiddleLeft);
+            new UIElementBorder(hdr, theme.BorderDefault);
+            return 1.85f;
+        }
+
+        private static float AddContributorRow(
+            Transform parent,
+            float x,
+            float y,
+            float w,
+            string role,
+            string names,
+            UIThemePalette theme,
+            Game game,
+            float rowHeight)
+        {
+            float roleW = Mathf.Min(12.5f, w * 0.36f);
+            float namesX = x + roleW + 0.6f;
+            float namesW = w - roleW - 0.6f;
+
+            UIElement roleEl = new UIElement(parent);
+            roleEl.SetLocation(x, y, roleW, rowHeight);
+            roleEl.SetText(role, theme.MutedInk);
+            roleEl.SetBGColor(Color.clear);
+            roleEl.SetFont(game.gameType.GetFont());
+            roleEl.SetFontSize(UIScaler.GetSmallFont());
+            roleEl.SetTextAlignment(TextAnchor.UpperLeft);
+
+            UIElement namesEl = new UIElement(parent);
+            namesEl.SetLocation(namesX, y, namesW, rowHeight);
+            namesEl.SetText(names, theme.PrimaryInk);
+            namesEl.SetBGColor(Color.clear);
+            namesEl.SetFont(game.gameType.GetFont());
+            namesEl.SetFontSize(UIScaler.GetSmallFont());
+            namesEl.SetTextAlignment(TextAnchor.UpperLeft);
+
+            return rowHeight + 0.35f;
         }
 
         public void Exit()
@@ -324,54 +462,93 @@ namespace Assets.Scripts.UI.Screens
         private static void TryAttachBackdropVideo(UIElement bg, GameType gameType)
         {
             if (bg == null || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
                 return;
+            }
 
             string fileName = gameType is MoMGameType ? "bg_mom_loop.mp4" : "bg_descent_loop.mp4";
             string videoPath = System.IO.Path.Combine(Application.streamingAssetsPath, "theme", fileName);
-            if (!System.IO.File.Exists(videoPath))
+            if (Application.platform != RuntimePlatform.Android && !System.IO.File.Exists(videoPath))
+            {
                 return;
+            }
 
-            var videoObj = new GameObject("MainMenuBackdropVideo");
+            GameObject videoObj = new GameObject("MainMenuBackdropVideo");
             videoObj.tag = Game.DIALOG;
             videoObj.transform.SetParent(bg.GetTransform(), false);
-            var rt = videoObj.AddComponent<RectTransform>();
+            videoObj.transform.SetAsFirstSibling();
+
+            RectTransform rt = videoObj.AddComponent<RectTransform>();
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 
-            var raw = videoObj.AddComponent<RawImage>();
+            RawImage raw = videoObj.AddComponent<RawImage>();
             raw.color = Color.clear;
             raw.raycastTarget = false;
 
-            var renderTex = new RenderTexture(1920, 1080, 0);
+            RenderTexture renderTex = new RenderTexture(1920, 1080, 0);
             raw.texture = renderTex;
 
-            var player = videoObj.AddComponent<UnityEngine.Video.VideoPlayer>();
+            UnityEngine.Video.VideoPlayer player = videoObj.AddComponent<UnityEngine.Video.VideoPlayer>();
             player.playOnAwake = false;
             player.source = UnityEngine.Video.VideoSource.Url;
-            player.url = videoPath;
+            player.url = Application.platform == RuntimePlatform.Android
+                ? videoPath
+                : new System.Uri(videoPath).AbsoluteUri;
             player.isLooping = true;
             player.audioOutputMode = UnityEngine.Video.VideoAudioOutputMode.None;
             player.renderMode = UnityEngine.Video.VideoRenderMode.RenderTexture;
             player.targetTexture = renderTex;
             player.aspectRatio = UnityEngine.Video.VideoAspectRatio.FitOutside;
-            player.prepareCompleted += _ =>
+            player.sendFrameReadyEvents = true;
+
+            player.frameReady += (vp, frameIdx) =>
             {
-                if (raw != null) raw.color = Color.white;
-                player.Play();
+                if (raw != null)
+                {
+                    raw.color = Color.white;
+                }
+                if (vp != null)
+                {
+                    vp.sendFrameReadyEvents = false;
+                }
+            };
+            player.prepareCompleted += vp =>
+            {
+                if (vp != null)
+                {
+                    vp.Play();
+                }
+            };
+            player.errorReceived += (_, msg) =>
+            {
+                ValkyrieDebug.Log($"WARN: MainMenu backdrop video error ({fileName}): {msg}");
+                if (raw != null)
+                {
+                    raw.color = Color.clear;
+                }
             };
 
-            var cleanup = videoObj.AddComponent<RenderTextureCleanup>();
+            RenderTextureCleanup cleanup = videoObj.AddComponent<RenderTextureCleanup>();
             cleanup.target = renderTex;
+            cleanup.player = player;
             player.Prepare();
         }
 
         private class RenderTextureCleanup : MonoBehaviour
         {
             public RenderTexture target;
+            public UnityEngine.Video.VideoPlayer player;
+
             private void OnDestroy()
             {
+                if (player != null)
+                {
+                    player.Stop();
+                    player.targetTexture = null;
+                }
                 if (target != null)
                 {
                     target.Release();

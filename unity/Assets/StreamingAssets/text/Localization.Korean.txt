@@ -726,3 +726,9 @@ ERROR_INVALID_ZIP_NAME,잘못된 ZIP 파일 이름입니다. 예상: {0}
 ERROR_MISSING_IMPORT_INI,ZIP 파일에 필수 import.ini 파일이 누락되었습니다.
 OFFLINE_DUE_TO_ERROR,오프라인 (네트워크 오류)
 REPORT_ISSUE,문제 신고
+
+ABOUT_CREDITS,크레딧 및 기여자
+ABOUT_CREDITS_CREATOR,창시자 및 수석 개발자
+ABOUT_CREDITS_CORE,핵심 기여자
+ABOUT_CREDITS_CONTRIBUTORS,추가 기여자
+ABOUT_LIBS_HEADER,라이브러리 및 에셋

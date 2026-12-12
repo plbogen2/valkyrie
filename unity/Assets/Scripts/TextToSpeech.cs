@@ -20,8 +20,12 @@ public static class TextToSpeech
     private static readonly Regex WhitespaceRegex = new Regex(@"\s+", RegexOptions.Compiled);
     private static Process activeProcess;
     private static readonly object ProcessLock = new object();
+    private static readonly object ExeLock = new object();
     private static readonly ConcurrentQueue<Action> MainThreadActions = new ConcurrentQueue<Action>();
     private static int speechGeneration = 0;
+    private static int warmedUp = 0;
+    private static bool edgeExeProbed = false;
+    private static string cachedEdgeExe = null;
 
     public static bool IsEnabled()
     {
@@ -64,6 +68,18 @@ public static class TextToSpeech
         }
     }
 
+    public static void GetSynthesisTempPaths(string cacheFile, int generation, out string tempFile, out string textFile)
+    {
+        string suffix = "." + generation;
+        tempFile = cacheFile + suffix + ".tmp";
+        textFile = cacheFile + suffix + ".txt";
+    }
+
+    public static bool IsGenerationActive(int generation)
+    {
+        return Volatile.Read(ref speechGeneration) == generation;
+    }
+
     public static string FindEdgeTtsExecutable()
     {
         string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -91,7 +107,106 @@ public static class TextToSpeech
                 if (File.Exists(full)) return full;
             }
         }
+
+        foreach (string pythonRoot in new[]
+        {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Python"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Python")
+        })
+        {
+            if (string.IsNullOrEmpty(pythonRoot) || !Directory.Exists(pythonRoot)) continue;
+            try
+            {
+                foreach (string dir in Directory.GetDirectories(pythonRoot))
+                {
+                    string scriptsExe = Path.Combine(dir, "Scripts", "edge-tts.exe");
+                    if (File.Exists(scriptsExe)) return scriptsExe;
+                }
+            }
+            catch
+            {
+                // Ignore inaccessible Python directories
+            }
+        }
         return null;
+    }
+
+    private static string GetCachedEdgeTtsExecutable()
+    {
+        lock (ExeLock)
+        {
+            if (!edgeExeProbed)
+            {
+                cachedEdgeExe = FindEdgeTtsExecutable();
+                edgeExeProbed = true;
+            }
+            return cachedEdgeExe;
+        }
+    }
+
+    /// <summary>
+    /// Pre-warms executable discovery, cache directory, and TTS process/runtime in the background
+    /// so the first spoken line does not stall or time out on cold start.
+    /// </summary>
+    public static void WarmUp(string baseCachePath = null)
+    {
+        if (Interlocked.CompareExchange(ref warmedUp, 1, 0) != 0)
+        {
+            return;
+        }
+
+        string cacheRoot = !string.IsNullOrEmpty(baseCachePath) ? baseCachePath : Application.temporaryCachePath;
+        RuntimePlatform platform = Application.platform;
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(cacheRoot))
+                {
+                    Directory.CreateDirectory(Path.Combine(cacheRoot, "tts_cache"));
+                }
+
+                string edgeExe = GetCachedEdgeTtsExecutable();
+                if (!string.IsNullOrEmpty(edgeExe))
+                {
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = edgeExe,
+                        Arguments = "--version",
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    };
+                    using (Process proc = Process.Start(psi))
+                    {
+                        if (proc != null && !proc.WaitForExit(10000))
+                        {
+                            TryKillProcess(proc);
+                        }
+                    }
+                }
+                else if (platform == RuntimePlatform.WindowsPlayer || platform == RuntimePlatform.WindowsEditor)
+                {
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = "powershell.exe",
+                        Arguments = "-NoProfile -NonInteractive -WindowStyle Hidden -Command \"Add-Type -AssemblyName System.Speech; [void](New-Object System.Speech.Synthesis.SpeechSynthesizer)\"",
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    };
+                    using (Process proc = Process.Start(psi))
+                    {
+                        if (proc != null && !proc.WaitForExit(10000))
+                        {
+                            TryKillProcess(proc);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Warm-up is best-effort
+            }
+        });
     }
 
     public static void DrainMainThreadActions()
@@ -120,23 +235,22 @@ public static class TextToSpeech
             return;
         }
 
-        string edgeExe = FindEdgeTtsExecutable();
+        string edgeExe = GetCachedEdgeTtsExecutable();
         if (!string.IsNullOrEmpty(edgeExe))
         {
             ThreadPool.QueueUserWorkItem(_ => SynthesizeNeuralAndPlay(edgeExe, voice, text, cacheDir, cacheFile, gen));
             return;
         }
 
-        SpeakOfflineFallback(text);
+        SpeakOfflineFallback(text, gen);
     }
 
     private static void SynthesizeNeuralAndPlay(string edgeExe, string voice, string text, string cacheDir, string cacheFile, int gen)
     {
+        GetSynthesisTempPaths(cacheFile, gen, out string tempFile, out string textFile);
         try
         {
             Directory.CreateDirectory(cacheDir);
-            string tempFile = cacheFile + ".tmp";
-            string textFile = cacheFile + ".txt";
             File.WriteAllText(textFile, text, Encoding.UTF8);
 
             var psi = new ProcessStartInfo
@@ -146,35 +260,84 @@ public static class TextToSpeech
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
+            int exitCode = -1;
             using (Process proc = Process.Start(psi))
             {
-                if (proc != null) proc.WaitForExit(15000);
+                if (proc != null)
+                {
+                    int waitedMs = 0;
+                    const int timeoutMs = 30000;
+                    const int stepMs = 250;
+                    while (!proc.WaitForExit(stepMs))
+                    {
+                        waitedMs += stepMs;
+                        if (!IsGenerationActive(gen) || waitedMs >= timeoutMs)
+                        {
+                            TryKillProcess(proc);
+                            break;
+                        }
+                    }
+                    if (proc.HasExited)
+                    {
+                        exitCode = proc.ExitCode;
+                    }
+                }
             }
-            if (File.Exists(textFile)) File.Delete(textFile);
 
-            if (File.Exists(tempFile) && new FileInfo(tempFile).Length > 0)
+            if (exitCode == 0 && File.Exists(tempFile) && new FileInfo(tempFile).Length > 0)
             {
-                if (File.Exists(cacheFile)) File.Delete(cacheFile);
-                File.Move(tempFile, cacheFile);
-                MainThreadActions.Enqueue(() => PlayCachedAudio(cacheFile, gen));
+                if (!File.Exists(cacheFile))
+                {
+                    try
+                    {
+                        File.Move(tempFile, cacheFile);
+                    }
+                    catch
+                    {
+                        if (!File.Exists(cacheFile)) throw;
+                    }
+                }
+                if (IsGenerationActive(gen))
+                {
+                    MainThreadActions.Enqueue(() => PlayCachedAudio(cacheFile, gen));
+                }
                 return;
             }
-            if (File.Exists(tempFile)) File.Delete(tempFile);
         }
         catch (Exception ex)
         {
             ValkyrieTools.ValkyrieDebug.Log("Warning: neural TTS failed, falling back: " + ex.Message);
         }
-
-        if (Volatile.Read(ref speechGeneration) == gen)
+        finally
         {
-            MainThreadActions.Enqueue(() => SpeakOfflineFallback(text));
+            try { if (File.Exists(textFile)) File.Delete(textFile); } catch { }
+            try { if (File.Exists(tempFile)) File.Delete(tempFile); } catch { }
+        }
+
+        if (IsGenerationActive(gen))
+        {
+            MainThreadActions.Enqueue(() => SpeakOfflineFallback(text, gen));
+        }
+    }
+
+    private static void TryKillProcess(Process proc)
+    {
+        try
+        {
+            if (proc != null && !proc.HasExited)
+            {
+                proc.Kill();
+            }
+        }
+        catch
+        {
+            // Ignore already-exited process
         }
     }
 
     private static void PlayCachedAudio(string filePath, int gen)
     {
-        if (Volatile.Read(ref speechGeneration) != gen) return;
+        if (!IsGenerationActive(gen)) return;
         Game game = Game.Get();
         if (game != null && game.audioControl != null)
         {
@@ -182,8 +345,9 @@ public static class TextToSpeech
         }
     }
 
-    private static void SpeakOfflineFallback(string text)
+    private static void SpeakOfflineFallback(string text, int gen)
     {
+        if (!IsGenerationActive(gen)) return;
         try
         {
             ProcessStartInfo psi = BuildStartInfo();
@@ -194,6 +358,11 @@ public static class TextToSpeech
 
             lock (ProcessLock)
             {
+                if (activeProcess != null)
+                {
+                    TryKillProcess(activeProcess);
+                    try { activeProcess.Dispose(); } catch { }
+                }
                 activeProcess = proc;
             }
 
@@ -218,18 +387,8 @@ public static class TextToSpeech
         {
             if (activeProcess != null)
             {
-                try
-                {
-                    if (!activeProcess.HasExited)
-                    {
-                        activeProcess.Kill();
-                    }
-                    activeProcess.Dispose();
-                }
-                catch
-                {
-                    // Ignore already-exited TTS process
-                }
+                TryKillProcess(activeProcess);
+                try { activeProcess.Dispose(); } catch { }
                 activeProcess = null;
             }
         }

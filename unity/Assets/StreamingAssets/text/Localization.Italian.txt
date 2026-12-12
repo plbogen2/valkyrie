@@ -519,3 +519,9 @@ PUZZLE_SOLUTION,Soluzione
 ROUND,Round {0}
 TEXT_SIZE,Dimensione testo
 tower,Torre
+
+ABOUT_CREDITS,Crediti e collaboratori
+ABOUT_CREDITS_CREATOR,Creatore e sviluppatore principale
+ABOUT_CREDITS_CORE,Collaboratori principali
+ABOUT_CREDITS_CONTRIBUTORS,Altri collaboratori
+ABOUT_LIBS_HEADER,Librerie e risorse

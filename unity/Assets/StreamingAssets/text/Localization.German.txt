@@ -557,3 +557,9 @@ IMPORT_SUCCESS,Import erfolgreich abgeschlossen.
 ERROR_INVALID_ZIP_NAME,Ungültiger ZIP-Dateiname. Erwartet: {0}
 ERROR_MISSING_IMPORT_INI,In der ZIP-Datei fehlt die erforderliche import.ini-Datei.
 ROUND,Runde {0}
+
+ABOUT_CREDITS,Mitwirkende & Danksagungen
+ABOUT_CREDITS_CREATOR,Gründer & Hauptentwickler
+ABOUT_CREDITS_CORE,Hauptmitwirkende
+ABOUT_CREDITS_CONTRIBUTORS,Weitere Mitwirkende
+ABOUT_LIBS_HEADER,Bibliotheken & Ressourcen

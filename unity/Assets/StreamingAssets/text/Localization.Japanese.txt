@@ -776,3 +776,9 @@ STATS_MISSING_INFO,送信する前にシナリオを評価し、勝利したか�
 STATS_SEND_BUTTON,送信
 STATS_WELCOME,プレイありがとうございます。他のプレイヤーのために評価と感想を共有してください。プレイデータはシナリオ改善のため作者と共有されます。
 UPDATE,更新
+
+ABOUT_CREDITS,クレジットと貢献者
+ABOUT_CREDITS_CREATOR,創設者・リード開発者
+ABOUT_CREDITS_CORE,主な貢献者
+ABOUT_CREDITS_CONTRIBUTORS,その他の貢献者
+ABOUT_LIBS_HEADER,ライブラリとアセット

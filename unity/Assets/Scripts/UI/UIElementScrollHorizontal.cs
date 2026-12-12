@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace Assets.Scripts.UI
 {
@@ -38,16 +38,23 @@ namespace Assets.Scripts.UI
         public override void SetScrollSize(float size)
         {
             float width = size * UIScaler.GetPixelsPerUnit();
-            if (width < scrollBar.GetComponent<RectTransform>().rect.width)
+            float minWidth = scrollBG.GetComponent<RectTransform>().rect.width;
+            if (width < minWidth)
             {
-                width = scrollBar.GetComponent<RectTransform>().rect.width;
+                width = minWidth;
             }
             scrollArea.GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, 0, width);
+            RefreshScrollClipping();
         }
 
         public override void SetScrollPosition(float pos)
         {
             scrollArea.GetComponent<RectTransform>().anchoredPosition = new Vector2(pos + scrollArea.GetComponent<RectTransform>().rect.x, scrollArea.GetComponent<RectTransform>().anchoredPosition.y);
+            var rectMask = scrollBG.GetComponent<UnityEngine.UI.RectMask2D>();
+            if (rectMask != null)
+            {
+                rectMask.PerformClipping();
+            }
         }
 
         public override float GetScrollPosition()

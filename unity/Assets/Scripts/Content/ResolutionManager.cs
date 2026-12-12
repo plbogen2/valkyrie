@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -47,10 +47,16 @@ namespace Assets.Scripts
             };
         }
 
+        // Map boolean fullscreen flag to Unity FullScreenMode
+        public static FullScreenMode GetFullScreenMode(bool fullscreen)
+        {
+            return fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+        }
+
         // Set resolution using Unity API. fullscreen controls full screen vs windowed.
         public static void SetResolution(int width, int height, bool fullscreen)
         {
-            Screen.SetResolution(width, height, fullscreen);
+            Screen.SetResolution(width, height, GetFullScreenMode(fullscreen));
         }
 
         // Query fullscreen state
@@ -62,7 +68,7 @@ namespace Assets.Scripts
         // Set fullscreen state
         public static void SetFullscreen(bool fullscreen)
         {
-            // prefer assigning Screen.fullScreen for a simple toggle
+            Screen.fullScreenMode = GetFullScreenMode(fullscreen);
             Screen.fullScreen = fullscreen;
         }
     }

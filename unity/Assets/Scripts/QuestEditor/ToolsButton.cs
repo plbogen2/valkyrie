@@ -271,6 +271,166 @@ public class ToolsButton
             Mathf.Round(pos.y / step) * step);
     }
 
+    public static bool IsEdgeWallOrDoorToken(string tokenName)
+    {
+        if (string.IsNullOrEmpty(tokenName))
+        {
+            return false;
+        }
+        return tokenName.StartsWith("TokenWall", System.StringComparison.OrdinalIgnoreCase) ||
+               tokenName.StartsWith("TokenDoor", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static Dictionary<string, TileSideData> BuildSideMap(Game game)
+    {
+        Dictionary<string, TileSideData> sideMap = new Dictionary<string, TileSideData>();
+        if (game == null || game.cd == null)
+        {
+            return sideMap;
+        }
+        foreach (TileSideData ts in game.cd.Values<TileSideData>())
+        {
+            sideMap[ts.sectionName] = ts;
+        }
+        return sideMap;
+    }
+
+    public static Rect GetTileWorldRect(
+        QuestData.Tile tile,
+        Dictionary<string, TileSideData> sideMap,
+        Dictionary<string, Quest.BoardComponent> boardItems = null)
+    {
+        Vector2 unrot = new Vector2(7f, 7f);
+        if (boardItems != null &&
+            boardItems.TryGetValue(tile.sectionName, out Quest.BoardComponent bc) &&
+            bc != null && bc.image != null)
+        {
+            Vector2 delta = bc.image.rectTransform.sizeDelta;
+            if (delta.x > 0f && delta.y > 0f)
+            {
+                unrot = delta;
+            }
+        }
+        else if (sideMap != null &&
+                 !string.IsNullOrEmpty(tile.tileSideName) &&
+                 sideMap.TryGetValue(tile.tileSideName, out TileSideData side))
+        {
+            if (side.gridSize.x > 0f && side.gridSize.y > 0f)
+            {
+                unrot = side.gridSize;
+            }
+            else if (Mathf.Approximately(side.aspect, 1.5f))
+            {
+                unrot = new Vector2(10.5f, 7f);
+            }
+        }
+
+        int rot = ((tile.rotation % 360) + 360) % 360;
+        if (rot == 90)
+        {
+            return new Rect(tile.location.x, tile.location.y, unrot.y, unrot.x);
+        }
+        if (rot == 180)
+        {
+            return new Rect(tile.location.x - unrot.x, tile.location.y, unrot.x, unrot.y);
+        }
+        if (rot == 270)
+        {
+            return new Rect(tile.location.x - unrot.y, tile.location.y - unrot.x, unrot.y, unrot.x);
+        }
+        return new Rect(tile.location.x, tile.location.y - unrot.y, unrot.x, unrot.y);
+    }
+
+    public static bool SnapEdgeWallOrDoorToken(
+        Vector2 targetPos,
+        string tokenName,
+        Dictionary<string, QuestData.QuestComponent> components,
+        Dictionary<string, TileSideData> sideMap,
+        Dictionary<string, Quest.BoardComponent> boardItems,
+        out Vector2 snappedPos,
+        out int snappedRotation,
+        float squareSize = 3.5f)
+    {
+        snappedPos = targetPos;
+        snappedRotation = 0;
+
+        if (components == null || squareSize <= 0f)
+        {
+            return false;
+        }
+
+        float halfSquare = squareSize * 0.5f;
+        float bestDist = float.MaxValue;
+        float bestDot = float.MinValue;
+        Vector2 bestSlot = targetPos;
+        int bestInwardRot = 0;
+        bool found = false;
+
+        foreach (QuestData.QuestComponent qc in components.Values)
+        {
+            if (!(qc is QuestData.Tile tile) || !tile.locationSpecified)
+            {
+                continue;
+            }
+
+            Rect rect = GetTileWorldRect(tile, sideMap, boardItems);
+
+            for (float x = rect.xMin + halfSquare; x < rect.xMax - 0.1f; x += squareSize)
+            {
+                ConsiderEdgeSlot(targetPos, new Vector2(x, rect.yMax), new Vector2(0f, -1f), 0, ref found, ref bestDist, ref bestDot, ref bestSlot, ref bestInwardRot);
+                ConsiderEdgeSlot(targetPos, new Vector2(x, rect.yMin), new Vector2(0f, 1f), 180, ref found, ref bestDist, ref bestDot, ref bestSlot, ref bestInwardRot);
+            }
+
+            for (float y = rect.yMax - halfSquare; y > rect.yMin + 0.1f; y -= squareSize)
+            {
+                ConsiderEdgeSlot(targetPos, new Vector2(rect.xMin, y), new Vector2(1f, 0f), 90, ref found, ref bestDist, ref bestDot, ref bestSlot, ref bestInwardRot);
+                ConsiderEdgeSlot(targetPos, new Vector2(rect.xMax, y), new Vector2(-1f, 0f), 270, ref found, ref bestDist, ref bestDot, ref bestSlot, ref bestInwardRot);
+            }
+        }
+
+        if (!found)
+        {
+            return false;
+        }
+
+        snappedPos = bestSlot;
+        bool isOutsideToken = !string.IsNullOrEmpty(tokenName) &&
+                              tokenName.IndexOf("Outside", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        if (isOutsideToken && bestDot < -0.01f)
+        {
+            snappedRotation = (bestInwardRot + 180) % 360;
+        }
+        else
+        {
+            snappedRotation = bestInwardRot;
+        }
+        return true;
+    }
+
+    private static void ConsiderEdgeSlot(
+        Vector2 targetPos,
+        Vector2 slotPos,
+        Vector2 inwardNormal,
+        int inwardRot,
+        ref bool found,
+        ref float bestDist,
+        ref float bestDot,
+        ref Vector2 bestSlot,
+        ref int bestInwardRot)
+    {
+        float dist = Vector2.Distance(targetPos, slotPos);
+        float dot = Vector2.Dot(targetPos - slotPos, inwardNormal);
+
+        if (!found || dist < bestDist - 0.01f || (Mathf.Abs(dist - bestDist) <= 0.01f && dot > bestDot))
+        {
+            found = true;
+            bestDist = dist;
+            bestDot = dot;
+            bestSlot = slotPos;
+            bestInwardRot = inwardRot;
+        }
+    }
+
     public static void RotateSelected(int deltaDeg)
     {
         Game game = Game.Get();
@@ -484,8 +644,40 @@ public class ToolsButton
                 if (comp != null)
                 {
                     Vector2 target = dragStartCompPos + (boardPos - dragStartBoardPos);
-                    if (!shift) target = SnapToGrid(target, 0.25f);
-                    if (Vector2.Distance(comp.location, target) > 0.01f)
+                    bool rotChanged = false;
+                    if (!shift)
+                    {
+                        if (comp is QuestData.Tile)
+                        {
+                            float step = game.gameType != null ? game.gameType.TileRound() : 1f;
+                            target = SnapToGrid(target, step);
+                        }
+                        else if (comp is QuestData.Token tok &&
+                                 IsEdgeWallOrDoorToken(tok.tokenName) &&
+                                 game.gameType is MoMGameType &&
+                                 SnapEdgeWallOrDoorToken(
+                                     target,
+                                     tok.tokenName,
+                                     game.CurrentQuest.qd.components,
+                                     BuildSideMap(game),
+                                     game.CurrentQuest.boardItems,
+                                     out Vector2 snappedPos,
+                                     out int snappedRot))
+                        {
+                            target = snappedPos;
+                            if (tok.rotation != snappedRot)
+                            {
+                                tok.rotation = snappedRot;
+                                rotChanged = true;
+                            }
+                        }
+                        else
+                        {
+                            float step = game.gameType != null ? game.gameType.SelectionRound() : 0.25f;
+                            target = SnapToGrid(target, step);
+                        }
+                    }
+                    if (Vector2.Distance(comp.location, target) > 0.01f || rotChanged)
                     {
                         comp.location = target;
                         comp.locationSpecified = true;
@@ -514,11 +706,7 @@ public class ToolsButton
                 trackingClick = false;
                 if (!overEditorUI && Vector2.Distance(mouseDownBoardPos, boardPos) < 0.2f)
                 {
-                    var sideMap = new Dictionary<string, TileSideData>();
-                    foreach (var ts in game.cd.Values<TileSideData>())
-                    {
-                        sideMap[ts.sectionName] = ts;
-                    }
+                    Dictionary<string, TileSideData> sideMap = BuildSideMap(game);
                     string hit = FindBoardComponentAt(boardPos, game.CurrentQuest.qd.components, sideMap);
                     if (!string.IsNullOrEmpty(hit))
                     {

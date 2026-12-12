@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 using Assets.Scripts.Content;
@@ -63,6 +63,7 @@ public class HeroSelection {
             var cardTxt = card.GetRectTransform().GetComponentInChildren<UnityEngine.UI.Text>();
             if (cardTxt != null)
             {
+                cardTxt.material = null;
                 cardTxt.verticalOverflow = VerticalWrapMode.Truncate;
                 cardTxt.resizeTextForBestFit = true;
                 cardTxt.resizeTextMinSize = 10;

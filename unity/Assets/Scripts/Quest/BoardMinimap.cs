@@ -5,13 +5,24 @@ using Assets.Scripts.UI;
 /// <summary>Toggleable corner minimap showing revealed tiles and tokens.</summary>
 public static class BoardMinimap
 {
-    public static bool IsOpen { get; private set; }
+    public static bool IsOpen
+    {
+        get { return isOpen && minimapRoot != null; }
+    }
+
+    private static bool isOpen;
     private static GameObject minimapRoot;
 
     public static void Toggle()
     {
-        if (IsOpen) Close();
-        else Open();
+        if (IsOpen)
+        {
+            Close();
+        }
+        else
+        {
+            Open();
+        }
     }
 
     public static void Close()
@@ -21,14 +32,31 @@ public static class BoardMinimap
             Object.Destroy(minimapRoot);
             minimapRoot = null;
         }
-        IsOpen = false;
+        isOpen = false;
+    }
+
+    /// <summary>Configures the minimap root RectTransform to stretch across the parent canvas.</summary>
+    public static void ConfigureRootRectTransform(RectTransform rootRt, Transform canvasTransform)
+    {
+        if (rootRt == null)
+        {
+            return;
+        }
+        if (canvasTransform != null)
+        {
+            rootRt.SetParent(canvasTransform, false);
+        }
+        rootRt.anchorMin = Vector2.zero;
+        rootRt.anchorMax = Vector2.one;
+        rootRt.offsetMin = Vector2.zero;
+        rootRt.offsetMax = Vector2.zero;
     }
 
     public static void Open()
     {
         Close();
         Game game = Game.Get();
-        if (game == null || game.CurrentQuest == null || game.CurrentQuest.boardItems == null)
+        if (game == null || game.uICanvas == null || game.CurrentQuest == null || game.CurrentQuest.boardItems == null)
         {
             return;
         }
@@ -37,13 +65,23 @@ public static class BoardMinimap
         List<Quest.Token> tokens = new List<Quest.Token>();
         foreach (Quest.BoardComponent bc in game.CurrentQuest.boardItems.Values)
         {
-            if (bc is Quest.Tile qt) tiles.Add(qt);
-            else if (bc is Quest.Token tok) tokens.Add(tok);
+            if (bc is Quest.Tile qt)
+            {
+                tiles.Add(qt);
+            }
+            else if (bc is Quest.Token tok)
+            {
+                tokens.Add(tok);
+            }
         }
-        if (tiles.Count == 0) return;
+        if (tiles.Count == 0)
+        {
+            return;
+        }
 
-        minimapRoot = new GameObject("BoardMinimap");
-        minimapRoot.transform.SetParent(game.uICanvas.transform, false);
+        minimapRoot = new GameObject("BoardMinimap", typeof(RectTransform));
+        minimapRoot.tag = Game.UIPHASE;
+        ConfigureRootRectTransform(minimapRoot.GetComponent<RectTransform>(), game.uICanvas.transform);
 
         Rect worldBounds = ComputeWorldBounds(tiles);
         float panelW = 10f;
@@ -75,10 +113,16 @@ public static class BoardMinimap
             Vector2 pos = WorldToMinimap(tok.qToken.location, worldBounds, miniRect);
             UIElement dot = new UIElement(Game.UIPHASE, minimapRoot.transform);
             dot.SetLocation(pos.x - 0.15f, pos.y - 0.15f, 0.3f, 0.3f);
-            dot.SetBGColor(tok.qToken.tokenName.Contains("Investigator") ? Color.cyan : Color.yellow);
+            bool isInvestigator = tok.qToken.tokenName != null && tok.qToken.tokenName.Contains("Investigator");
+            dot.SetBGColor(isInvestigator ? Color.cyan : Color.yellow);
+            UnityEngine.UI.Image dotImg = dot.GetRectTransform().GetComponent<UnityEngine.UI.Image>();
+            if (dotImg != null)
+            {
+                dotImg.raycastTarget = false;
+            }
         }
 
-        IsOpen = true;
+        isOpen = true;
     }
 
     /// <summary>Computes the world-space bounding rectangle enclosing all placed tiles.</summary>

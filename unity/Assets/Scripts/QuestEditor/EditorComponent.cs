@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using System.Collections.Generic;
 using Assets.Scripts.Content;
@@ -385,12 +385,30 @@ public class EditorComponent {
         component.location = game.cc.GetMouseBoardPlane();
         if (gettingPositionSnap)
         {
-            // Get a rounded location
-            component.location = game.cc.GetMouseBoardRounded(game.gameType.SelectionRound());
             if (component is QuestData.Tile)
             {
                 // Tiles have special rounding
                 component.location = game.cc.GetMouseBoardRounded(game.gameType.TileRound());
+            }
+            else if (component is QuestData.Token tok &&
+                     ToolsButton.IsEdgeWallOrDoorToken(tok.tokenName) &&
+                     game.gameType is MoMGameType &&
+                     ToolsButton.SnapEdgeWallOrDoorToken(
+                         component.location,
+                         tok.tokenName,
+                         game.CurrentQuest.qd.components,
+                         ToolsButton.BuildSideMap(game),
+                         game.CurrentQuest.boardItems,
+                         out Vector2 snappedPos,
+                         out int snappedRot))
+            {
+                component.location = snappedPos;
+                tok.rotation = snappedRot;
+            }
+            else
+            {
+                // Get a rounded location
+                component.location = game.cc.GetMouseBoardRounded(game.gameType.SelectionRound());
             }
         }
         // Unlatch

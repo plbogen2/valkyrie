@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace Assets.Scripts.UI
 {
@@ -27,7 +27,7 @@ namespace Assets.Scripts.UI
             scrollArea = new GameObject("scroll");
             scrollArea.tag = tag;
             scrollArea.AddComponent<RectTransform>();
-            scrollArea.transform.SetParent(scrollBG.transform);
+            scrollArea.transform.SetParent(scrollBG.transform, false);
 
             UIThemePalette theme = UITheme.Current;
             scrollBar = new GameObject("scrollbar");
@@ -54,9 +54,19 @@ namespace Assets.Scripts.UI
             scrollBarCmp.handleRect.offsetMin = Vector2.zero;
             scrollBarCmp.handleRect.offsetMax = Vector2.zero;
 
+            scrollRect.viewport = scrollBG.GetComponent<RectTransform>();
             scrollRect.content = scrollArea.GetComponent<RectTransform>();
             scrollRect.horizontal = false;
             scrollRect.scrollSensitivity = 40f;
+
+            var rectMask = scrollBG.GetComponent<UnityEngine.UI.RectMask2D>();
+            scrollRect.onValueChanged.AddListener(delegate
+            {
+                if (rectMask != null)
+                {
+                    rectMask.PerformClipping();
+                }
+            });
         }
 
         public override void SetLocationPixels(float x, float y, float width, float height)
@@ -100,16 +110,50 @@ namespace Assets.Scripts.UI
         public virtual void SetScrollSize(float size)
         {
             float height = size * UIScaler.GetPixelsPerUnit();
-            if (height < scrollBar.GetComponent<RectTransform>().rect.height)
+            float minHeight = scrollBG.GetComponent<RectTransform>().rect.height;
+            if (height < minHeight)
             {
-                height = scrollBar.GetComponent<RectTransform>().rect.height;
+                height = minHeight;
             }
             scrollArea.GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, 0, height);
+            RefreshScrollClipping();
+        }
+
+        protected void RefreshScrollClipping()
+        {
+            if (scrollArea == null || scrollBG == null)
+            {
+                return;
+            }
+
+            // UIElement.SetText assigns font.material (GUI/Text Shader) for non-black text,
+            // which ignores RectMask2D's _ClipRect. Resetting to default UI/Default material
+            // allows Text inside scroll areas to clip cleanly at the viewport bounds.
+            UnityEngine.UI.Text[] texts = scrollArea.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (texts[i].font != null && texts[i].material == texts[i].font.material)
+                {
+                    texts[i].material = null;
+                }
+            }
+
+            Canvas.ForceUpdateCanvases();
+            var rectMask = scrollBG.GetComponent<UnityEngine.UI.RectMask2D>();
+            if (rectMask != null)
+            {
+                rectMask.PerformClipping();
+            }
         }
 
         public virtual void SetScrollPosition(float pos)
         {
             scrollArea.GetComponent<RectTransform>().anchoredPosition = new Vector2(scrollArea.GetComponent<RectTransform>().anchoredPosition.x, pos + scrollArea.GetComponent<RectTransform>().rect.y);
+            var rectMask = scrollBG.GetComponent<UnityEngine.UI.RectMask2D>();
+            if (rectMask != null)
+            {
+                rectMask.PerformClipping();
+            }
         }
 
         public virtual float GetScrollPosition()

@@ -132,6 +132,8 @@ namespace Assets.Scripts.UI.Widgets
                 tint = theme.Name == "Neutral" ? theme.DestructiveBg : DestructiveTint;
             }
 
+            btn.SetTextPadding(Mathf.Min(0.50f, w * 0.15f));
+            if (h >= 1.6f) btn.SetTextVerticalPadding(0.18f);
             btn.SetText(text, ink);
             ApplyHeaderFont(btn, UIScaler.GetSmallFont());
             btn.SetButton(onClick ?? (() => { }));
@@ -248,15 +250,18 @@ namespace Assets.Scripts.UI.Widgets
             float h = 1.9f;
             UIElement row = new UIElement();
             row.SetLocation(x, y, w, h);
-            row.SetText("  " + label.ToUpperInvariant(), theme.PrimaryInk);
+            row.SetTextPadding(0.50f);
+            row.SetTextVerticalPadding(0.16f);
+            row.SetText(label.ToUpperInvariant(), theme.PrimaryInk);
             row.SetTextAlignment(TextAnchor.MiddleLeft);
             ApplyHeaderFont(row, UIScaler.GetSmallFont());
             Text rowText = row.GetRectTransform().GetComponentInChildren<Text>();
             if (rowText != null)
             {
-                rowText.rectTransform.offsetMax = new Vector2(-44f, 0f);
+                Vector2 offMax = rowText.rectTransform.offsetMax;
+                rowText.rectTransform.offsetMax = new Vector2(-46f, offMax.y);
                 rowText.resizeTextForBestFit = true;
-                rowText.resizeTextMinSize = 10;
+                rowText.resizeTextMinSize = 9;
                 rowText.resizeTextMaxSize = UIScaler.GetSmallFont();
             }
 

@@ -555,3 +555,9 @@ STATS_MISSING_INFO,提交前请先为剧本评分并告诉我们您是否获胜�
 STATS_SEND_BUTTON,提交
 STATS_WELCOME,感谢您的游玩。请评分并分享您的体验，以帮助未来的玩家。您的游戏记录将分享给剧本作者以帮助改进此剧本。
 UPDATE,更新
+
+ABOUT_CREDITS,致谢与贡献者
+ABOUT_CREDITS_CREATOR,创始人兼首席开发者
+ABOUT_CREDITS_CORE,核心贡献者
+ABOUT_CREDITS_CONTRIBUTORS,其他贡献者
+ABOUT_LIBS_HEADER,开源库与素材

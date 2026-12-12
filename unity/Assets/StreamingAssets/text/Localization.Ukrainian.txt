@@ -561,3 +561,9 @@ SUCCESS,Успіх
 IMPORT_SUCCESS,Імпорт успішно завершено.
 ERROR_INVALID_ZIP_NAME,Недійсне ім'я файлу ZIP. Очікувалося: {0}
 ERROR_MISSING_IMPORT_INI,У файлі ZIP відсутній необхідний файл import.ini.
+
+ABOUT_CREDITS,Подяки та учасники
+ABOUT_CREDITS_CREATOR,Творець і провідний розробник
+ABOUT_CREDITS_CORE,Основні учасники
+ABOUT_CREDITS_CONTRIBUTORS,Інші учасники
+ABOUT_LIBS_HEADER,Бібліотеки та ресурси

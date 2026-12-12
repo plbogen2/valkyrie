@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -50,6 +50,7 @@ public class Destroyer
             Object.Destroy(go);
 
         // Clean up everything marked as 'uiphase'
+        BoardMinimap.Close();
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.UIPHASE))
             Object.Destroy(go);
 

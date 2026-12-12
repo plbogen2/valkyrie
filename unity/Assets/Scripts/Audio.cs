@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 using ValkyrieTools;
@@ -46,6 +46,11 @@ public class Audio : MonoBehaviour
         audioSourceAmbient = ambientObj.AddComponent<AudioSource>();
         audioSourceAmbient.loop = true;
         audioSourceAmbient.volume = musicVolume;
+
+        if (TextToSpeech.IsEnabled())
+        {
+            TextToSpeech.WarmUp(Application.temporaryCachePath);
+        }
     }
 
     /// <summary>Parses UserConfig voice volume, falling back to effectVolume if unset.</summary>
@@ -58,9 +63,13 @@ public class Audio : MonoBehaviour
         return Mathf.Clamp01(fallbackEffectVolume);
     }
 
-    private void FixedUpdate()
+    private void Update()
     {
         TextToSpeech.DrainMainThreadActions();
+    }
+
+    private void FixedUpdate()
+    {
         if (fadeOut)
         {
             audioSource.volume -= 0.01f;
@@ -176,7 +185,7 @@ public class Audio : MonoBehaviour
             else
             {
                 AudioClip clip = UnityEngine.Networking.DownloadHandlerAudioClip.GetContent(uwr);
-                if (clip != null)
+                if (clip != null && audioSourceEffect != null)
                 {
                     float vol = volumeOverride >= 0f ? volumeOverride : effectVolume;
                     audioSourceEffect.PlayOneShot(clip, vol);

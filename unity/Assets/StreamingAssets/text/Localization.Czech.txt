@@ -731,3 +731,9 @@ SUCCESS,Úspěch
 IMPORT_SUCCESS,Import úspěšně dokončen.
 ERROR_INVALID_ZIP_NAME,Neplatný název souboru ZIP. Očekáváno: {0}
 ERROR_MISSING_IMPORT_INI,V souboru ZIP chybí požadovaný soubor import.ini.
+
+ABOUT_CREDITS,Autoři a přispěvatelé
+ABOUT_CREDITS_CREATOR,Tvůrce a hlavní vývojář
+ABOUT_CREDITS_CORE,Hlavní přispěvatelé
+ABOUT_CREDITS_CONTRIBUTORS,Další přispěvatelé
+ABOUT_LIBS_HEADER,Knihovny a zdroje

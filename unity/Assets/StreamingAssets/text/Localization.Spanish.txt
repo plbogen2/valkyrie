@@ -570,3 +570,9 @@ PUZZLE_SOLUTION,Solución
 tower,Torre
 ELEMENT,Elemento
 INVESTIGATOR_ATTACKS,Ataques del investigador
+
+ABOUT_CREDITS,Créditos y colaboradores
+ABOUT_CREDITS_CREATOR,Creador y desarrollador principal
+ABOUT_CREDITS_CORE,Colaboradores principales
+ABOUT_CREDITS_CONTRIBUTORS,Otros colaboradores
+ABOUT_LIBS_HEADER,Bibliotecas y recursos

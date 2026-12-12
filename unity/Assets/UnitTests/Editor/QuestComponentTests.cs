@@ -3422,6 +3422,43 @@ namespace Valkyrie.UnitTests
         }
 
         [Test]
+        public void BoardMinimap_ConfigureRootRectTransform_StretchesToParent()
+        {
+            var parent = new UnityEngine.GameObject("Canvas", typeof(UnityEngine.RectTransform));
+            var child = new UnityEngine.GameObject("BoardMinimap", typeof(UnityEngine.RectTransform));
+            try
+            {
+                UnityEngine.RectTransform childRt = child.GetComponent<UnityEngine.RectTransform>();
+                BoardMinimap.ConfigureRootRectTransform(childRt, parent.transform);
+
+                Assert.AreEqual(parent.transform, childRt.parent);
+                Assert.AreEqual(UnityEngine.Vector2.zero, childRt.anchorMin);
+                Assert.AreEqual(UnityEngine.Vector2.one, childRt.anchorMax);
+                Assert.AreEqual(UnityEngine.Vector2.zero, childRt.offsetMin);
+                Assert.AreEqual(UnityEngine.Vector2.zero, childRt.offsetMax);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(child);
+                UnityEngine.Object.DestroyImmediate(parent);
+            }
+        }
+
+        [Test]
+        public void BoardMinimap_ComputeWorldBounds_EmptyReturnsDefaultRect()
+        {
+            UnityEngine.Rect bounds = BoardMinimap.ComputeWorldBounds(new List<Quest.Tile>());
+            Assert.AreEqual(new UnityEngine.Rect(0f, 0f, 7f, 7f), bounds);
+        }
+
+        [Test]
+        public void BoardMinimap_Close_ResetsIsOpen()
+        {
+            BoardMinimap.Close();
+            Assert.IsFalse(BoardMinimap.IsOpen);
+        }
+
+        [Test]
         public void PuzzleLock_MoveAndSolve_RoundTripsState()
         {
             var puzzle = new PuzzleLock(1);
