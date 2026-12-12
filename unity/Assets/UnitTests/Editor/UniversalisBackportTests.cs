@@ -141,3 +141,84 @@ namespace Valkyrie.UnitTests
         }
     }
 }
+
+namespace Valkyrie.UnitTests
+{
+    [TestFixture]
+    public class UniversalisBackportAdditionalTests
+    {
+        [Test]
+        public void IniRead_ReadFromIniSection_WhitespaceOnlyLines_DoesNotThrow()
+        {
+            string tempFile = Path.Combine(Path.GetTempPath(), "valkyrie_ini_" + System.Guid.NewGuid().ToString("N") + ".ini");
+            try
+            {
+                File.WriteAllText(tempFile, "[Quest]\n   \n\t\nformat=21\n");
+                Dictionary<string, string> section = IniRead.ReadFromIniSection(tempFile, "Quest");
+                Assert.IsNotNull(section);
+                Assert.AreEqual("21", section["format"]);
+            }
+            finally
+            {
+                if (File.Exists(tempFile)) File.Delete(tempFile);
+            }
+        }
+
+        [Test]
+        public void RemoteContentPack_NullImage_ToStringDoesNotThrow()
+        {
+            RemoteContentPack pack = (RemoteContentPack)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(RemoteContentPack));
+            pack.name = new StringKey(null, "TestPack", false);
+            pack.identifier = "testpack";
+            pack.type = ContentData.ContentType.BASE;
+            pack.defaultLanguage = "English";
+            pack.image = null;
+            pack.version = "";
+
+            string output = pack.ToString();
+            StringAssert.Contains("identifier=testpack", output);
+        }
+
+        [Test]
+        public void GameTimer_ResetRoundAndGetTimerLabel_FormatsExpectedOutput()
+        {
+            GameTimer.ResetRound(1);
+            GameTimer.ResetRound(2);
+            Assets.Scripts.Quest.Quest q = (Assets.Scripts.Quest.Quest)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Assets.Scripts.Quest.Quest));
+            q.vars = new VarManager();
+            q.vars.SetValue("#round", 2f);
+            q.duration = 5;
+            q.startTime = System.DateTime.UtcNow;
+
+            string label = GameTimer.GetTimerLabel(q);
+            StringAssert.Contains("(R2:", label);
+        }
+
+        [Test]
+        public void NotesWindow_SaveAndLoadNotes_RoundTrips()
+        {
+            NotesWindow.SaveNotes("Clue in hallway");
+            string loaded = NotesWindow.LoadNotes();
+            Assert.AreEqual("Clue in hallway", loaded);
+        }
+
+        [Test]
+        public void CustomTranslationManager_GetDirAndApplyToDictionary_Works()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), "valkyrie_tr_" + System.Guid.NewGuid().ToString("N"));
+            string customDir = CustomTranslationManager.GetCustomTranslationDir(tempDir);
+            Directory.CreateDirectory(customDir);
+            try
+            {
+                File.WriteAllText(Path.Combine(customDir, "Localization.English.txt"), ".,English\nCUSTOM_KEY,Custom Value\n");
+                DictionaryI18n dict = new DictionaryI18n();
+                CustomTranslationManager.ApplyToDictionary(tempDir, dict);
+                Assert.IsTrue(dict.KeyExists("CUSTOM_KEY"));
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+            }
+        }
+    }
+}
