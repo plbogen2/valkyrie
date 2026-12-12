@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Assets.Scripts.Content;
 using UnityEngine;
 using ValkyrieTools;
@@ -203,10 +203,12 @@ public class RoundController
         }
 
         // Check for no activations
-        if (adList.Count == 0)
+        if (m.currentActivation == null && adList.Count == 0)
         {
-            ValkyrieDebug.Log("Error: Unable to find any activation data for monster type: " + md.name);
-            Application.Quit();
+            ValkyrieDebug.Log("Warning: Unable to find any activation data for monster type: " + md.name);
+            Game.Get().CurrentQuest.log.Add(new Quest.LogEntry("Warning: Unable to find any activation data for monster type: " + md.name, true));
+            m.activated = true;
+            return true;
         }
 
         // No current activation

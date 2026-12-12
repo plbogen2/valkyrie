@@ -739,4 +739,91 @@ public static class QuestValidator
     {
         return new Vector2(loc.x - size.x, loc.x + size.x);
     }
+
+    /// <summary>Applies deterministic auto-fixes (backported from Valkyrie Universalis ProblemFixes): normalizes backslashes, unhides main quest, raises UI above phase bar.</summary>
+    public static int AutoFix(QuestData qd)
+    {
+        if (qd == null) return 0;
+        int fixes = 0;
+        if (qd.quest != null && qd.quest.hidden)
+        {
+            qd.quest.hidden = false;
+            fixes++;
+        }
+        foreach (QuestData.QuestComponent qc in qd.components.Values)
+        {
+            if (qc is QuestData.Tile tile && !string.IsNullOrEmpty(tile.customImage) && tile.customImage.Contains("\\"))
+            {
+                tile.customImage = tile.customImage.Replace("\\", "/");
+                fixes++;
+            }
+            else if (qc is QuestData.Token tok && !string.IsNullOrEmpty(tok.customImage) && tok.customImage.Contains("\\"))
+            {
+                tok.customImage = tok.customImage.Replace("\\", "/");
+                fixes++;
+            }
+            else if (qc is QuestData.CustomMonster cm && !string.IsNullOrEmpty(cm.imagePlace) && cm.imagePlace.Contains("\\"))
+            {
+                cm.imagePlace = cm.imagePlace.Replace("\\", "/");
+                fixes++;
+            }
+            else if (qc is QuestData.UI ui && ui.locationSpecified && ui.location.y < 3.5f)
+            {
+                ui.location = new Vector2(ui.location.x, 3.5f);
+                fixes++;
+            }
+        }
+        return fixes;
+    }
+
+    /// <summary>Checks package-wide invariants across subquests (backported from Valkyrie Universalis PackageChecks).</summary>
+    public static List<string> ValidatePackage(string rootFolder)
+    {
+        List<string> warnings = new List<string>();
+        if (string.IsNullOrEmpty(rootFolder) || !System.IO.Directory.Exists(rootFolder)) return warnings;
+
+        string[] questFiles = System.IO.Directory.GetFiles(rootFolder, "quest.ini", System.IO.SearchOption.AllDirectories);
+        if (questFiles.Length <= 1) return warnings;
+
+        System.Array.Sort(questFiles, (a, b) => a.Length.CompareTo(b.Length));
+        HashSet<string> referencedSubquests = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        foreach (string qf in questFiles)
+        {
+            IniData ini = IniRead.ReadFromIni(qf);
+            if (ini == null) continue;
+            foreach (var section in ini.data)
+            {
+                if (section.Value.TryGetValue("buttons", out string _) || section.Key.StartsWith("Event", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (var kv in section.Value)
+                    {
+                        if (kv.Key.StartsWith("event", System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            foreach (string target in kv.Value.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
+                            {
+                                if (target.EndsWith(".ini", System.StringComparison.OrdinalIgnoreCase) || target.Contains("/"))
+                                {
+                                    referencedSubquests.Add(target.Replace("\\", "/"));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        string rootNorm = rootFolder.Replace("\\", "/").TrimEnd('/');
+        for (int i = 1; i < questFiles.Length; i++)
+        {
+            string dir = System.IO.Path.GetDirectoryName(questFiles[i]).Replace("\\", "/");
+            string rel = dir.StartsWith(rootNorm + "/", System.StringComparison.OrdinalIgnoreCase)
+                ? dir.Substring(rootNorm.Length + 1)
+                : System.IO.Path.GetFileName(dir);
+            if (!referencedSubquests.Any(r => r.IndexOf(rel, System.StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                warnings.Add("Package: Subquest '" + rel + "' is not referenced by any event.");
+            }
+        }
+        return warnings;
+    }
 }

@@ -117,6 +117,8 @@ public class NextStageButton
         new UIElementBorder(ui);
         offset += mapW;
 
+        Assets.Scripts.Quest.GameTimer.DrawOverlay();
+
         // Active-event camera jump button
         ui = new UIElement(Game.UIPHASE);
         ui.SetText("⌖");

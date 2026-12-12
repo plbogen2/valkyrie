@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI.Screens;
@@ -367,8 +367,7 @@ public class EventManager
 
         if (e.qEvent is QuestData.Puzzle)
         {
-            OpenPuzzleWindow(e);
-            return;
+            if (OpenPuzzleWindow(e)) return;
         }
 
         // Set camera limits
@@ -434,22 +433,24 @@ public class EventManager
 
         if (e.qEvent is QuestData.Puzzle)
         {
-            OpenPuzzleWindow(e);
-            return;
+            if (OpenPuzzleWindow(e)) return;
         }
         new DialogWindow(e);
     }
 
-    private static void OpenPuzzleWindow(Event e)
+    private static bool OpenPuzzleWindow(Event e)
     {
         QuestData.Puzzle p = e.qEvent as QuestData.Puzzle;
-        if (p.puzzleClass.Equals("slide")) new PuzzleSlideWindow(e);
-        else if (p.puzzleClass.Equals("code")) new PuzzleCodeWindow(e);
-        else if (p.puzzleClass.Equals("image")) new PuzzleImageWindow(e);
-        else if (p.puzzleClass.Equals("tower")) new PuzzleTowerWindow(e);
-        else if (p.puzzleClass.Equals("pipe")) new PuzzlePipeWindow(e);
-        else if (p.puzzleClass.Equals("rotate")) new PuzzleRotateWindow(e);
-        else if (p.puzzleClass.Equals("lock")) new PuzzleLockWindow(e);
+        if (p.puzzleClass.Equals("slide")) { new PuzzleSlideWindow(e); return true; }
+        if (p.puzzleClass.Equals("code")) { new PuzzleCodeWindow(e); return true; }
+        if (p.puzzleClass.Equals("image")) { new PuzzleImageWindow(e); return true; }
+        if (p.puzzleClass.Equals("tower")) { new PuzzleTowerWindow(e); return true; }
+        if (p.puzzleClass.Equals("pipe")) { new PuzzlePipeWindow(e); return true; }
+        if (p.puzzleClass.Equals("rotate")) { new PuzzleRotateWindow(e); return true; }
+        if (p.puzzleClass.Equals("lock")) { new PuzzleLockWindow(e); return true; }
+        ValkyrieDebug.Log("Warning: Unknown puzzle class " + p.puzzleClass + " in event: " + p.sectionName);
+        Game.Get().CurrentQuest.log.Add(new Quest.LogEntry("Warning: Unknown puzzle class " + p.puzzleClass + " in event: " + p.sectionName, true));
+        return false;
     }
 
     // Event ended
@@ -790,7 +791,7 @@ public class EventManager
                         {
                             ValkyrieDebug.Log("Warning: Missing event called: " + s);
                             game.CurrentQuest.log.Add(new Quest.LogEntry("Warning: Missing event called: " + s, true));
-                            return false;
+                            continue;
                         }
                     }
                     if (!game.CurrentQuest.eManager.events[s].Disabled()) return true;
