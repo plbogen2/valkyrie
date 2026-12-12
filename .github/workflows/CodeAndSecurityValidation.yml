@@ -57,12 +57,14 @@ jobs:
         uses: microsoft/setup-msbuild@v1.1
 
       - name: Setup Unity Editor
+        if: ${{ secrets.UNITY_LICENSE != '' || secrets.UNITY_USERNAME != '' }}
         uses: seinsinnes/setup-unity@v1.1.0
         with:
           unity-version: ${{ env.UNITY_VERSION }}
           install-path: "C:/Program Files"
 
-      - name: Activate Unity
+      - name: Activate Unity (Credentials)
+        if: ${{ secrets.UNITY_LICENSE == '' && secrets.UNITY_USERNAME != '' }}
         uses: kuler90/activate-unity@v1
         with:
           unity-username: ${{ secrets.UNITY_USERNAME }}
@@ -70,7 +72,17 @@ jobs:
           unity-authenticator-key: ${{ secrets.UNITY_AUTHENTICATOR_KEY }}
 
       - name: Move Unity to expected location
+        if: ${{ secrets.UNITY_LICENSE != '' || secrets.UNITY_USERNAME != '' }}
         run: Rename-Item "C:/Program Files/${{ env.UNITY_VERSION }}" Unity
+
+      - name: Activate Unity (License File)
+        if: ${{ secrets.UNITY_LICENSE != '' }}
+        run: |
+          $licPath = Join-Path $env:RUNNER_TEMP "Unity_lic.ulf"
+          Set-Content -Path $licPath -Value $env:UNITY_LICENSE -Encoding UTF8
+          & "C:/Program Files/Unity/Editor/Unity.exe" -batchmode -nographics -quit -manualLicenseFile $licPath
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
 
       - name: Install NuGet
         run: winget install -q Microsoft.NuGet -l "$env:localappdata\NuGet" --accept-source-agreements --accept-package-agreements
@@ -89,6 +101,7 @@ jobs:
         run: . ./workflowScripts/workflowHelper.ps1; Remove-ConflictingDLL
 
       - name: Run Unity Edit Mode Tests
+        if: ${{ secrets.UNITY_LICENSE != '' || secrets.UNITY_USERNAME != '' }}
         run: . ./workflowScripts/workflowHelper.ps1; Run-UnityTests
 
       - name: Perform CodeQL Analysis
@@ -98,7 +111,7 @@ jobs:
 
       - name: Upload test results
         uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && (secrets.UNITY_LICENSE != '' || secrets.UNITY_USERNAME != '') }}
         with:
           name: unity-test-results
           path: |

@@ -121,8 +121,9 @@ jobs:
           unity-modules: "android"
           install-path: "C:/Program Files"
 
-      #Activate requires unity account creds for unity license checkout.
-      - name: Activate Unity
+      #Activate requires unity license (.ulf) or unity account creds for unity license checkout.
+      - name: Activate Unity (Credentials)
+        if: ${{ secrets.UNITY_LICENSE == '' }}
         uses: kuler90/activate-unity@v1
         with:
           unity-username: ${{ secrets.UNITY_USERNAME }}
@@ -131,6 +132,15 @@ jobs:
       #Move unity to where the build script expects it to be installed.
       - name: Move unity to expected location
         run: Rename-Item "C:/Program Files/${{ env.UNITY_VERSION }}" Unity
+
+      - name: Activate Unity (License File)
+        if: ${{ secrets.UNITY_LICENSE != '' }}
+        run: |
+          $licPath = Join-Path $env:RUNNER_TEMP "Unity_lic.ulf"
+          Set-Content -Path $licPath -Value $env:UNITY_LICENSE -Encoding UTF8
+          & "C:/Program Files/Unity/Editor/Unity.exe" -batchmode -nographics -quit -manualLicenseFile $licPath
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
 
       #Remove all pre-installed android sdk build tool versions except 28.0.3
       #Get-ChildItem -Path "C:/Android/android-sdk/build-tools" -Exclude 28.0.3,29.0.2 | Remove-Item -Recurse -Force

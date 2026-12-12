@@ -149,6 +149,53 @@ function Get-BuildConfiguration {
     return $Config
 }
 
+function Resolve-UnityEditorHome {
+    param ([string]$ScriptRoot)
+
+    if ($env:UNITY_EDITOR_HOME) {
+        Test-PathOrExit $env:UNITY_EDITOR_HOME "UNITY_EDITOR_HOME"
+        return $env:UNITY_EDITOR_HOME
+    }
+
+    $DefaultUnityHome = "$env:ProgramFiles\Unity\Editor"
+    if (Test-Path (Join-Path $DefaultUnityHome "Unity.exe")) {
+        return $DefaultUnityHome
+    }
+
+    $ProjectVersionFile = Join-Path $ScriptRoot "unity\ProjectSettings\ProjectVersion.txt"
+    if (Test-Path $ProjectVersionFile) {
+        $VersionMatch = Get-Content $ProjectVersionFile | Select-String "m_EditorVersion:\s*(.+)" | Select-Object -First 1
+        if ($VersionMatch) {
+            $UnityVersion = $VersionMatch.Matches[0].Groups[1].Value.Trim()
+            $HubUnityHome = "$env:ProgramFiles\Unity\Hub\Editor\$UnityVersion\Editor"
+            if (Test-Path (Join-Path $HubUnityHome "Unity.exe")) {
+                return $HubUnityHome
+            }
+        }
+    }
+
+    Write-Log "ERROR: Unity Editor not found. Set UNITY_EDITOR_HOME or install Unity via Unity Hub." -Level "ERROR" -Color "Red"
+    exit 1
+}
+
+function Resolve-MsBuildBinPath {
+    if (Get-Command msbuild -ErrorAction SilentlyContinue) {
+        return $null
+    }
+
+    $SearchRoots = @("$env:ProgramFiles\Microsoft Visual Studio", "${env:ProgramFiles(x86)}\Microsoft Visual Studio")
+    foreach ($Root in $SearchRoots) {
+        if (-not (Test-Path $Root)) { continue }
+        $MsBuildExe = Get-ChildItem -Path "$Root\*\*\MSBuild\Current\Bin\MSBuild.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($MsBuildExe) {
+            return $MsBuildExe.DirectoryName
+        }
+    }
+
+    Write-Log "ERROR: MSBuild.exe not found. Install Visual Studio (or Build Tools) or add msbuild to PATH." -Level "ERROR" -Color "Red"
+    exit 1
+}
+
 function Setup-Environment {
     param ([hashtable]$Config, [string]$ScriptRoot)
 
@@ -172,30 +219,28 @@ function Setup-Environment {
     }
 
     # Unity Editor
-    $UnityEditorHome = if ($env:UNITY_EDITOR_HOME) { $env:UNITY_EDITOR_HOME } else { "$env:ProgramFiles\Unity\Editor" }
-    Test-PathOrExit $UnityEditorHome "UNITY_EDITOR_HOME"
-
+    $UnityEditorHome = Resolve-UnityEditorHome -ScriptRoot $ScriptRoot
     $UnityExe = Join-Path $UnityEditorHome "Unity.exe"
-    if (-not (Test-Path $UnityExe)) {
-        Write-Log "ERROR: Unity.exe not found at $UnityExe" -Level "ERROR" -Color "Red"
-        exit 1
-    }
+    Test-PathOrExit $UnityExe "Unity.exe"
     Write-Log "Unity Executable found: $UnityExe"
 
     # Visual Studio (MSBuild)
-    $VsPath = Get-ChildItem "$env:ProgramFiles\Microsoft Visual Studio\*" -Directory | Select-Object -First 1 -ExpandProperty FullName
-    if (-not $VsPath) {
-        Write-Log "ERROR: Visual Studio installation not found." -Level "ERROR" -Color "Red"
-        exit 1
+    $MsBuildBinPath = Resolve-MsBuildBinPath
+    if ($MsBuildBinPath) {
+        Write-Log "Using MSBuild path: $MsBuildBinPath"
     }
-    Write-Log "Using Visual Studio path: $VsPath"
 
     # SetVersion Path
     $SetVersionPath = Join-Path $ScriptRoot "libraries\SetVersion\bin\Release"
     Write-Log "SetVersion Path: $SetVersionPath"
 
     # Update PATH
-    $env:PATH = "$env:PATH;$JdkHome\bin;$UnityEditorHome;$env:ProgramFiles\7-Zip;$VsPath\Community\MSBuild\Current\Bin\;${env:ProgramFiles(x86)}\NSIS;$SetVersionPath;$AndroidBuildTools;$env:localappdata\NuGet;$env:ProgramFiles\Git\bin"
+    $ExtraPaths = @($UnityEditorHome, "$env:ProgramFiles\7-Zip", $SetVersionPath, "$env:localappdata\NuGet", "$env:ProgramFiles\Git\bin")
+    if ($MsBuildBinPath) { $ExtraPaths += $MsBuildBinPath }
+    if ($Config.BuildWindows -eq "true") { $ExtraPaths += "${env:ProgramFiles(x86)}\NSIS" }
+    if ($Config.BuildAndroid -eq "true") { $ExtraPaths += @("$JdkHome\bin", $AndroidBuildTools) }
+
+    $env:PATH = "$env:PATH;$($ExtraPaths -join ';')"
     Write-Log "Updated PATH: $env:PATH"
 
     return $UnityExe
@@ -241,10 +286,17 @@ function Install-Dependencies {
 }
 
 function Build-Libraries {
-    param ([string]$ScriptRoot)
+    param (
+        [string]$ScriptRoot,
+        [string]$UnityManagedPath
+    )
 
     Write-Log "Building libraries..."
-    Invoke-CommandChecked { msbuild "$ScriptRoot\libraries\libraries.sln" /nologo /p:Configuration="Release" /p:NoWarn=0108 } "MSBuild failed"
+    $MsBuildArgs = @("$ScriptRoot\libraries\libraries.sln", "/nologo", "/p:Configuration=Release", "/p:NoWarn=0108")
+    if ($UnityManagedPath) {
+        $MsBuildArgs += "/p:UnityManagedPath=$UnityManagedPath"
+    }
+    Invoke-CommandChecked { msbuild @MsBuildArgs } "MSBuild failed"
     Write-Log "Libraries built."
 
     Write-Log "Updating version info..."
@@ -339,7 +391,8 @@ $BuildDir = Initialize-BuildDirectories -ScriptRoot $ScriptRoot -Version $Versio
 
 Install-Dependencies -ScriptRoot $ScriptRoot
 
-Build-Libraries -ScriptRoot $ScriptRoot
+$UnityManagedPath = Join-Path (Split-Path $UnityExe -Parent) "Data\Managed"
+Build-Libraries -ScriptRoot $ScriptRoot -UnityManagedPath $UnityManagedPath
 
 # Unity Builds
 Write-Log "--- Starting Unity Builds ---" -Color "Cyan"
@@ -402,6 +455,11 @@ if ($Config.BuildAndroid -eq "true") {
 
 Package-Artifacts -BuildDir $BuildDir -Version $OutputVersion -Config $Config
 
-Create-Installer -Version $OutputVersion
+if ($Config.BuildWindows -eq "true") {
+    Create-Installer -Version $OutputVersion
+}
+else {
+    Write-Log "Skipping Windows installer creation (BUILD_WINDOWS is not true)."
+}
 
 Write-Log "--- Build Process Complete ---" -Color "Green"
