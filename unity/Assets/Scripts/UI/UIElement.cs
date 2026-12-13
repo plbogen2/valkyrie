@@ -187,13 +187,13 @@ namespace Assets.Scripts.UI
         /// <param name="sprite">Sprite to use.</param>
         /// <remarks>
         /// Will also set the background color to white.</remarks>
-        public void SetImage(Sprite sprite)
+        public void SetImage(Sprite sprite, bool sliced = false)
         {
             if (sprite == null) return;
             customImageSet = true;
             SetBGColor(Color.white);
             var img = bg.GetComponent<UnityEngine.UI.Image>();
-            img.type = UnityEngine.UI.Image.Type.Simple;
+            img.type = sliced ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
             img.sprite = sprite;
         }
 

@@ -48,16 +48,19 @@ public class PuzzleTowerWindow : IUpdateListener
 
         UIElement ui = new UIElement();
         ui.SetLocation(UIScaler.GetHCenter(-13.5f), 2.4f, 9, 15.0f);
+        ui.SetImage(PuzzleTextures.GetStoneTileSprite(), sliced: true);
         ui.SetBGColor(theme.Surface);
         new UIElementBorder(ui, theme.BorderDefault);
         towerBoxes.Add(ui);
         ui = new UIElement();
         ui.SetLocation(UIScaler.GetHCenter(-4.5f), 2.4f, 9, 15.0f);
+        ui.SetImage(PuzzleTextures.GetStoneTileSprite(), sliced: true);
         ui.SetBGColor(theme.Surface);
         new UIElementBorder(ui, theme.BorderDefault);
         towerBoxes.Add(ui);
         ui = new UIElement();
         ui.SetLocation(UIScaler.GetHCenter(4.5f), 2.4f, 9, 15.0f);
+        ui.SetImage(PuzzleTextures.GetStoneTileSprite(), sliced: true);
         ui.SetBGColor(theme.Surface);
         new UIElementBorder(ui, theme.BorderDefault);
         towerBoxes.Add(ui);
@@ -180,7 +183,7 @@ public class PuzzleTowerWindow : IUpdateListener
         UIThemePalette theme = UITheme.Current;
         UIElement ui = new UIElement();
         ui.SetLocation(hCentre - ((size + 1.5f) / 2), vBottom - 1.5f, size + 1.5f, 1.5f);
-        ui.SetBGColor(theme.Elevated);
+        ui.SetImage(PuzzleTextures.GetBrassDiskSprite(), sliced: true);
         new UIElementBorder(ui, theme.BorderActive);
     }
 

@@ -61,7 +61,8 @@ public class PuzzleCodeWindow
                 ui.SetFontSize(UIScaler.GetMediumFont());
                 ui.SetButton(delegate { GuessAdd(tmp); });
                 ui.SetImage(buttons[i].image);
-                ui.SetBGColor(theme.Surface);
+                ui.SetBGColor(buttons[i].image != null ? new Color(0.88f, 0.82f, 0.68f, 1f) : theme.Elevated);
+                new UIElementBorder(ui, theme.BorderActive);
                 hPos += 2.5f;
             }
             hPos = UIScaler.GetHCenter(-13f);
@@ -76,7 +77,8 @@ public class PuzzleCodeWindow
                     ui.SetFontSize(UIScaler.GetMediumFont());
                     ui.SetButton(delegate { GuessRemove(tmp); });
                     ui.SetImage(buttons[guess[tmp]].image);
-                    ui.SetBGColor(theme.Surface);
+                    ui.SetBGColor(buttons[guess[tmp]].image != null ? new Color(0.88f, 0.82f, 0.68f, 1f) : theme.Surface);
+                    new UIElementBorder(ui, theme.BorderActive);
                 }
                 else
                 {
@@ -115,6 +117,15 @@ public class PuzzleCodeWindow
         new UIElementBorder(scrollArea, theme.BorderDefault);
         scrollArea.SetScrollSize(1 + (puzzle.guess.Count * 2.5f));
 
+        if (puzzle.guess.Count == 0)
+        {
+            ui = new UIElement(scrollArea.GetScrollTransform());
+            ui.SetLocation(1f, 4.2f, 25f, 2.0f);
+            ui.SetText("Select symbols above to fill the slots, then click Guess", theme.MutedInk);
+            ui.SetBGColor(Color.clear);
+            ui.SetFontSize(UIScaler.GetSmallFont());
+        }
+
         float vPos = 0.5f;
         foreach (PuzzleCode.CodeGuess g in puzzle.guess)
         {
@@ -124,7 +135,7 @@ public class PuzzleCodeWindow
                 ui = new UIElement(scrollArea.GetScrollTransform());
                 ui.SetLocation(hPos, vPos, 2, 2);
                 ui.SetText(buttons[i].label, theme.PrimaryInk);
-                ui.SetBGColor(theme.Surface);
+                ui.SetBGColor(buttons[i].image != null ? new Color(0.88f, 0.82f, 0.68f, 1f) : theme.Surface);
                 ui.SetFontSize(UIScaler.GetMediumFont());
                 ui.SetImage(buttons[i].image);
                 new UIElementBorder(ui, theme.BorderDefault);
@@ -136,20 +147,20 @@ public class PuzzleCodeWindow
             {
                 ui = new UIElement(scrollArea.GetScrollTransform());
                 ui.SetLocation(hPos, vPos, 2, 2);
-                ui.SetText(ICON_SUCCESS_RESULT, Color.black);
-                ui.SetBGColor(new Color(1, 1, 1, 0.9f));
+                ui.SetText(ICON_SUCCESS_RESULT, theme.PositiveInk);
+                ui.SetBGColor(theme.Elevated);
                 ui.SetFontSize(UIScaler.GetMediumFont());
-                new UIElementBorder(ui);
+                new UIElementBorder(ui, theme.PositiveInk);
                 hPos += 2.5f;
             }
             for (int i = 0; i < g.CorrectType(); i++)
             {
                 ui = new UIElement(scrollArea.GetScrollTransform());
                 ui.SetLocation(hPos, vPos, 2, 2);
-                ui.SetText(ICON_INVESTIGATION_RESULT, Color.black);
-                ui.SetBGColor(new Color(1, 1, 1, 0.9f));
+                ui.SetText(ICON_INVESTIGATION_RESULT, theme.Accent);
+                ui.SetBGColor(theme.Elevated);
                 ui.SetFontSize(UIScaler.GetMediumFont());
-                new UIElementBorder(ui);
+                new UIElementBorder(ui, theme.Accent);
                 hPos += 2.5f;
             }
             vPos += 2.5f;
@@ -196,7 +207,7 @@ public class PuzzleCodeWindow
             23.2f,
             8f,
             2.0f,
-            eventData.GetButtons()[0].GetLabel().Translate(),
+            CommonStringKeys.FINISHED.Translate(),
             puzzle.Solved() ? (UnityEngine.Events.UnityAction)Finished : null,
             puzzle.Solved() ? Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Primary : Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
     }
@@ -211,13 +222,15 @@ public class PuzzleCodeWindow
         guess.Add(symbolType);
 
         int tmp = guess.Count - 1;
+        UIThemePalette theme = UITheme.Current;
         UIElement ui = new UIElement();
-        ui.SetLocation(hPos, 4, 2, 2);
-        ui.SetText(buttons[symbolType].label, Color.black);
+        ui.SetLocation(hPos, 5.3f, 2, 2);
+        ui.SetText(buttons[symbolType].label, theme.PrimaryInk);
         ui.SetFontSize(UIScaler.GetMediumFont());
         ui.SetButton(delegate { GuessRemove(tmp); });
         ui.SetImage(buttons[symbolType].image);
-        ui.SetBGColor(new Color(1, 1, 1, 0.9f));
+        ui.SetBGColor(buttons[symbolType].image != null ? new Color(0.88f, 0.82f, 0.68f, 1f) : theme.Elevated);
+        new UIElementBorder(ui, theme.BorderActive);
     }
 
     public void GuessRemove(int symbolPos)

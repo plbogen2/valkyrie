@@ -51,13 +51,49 @@ public class PuzzlePipeWindow
     {
         Destroyer.Dialog();
         UIThemePalette theme = UITheme.Current;
-        Assets.Scripts.UI.Widgets.UIWidgets.Panel(UIScaler.GetHCenter(-11.5f), 0.8f, 23f, 24.5f, "Runic Conduit");
+        Assets.Scripts.UI.Widgets.UIWidgets.Panel(UIScaler.GetHCenter(-15.5f), 0.5f, 31f, 26.5f, "Runic Conduit");
 
         bool solved = puzzle.Solved();
         bool[] connected = puzzle.GetConnectedCells();
-        float cellSize = 2.8f;
-        float startX = UIScaler.GetHCenter(-(puzzle.size * cellSize) / 2f);
-        float startY = 3.5f;
+
+        UIElement hint = new UIElement();
+        hint.SetLocation(UIScaler.GetHCenter(-13.5f), 2.1f, 27f, 1.4f);
+        hint.SetText(
+            solved ? "Conduit complete! Power flows from IN to OUT." : "Click tiles to rotate conduits and connect IN to OUT",
+            solved ? theme.PositiveInk : theme.MutedInk);
+        hint.SetBGColor(Color.clear);
+        hint.SetFontSize(UIScaler.GetSmallFont());
+
+        float cellSize = puzzle.size <= 3 ? 4.2f : 3.4f;
+        float gridSpan = puzzle.size * cellSize;
+        float startX = UIScaler.GetHCenter(-gridSpan / 2f);
+        float startY = 4.8f;
+
+        // Outer frame around conduit board
+        UIElement boardFrame = new UIElement();
+        boardFrame.SetLocation(startX - 0.5f, startY - 0.5f, gridSpan + 1.0f, gridSpan + 1.0f);
+        boardFrame.SetBGColor(theme.Surface);
+        new UIElementBorder(boardFrame, solved ? theme.PositiveInk : theme.BorderDefault);
+
+        // Source (IN) and Sink (OUT) markers
+        UIElement inBadge = new UIElement();
+        inBadge.SetLocation(startX - 3.6f, startY + cellSize * 0.5f - 0.8f, 3.0f, 1.6f);
+        inBadge.SetText("IN ▶", theme.Accent);
+        inBadge.SetBGColor(theme.Elevated);
+        inBadge.SetFontSize(UIScaler.GetSmallFont());
+        new UIElementBorder(inBadge, theme.Accent);
+
+        UIElement outBadge = new UIElement();
+        outBadge.SetLocation(startX + gridSpan + 0.6f, startY + (puzzle.size - 0.5f) * cellSize - 0.8f, 3.4f, 1.6f);
+        outBadge.SetText("▶ OUT", solved ? theme.PositiveInk : theme.MutedInk);
+        outBadge.SetBGColor(theme.Elevated);
+        outBadge.SetFontSize(UIScaler.GetSmallFont());
+        new UIElementBorder(outBadge, solved ? theme.PositiveInk : theme.BorderDefault);
+
+        Color unlitConduit = new Color(0.42f, 0.40f, 0.36f, 0.95f);
+        float armThick = cellSize * 0.22f;
+        float hubSize = cellSize * 0.34f;
+        float halfCell = cellSize * 0.5f;
 
         for (int r = 0; r < puzzle.size; r++)
         {
@@ -66,29 +102,67 @@ public class PuzzlePipeWindow
                 int rr = r;
                 int cc = c;
                 int idx = r * puzzle.size + c;
-                Color col = solved ? theme.PositiveInk : (connected[idx] ? theme.Accent : theme.MutedInk);
+                int mask = puzzle.GetEffectiveMask(r, c);
+                bool lit = connected[idx];
+                Color col = solved ? theme.PositiveInk : (lit ? theme.Accent : unlitConduit);
+                float tx = startX + c * cellSize;
+                float ty = startY + r * cellSize;
 
-                UIElement ui = new UIElement();
-                ui.SetLocation(startX + c * cellSize, startY + r * cellSize, cellSize, cellSize);
-                ui.SetBGColor(connected[idx] ? theme.Elevated : theme.Surface);
-                ui.SetText(MaskGlyph(puzzle.GetEffectiveMask(r, c)), col);
-                ui.SetFontSize(UIScaler.GetLargeFont());
+                UIElement tileBg = new UIElement();
+                tileBg.SetLocation(tx + 0.06f, ty + 0.06f, cellSize - 0.12f, cellSize - 0.12f);
+                tileBg.SetImage(PuzzleTextures.GetStoneTileSprite(), sliced: true);
+                tileBg.SetBGColor(lit ? theme.Elevated : new Color(theme.Surface.r * 0.85f, theme.Surface.g * 0.85f, theme.Surface.b * 0.85f, 0.98f));
+                new UIElementBorder(tileBg, lit ? col : theme.BorderDefault);
+
+                // Draw conduit arms + center node
+                if ((mask & PuzzlePipe.N) != 0) DrawBar(tx + halfCell - armThick * 0.5f, ty + 0.06f, armThick, halfCell - 0.06f, col);
+                if ((mask & PuzzlePipe.S) != 0) DrawBar(tx + halfCell - armThick * 0.5f, ty + halfCell, armThick, halfCell - 0.06f, col);
+                if ((mask & PuzzlePipe.W) != 0) DrawBar(tx + 0.06f, ty + halfCell - armThick * 0.5f, halfCell - 0.06f, armThick, col);
+                if ((mask & PuzzlePipe.E) != 0) DrawBar(tx + halfCell, ty + halfCell - armThick * 0.5f, halfCell - 0.06f, armThick, col);
+                DrawBar(tx + halfCell - hubSize * 0.5f, ty + halfCell - hubSize * 0.5f, hubSize, hubSize, col);
+
                 if (!solved)
                 {
-                    ui.SetButton(delegate { puzzle.Rotate(rr, cc); CreateWindow(); });
+                    UIElement hit = new UIElement();
+                    hit.SetLocation(tx, ty, cellSize, cellSize);
+                    hit.SetBGColor(Color.clear);
+                    hit.SetButton(delegate { puzzle.Rotate(rr, cc); CreateWindow(); });
                 }
-                new UIElementBorder(ui, connected[idx] ? col : theme.BorderDefault);
             }
         }
 
+        if (!solved)
+        {
+            Assets.Scripts.UI.Widgets.UIWidgets.Button(
+                UIScaler.GetHCenter(-9.0f),
+                22.8f,
+                8.0f,
+                2.0f,
+                CommonStringKeys.RESET.Translate(),
+                delegate
+                {
+                    Game.Get().CurrentQuest.puzzle[questPuzzle.sectionName] = new PuzzlePipe(questPuzzle.puzzleLevel);
+                    new PuzzlePipeWindow(eventData);
+                },
+                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
+        }
+
         Assets.Scripts.UI.Widgets.UIWidgets.Button(
-            UIScaler.GetHCenter(-5f),
-            21.2f,
-            10f,
+            solved ? UIScaler.GetHCenter(-4.5f) : UIScaler.GetHCenter(0.5f),
+            22.8f,
+            8.5f,
             2.0f,
             solved ? CommonStringKeys.FINISHED.Translate() : CommonStringKeys.CLOSE.Translate(),
             delegate { Finish(solved); },
             solved ? Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Primary : Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Destructive);
+    }
+
+    private static void DrawBar(float x, float y, float w, float h, Color col)
+    {
+        UIElement bar = new UIElement();
+        bar.SetLocation(x, y, w, h);
+        bar.SetImage(PuzzleTextures.GetBevelBarSprite(), sliced: true);
+        bar.SetBGColor(col);
     }
 
     private void Finish(bool solved)

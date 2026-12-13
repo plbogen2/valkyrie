@@ -277,7 +277,7 @@ namespace Assets.Scripts.UI
                         new LogWindow();
                         yield return new WaitForSeconds(0.4f);
                         yield return Capture("42_log_window.png");
-                        Destroyer.Dialog();
+                        Destroyer.Logs();
                         yield return null;
 
                         // Capture all 7 re-themed puzzle windows
@@ -309,7 +309,7 @@ namespace Assets.Scripts.UI
                             qp.puzzleLevel = 3;
                             qp.puzzleAltLevel = 3;
                             qp.skill = "{strength}";
-                            qp.imageType = firstPuzzleImg;
+                            qp.imageType = puzzleClasses[pi] == "code" ? "symbol" : firstPuzzleImg;
                             game.CurrentQuest.qd.components[qp.sectionName] = qp;
                             var ev = new EventManager.Event(qp.sectionName);
 
@@ -317,8 +317,16 @@ namespace Assets.Scripts.UI
                             else if (qp.puzzleClass == "slide") new PuzzleSlideWindow(ev);
                             else if (qp.puzzleClass == "tower") new PuzzleTowerWindow(ev);
                             else if (qp.puzzleClass == "lock") new PuzzleLockWindow(ev);
-                            else if (qp.puzzleClass == "pipe") new PuzzlePipeWindow(ev);
-                            else if (qp.puzzleClass == "rotate") new PuzzleRotateWindow(ev);
+                            else if (qp.puzzleClass == "pipe")
+                            {
+                                game.CurrentQuest.puzzle[qp.sectionName] = new PuzzlePipe(qp.puzzleLevel, new System.Random(42 + pi));
+                                new PuzzlePipeWindow(ev);
+                            }
+                            else if (qp.puzzleClass == "rotate")
+                            {
+                                game.CurrentQuest.puzzle[qp.sectionName] = new PuzzleRotate(qp.puzzleLevel, qp.puzzleAltLevel, new System.Random(42 + pi));
+                                new PuzzleRotateWindow(ev);
+                            }
                             else if (qp.puzzleClass == "image" && !string.IsNullOrEmpty(firstPuzzleImg)) new PuzzleImageWindow(ev);
                             else continue;
 

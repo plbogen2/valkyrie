@@ -207,7 +207,9 @@ public class PuzzleSlideWindow
         new UIElementBorder(blockGO.transform, transBg, Game.DIALOG, borderColour);
 
         UnityEngine.UI.Image uiImage = blockGO.AddComponent<UnityEngine.UI.Image>();
-        uiImage.color = bgColour;
+        uiImage.sprite = PuzzleTextures.GetWoodBlockSprite(block.target);
+        uiImage.type = UnityEngine.UI.Image.Type.Sliced;
+        uiImage.color = Color.white;
 
         BlockSlider slider = blockGO.AddComponent<BlockSlider>();
         slider.block = block;

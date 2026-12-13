@@ -32,16 +32,24 @@ public class PuzzleLockWindow
     {
         Destroyer.Dialog();
         UIThemePalette theme = UITheme.Current;
-        Assets.Scripts.UI.Widgets.UIWidgets.Panel(UIScaler.GetHCenter(-11.5f), 0.8f, 23f, 24.5f, "Lockbox Puzzle");
+        Assets.Scripts.UI.Widgets.UIWidgets.Panel(UIScaler.GetHCenter(-15.5f), 0.5f, 31f, 26.5f, "Lockbox Puzzle");
+
+        UIElement hint = new UIElement();
+        hint.SetLocation(UIScaler.GetHCenter(-13.5f), 2.1f, 27f, 1.4f);
+        hint.SetText("Slide tumblers to free the gold key to the ▶ exit", theme.MutedInk);
+        hint.SetBGColor(Color.clear);
+        hint.SetFontSize(UIScaler.GetSmallFont());
 
         bool solved = puzzle.Solved();
-        float cell = 2.1f;
-        float startX = UIScaler.GetHCenter(-(PuzzleLock.GridSize * cell) / 2f);
-        float startY = 3.5f;
+        float cell = 2.05f;
+        float gridSize = PuzzleLock.GridSize * cell;
+        float framePad = 1.72f;
+        float startX = UIScaler.GetHCenter(-gridSize / 2f);
+        float startY = 5.4f;
 
         // Draw 6x6 lockbox board texture & exit keyhole marker
         UIElement gridBg = new UIElement();
-        gridBg.SetLocation(startX - 0.6f, startY - 0.6f, PuzzleLock.GridSize * cell + 1.2f, PuzzleLock.GridSize * cell + 1.2f);
+        gridBg.SetLocation(startX - framePad, startY - framePad, gridSize + framePad * 2f, gridSize + framePad * 2f);
         Texture2D boardTex = Resources.Load<Texture2D>("Sprites/PuzzleLock/lock_board");
         if (boardTex != null)
         {
@@ -50,11 +58,11 @@ public class PuzzleLockWindow
         else
         {
             gridBg.SetBGColor(theme.Surface);
+            new UIElementBorder(gridBg, theme.BorderDefault);
         }
-        new UIElementBorder(gridBg, theme.BorderDefault);
 
         UIElement exitMarker = new UIElement();
-        exitMarker.SetLocation(startX + PuzzleLock.GridSize * cell, startY + PuzzleLock.ExitRow * cell, 0.8f, cell);
+        exitMarker.SetLocation(startX + gridSize + 0.15f, startY + PuzzleLock.ExitRow * cell + 0.15f, 1.2f, cell - 0.3f);
         exitMarker.SetText("▶", solved ? theme.PositiveInk : theme.Accent);
         exitMarker.SetBGColor(theme.Elevated);
         new UIElementBorder(exitMarker, solved ? theme.PositiveInk : theme.BorderActive);
@@ -62,6 +70,9 @@ public class PuzzleLockWindow
         Texture2D keyTex = Resources.Load<Texture2D>("Sprites/PuzzleLock/lock_key");
         Texture2D hTex = Resources.Load<Texture2D>("Sprites/PuzzleLock/lock_tumbler_h");
         Texture2D vTex = Resources.Load<Texture2D>("Sprites/PuzzleLock/lock_tumbler_v");
+        Sprite keySprite = keyTex != null ? Sprite.Create(keyTex, new Rect(0, 0, keyTex.width, keyTex.height), new Vector2(0.5f, 0.5f), 280f, 0, SpriteMeshType.FullRect, new Vector4(180f, 80f, 180f, 80f)) : null;
+        Sprite hSprite = hTex != null ? Sprite.Create(hTex, new Rect(75f, 249f, 1194f, 258f), new Vector2(0.5f, 0.5f), 220f, 0, SpriteMeshType.FullRect, new Vector4(160f, 40f, 160f, 40f)) : null;
+        Sprite vSprite = vTex != null ? Sprite.Create(vTex, new Rect(0, 0, vTex.width, vTex.height), new Vector2(0.5f, 0.5f), 280f, 0, SpriteMeshType.FullRect, new Vector4(80f, 180f, 80f, 180f)) : null;
 
         for (int i = 0; i < puzzle.blocks.Count; i++)
         {
@@ -76,18 +87,18 @@ public class PuzzleLockWindow
 
             UIElement ui = new UIElement();
             ui.SetLocation(bx, by, bw, bh);
-            Texture2D bTex = (i == 0) ? keyTex : (b.horizontal ? hTex : vTex);
-            if (bTex != null)
+            Sprite bSprite = (i == 0) ? keySprite : (b.horizontal ? hSprite : vSprite);
+            if (bSprite != null)
             {
-                ui.SetImage(bTex);
+                ui.SetImage(bSprite, sliced: true);
                 if (i == 0 && solved) ui.SetBGColor(new Color(0.65f, 1f, 0.65f, 1f));
             }
             else
             {
                 ui.SetBGColor(new Color(col.r * 0.35f, col.g * 0.35f, col.b * 0.35f, 0.9f));
                 ui.SetText(i == 0 ? "KEY" : (b.horizontal ? "◄►" : "▲▼"), col);
+                new UIElementBorder(ui, col);
             }
-            new UIElementBorder(ui, col);
 
             if (!solved)
             {
