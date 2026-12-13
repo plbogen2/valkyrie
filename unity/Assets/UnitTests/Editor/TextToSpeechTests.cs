@@ -67,5 +67,14 @@ namespace Valkyrie.UnitTests
         {
             Assert.DoesNotThrow(() => TextToSpeech.DrainMainThreadActions());
         }
+
+        [Test]
+        public void SanitizeVoiceArgument_AllowsValidVoiceAndRejectsInjection()
+        {
+            Assert.AreEqual("en-US-AndrewMultilingualNeural", TextToSpeech.SanitizeVoiceArgument(" en-US-AndrewMultilingualNeural "));
+            Assert.AreEqual(TextToSpeech.DefaultNeuralVoice, TextToSpeech.SanitizeVoiceArgument("en-US\" --file \"evil"));
+            Assert.AreEqual(TextToSpeech.DefaultNeuralVoice, TextToSpeech.SanitizeVoiceArgument(""));
+            Assert.AreEqual(TextToSpeech.DefaultNeuralVoice, TextToSpeech.SanitizeVoiceArgument(null));
+        }
     }
 }

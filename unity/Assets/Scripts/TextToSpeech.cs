@@ -18,6 +18,7 @@ public static class TextToSpeech
 
     private static readonly Regex TagRegex = new Regex(@"\[/?[a-zA-Z0-9=#'""\s]+\]|</?[a-zA-Z0-9=#'""\s]+>|\{[^}]+\}", RegexOptions.Compiled);
     private static readonly Regex WhitespaceRegex = new Regex(@"\s+", RegexOptions.Compiled);
+    private static readonly Regex SafeVoiceRegex = new Regex(@"^[A-Za-z0-9\-_]+$", RegexOptions.Compiled);
     private static Process activeProcess;
     private static readonly object ProcessLock = new object();
     private static readonly object ExeLock = new object();
@@ -37,13 +38,20 @@ public static class TextToSpeech
         return game.config.data.Get("UserConfig", "tts") == "1";
     }
 
+    public static string SanitizeVoiceArgument(string voice)
+    {
+        if (string.IsNullOrWhiteSpace(voice)) return DefaultNeuralVoice;
+        string trimmed = voice.Trim();
+        return SafeVoiceRegex.IsMatch(trimmed) ? trimmed : DefaultNeuralVoice;
+    }
+
     public static string GetConfiguredVoice()
     {
         Game game = Game.Get();
         if (game != null && game.config != null && game.config.data != null)
         {
             string configured = game.config.data.Get("UserConfig", "ttsVoice");
-            if (!string.IsNullOrEmpty(configured)) return configured.Trim();
+            if (!string.IsNullOrEmpty(configured)) return SanitizeVoiceArgument(configured);
         }
         return DefaultNeuralVoice;
     }
@@ -253,10 +261,11 @@ public static class TextToSpeech
             Directory.CreateDirectory(cacheDir);
             File.WriteAllText(textFile, text, Encoding.UTF8);
 
+            string safeVoice = SanitizeVoiceArgument(voice);
             var psi = new ProcessStartInfo
             {
                 FileName = edgeExe,
-                Arguments = string.Format("--voice \"{0}\" --file \"{1}\" --write-media \"{2}\"", voice, textFile, tempFile),
+                Arguments = string.Format("--voice \"{0}\" --file \"{1}\" --write-media \"{2}\"", safeVoice, textFile.Replace("\"", ""), tempFile.Replace("\"", "")),
                 UseShellExecute = false,
                 CreateNoWindow = true
             };

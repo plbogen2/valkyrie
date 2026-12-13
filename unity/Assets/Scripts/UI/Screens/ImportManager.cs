@@ -86,7 +86,7 @@ namespace Assets.Scripts.UI.Screens
                     return steamPath;
                 }
             }
-            catch { }
+            catch (Exception ex) { ValkyrieDebug.Log("Steam hint lookup failed: " + ex.Message); }
             return "";
 #elif UNITY_STANDALONE_OSX
             try
@@ -96,7 +96,7 @@ namespace Assets.Scripts.UI.Screens
                     "Library/Application Support/Steam/steamapps/common");
                 if (Directory.Exists(steamCommon)) return steamCommon;
             }
-            catch { }
+            catch (Exception ex) { ValkyrieDebug.Log("Steam hint lookup failed: " + ex.Message); }
             return "/Applications";
 #else
             return "";

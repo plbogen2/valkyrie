@@ -68,6 +68,41 @@ class HTTPManager
         du.PostFormAsync(url, content, action);
     }
 
+    internal static bool TryGetErrorMessage(UnityWebRequest req, bool isUpload, out string errorMessage)
+    {
+        string verb = isUpload ? "uploading" : "downloading";
+#if UNITY_2020_2_OR_NEWER
+        if (req.result == UnityWebRequest.Result.ConnectionError)
+#else
+        if (req.isNetworkError)
+#endif
+        {
+            Debug.Log($"Error {verb} data : most probably a connectivity issue (please check your internet connection)");
+            errorMessage = "ERROR NETWORK";
+            return true;
+        }
+#if UNITY_2020_2_OR_NEWER
+        if (req.result == UnityWebRequest.Result.ProtocolError)
+#else
+        if (req.isHttpError)
+#endif
+        {
+            Debug.Log($"Error {verb} data : HTTP error {req.responseCode} most probably a connection error (server error)");
+            errorMessage = req.error + " " + req.responseCode;
+            return true;
+        }
+#if UNITY_2020_2_OR_NEWER
+        if (req.result == UnityWebRequest.Result.DataProcessingError)
+        {
+            Debug.Log($"Error {verb} data : data processing error ({req.error})");
+            errorMessage = req.error ?? "ERROR DATA PROCESSING";
+            return true;
+        }
+#endif
+        errorMessage = null;
+        return false;
+    }
+
 }
 
 
@@ -86,33 +121,25 @@ class DataDownloader : MonoBehaviour
 
     private IEnumerator GetData()
     {
-        UnityWebRequest www_get = UnityWebRequest.Get(uri);
-        yield return www_get.SendWebRequest();
+        try
+        {
+            using (UnityWebRequest www_get = UnityWebRequest.Get(uri))
+            {
+                yield return www_get.SendWebRequest();
 
-#if UNITY_2020_2_OR_NEWER
-        if (www_get.result == UnityWebRequest.Result.ConnectionError)
-#else
-        if (www_get.isNetworkError)
-#endif
-        {
-            // Most probably a connection error
-            Debug.Log("Error downloading data : most probably a connectivity issue (please check your internet connection)");
-            callback_action("ERROR NETWORK", true, uri);
+                if (HTTPManager.TryGetErrorMessage(www_get, false, out string err))
+                {
+                    callback_action(err, true, uri);
+                }
+                else
+                {
+                    callback_action(www_get.downloadHandler.text, false, uri);
+                }
+            }
         }
-#if UNITY_2020_2_OR_NEWER
-        else if (www_get.result == UnityWebRequest.Result.ProtocolError)
-#else
-        else if (www_get.isHttpError)
-#endif
+        finally
         {
-            // Most probably a connection error
-            Debug.Log("Error downloading data : HTTP error " + www_get.responseCode + " most probably a connection error (server error)");
-            callback_action(www_get.error + " " + www_get.responseCode, true, uri);
-        }
-        else
-        {
-            // download OK
-            callback_action(www_get.downloadHandler.text, false, uri);
+            Destroy(this);
         }
     }
 }
@@ -132,33 +159,25 @@ class DataDownloaderImage : MonoBehaviour
 
     private IEnumerator GetData()
     {
-        UnityWebRequest www_get = UnityWebRequestTexture.GetTexture(uri);
-        yield return www_get.SendWebRequest();
+        try
+        {
+            using (UnityWebRequest www_get = UnityWebRequestTexture.GetTexture(uri))
+            {
+                yield return www_get.SendWebRequest();
 
-#if UNITY_2020_2_OR_NEWER
-        if (www_get.result == UnityWebRequest.Result.ConnectionError)
-#else
-        if (www_get.isNetworkError)
-#endif
-        {
-            // Most probably a connection error
-            Debug.Log("Error downloading data : most probably a connectivity issue (please check your internet connection)");
-            callback_action_img(null, true, uri);
+                if (HTTPManager.TryGetErrorMessage(www_get, false, out _))
+                {
+                    callback_action_img(null, true, uri);
+                }
+                else
+                {
+                    callback_action_img(DownloadHandlerTexture.GetContent(www_get), false, uri);
+                }
+            }
         }
-#if UNITY_2020_2_OR_NEWER
-        else if (www_get.result == UnityWebRequest.Result.ProtocolError)
-#else
-        else if (www_get.isHttpError)
-#endif
+        finally
         {
-            // Most probably a connection error
-            Debug.Log("Error downloading data : HTTP error " + www_get.responseCode + " most probably a connection error (server error)");
-            callback_action_img(null, true, uri);
-        }
-        else
-        {
-            // download OK
-            callback_action_img(DownloadHandlerTexture.GetContent(www_get), false, uri);
+            Destroy(this);
         }
     }
 }
@@ -181,35 +200,25 @@ class DataUploader : MonoBehaviour
 
     private IEnumerator PostForm()
     {
-        UnityWebRequest www_post = UnityWebRequest.Post(uri, formFields);
-
-        yield return www_post.SendWebRequest();
-
-#if UNITY_2020_2_OR_NEWER
-        if (www_post.result == UnityWebRequest.Result.ConnectionError)
-#else
-        if (www_post.isNetworkError)
-#endif
+        try
         {
-            // Most probably a connection error
-            callback_action("ERROR NETWORK", true);
-            Debug.Log("Error uploading data : most probably a connectivity issue (please check your internet connection)");
-        }
-#if UNITY_2020_2_OR_NEWER
-        else if (www_post.result == UnityWebRequest.Result.ProtocolError)
-#else
-        else if (www_post.isHttpError)
-#endif
-        {
-            // Most probably a connection error
-            callback_action(www_post.error + " " + www_post.responseCode, true);
-            Debug.Log("Error uploading data : most probably a connection error (server error)");
-        }
-        else
-        {
-            // download OK
-            callback_action(www_post.downloadHandler.text, false);
-        }
+            using (UnityWebRequest www_post = UnityWebRequest.Post(uri, formFields))
+            {
+                yield return www_post.SendWebRequest();
 
+                if (HTTPManager.TryGetErrorMessage(www_post, true, out string err))
+                {
+                    callback_action(err, true);
+                }
+                else
+                {
+                    callback_action(www_post.downloadHandler.text, false);
+                }
+            }
+        }
+        finally
+        {
+            Destroy(this);
+        }
     }
 }

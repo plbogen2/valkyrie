@@ -196,14 +196,10 @@ namespace Assets.Scripts.UI.Screens
 
         public void ReportIssue(QuestData.Quest q)
         {
-            if (string.IsNullOrEmpty(q.package_url)) return;
-
-            string url = q.package_url.Replace("https://raw.githubusercontent.com", "https://github.com");
-            string[] parts = url.Split('/');
-            
-            if (parts.Length >= 5 && parts[2].Contains("github.com"))
+            if (q == null) return;
+            string url = QuestSelectionScreen.BuildGitHubIssueUrl(q.package_url);
+            if (!string.IsNullOrEmpty(url))
             {
-                url = $"{parts[0]}//{parts[2]}/{parts[3]}/{parts[4]}/issues";
                 Application.OpenURL(url);
             }
         }

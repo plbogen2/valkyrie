@@ -117,7 +117,7 @@ namespace FFGAppImport
                     {
                         location = RegistryWOW6432.GetRegKey64(RegHive.HKEY_LOCAL_MACHINE, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App " + AppId(), "InstallLocation");
                     }
-                    catch { }
+                    catch (Exception ex) { ValkyrieDebug.Log("64-bit Steam registry lookup failed: " + ex.Message); }
                 }
             }
 

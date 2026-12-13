@@ -6,9 +6,23 @@ class ObbExtract
 {
     public static string GetAssets(string obb)
     {
-        ZipFile zip = ZipFile.Read(obb);
-        zip.ExtractAll(Path.GetTempPath() + "/Valkyrie/Obb");
-        zip.Dispose();
+        string extractRoot = Path.Combine(Path.GetTempPath(), "Valkyrie", "Obb");
+        string basePath = Path.GetFullPath(extractRoot);
+        if (!basePath.EndsWith(Path.DirectorySeparatorChar.ToString()))
+            basePath += Path.DirectorySeparatorChar;
+
+        using (ZipFile zip = ZipFile.Read(obb))
+        {
+            foreach (ZipEntry entry in zip.Entries)
+            {
+                if (string.IsNullOrEmpty(entry.FileName) || Path.IsPathRooted(entry.FileName))
+                    continue;
+                string destPath = Path.GetFullPath(Path.Combine(basePath, entry.FileName));
+                if (!destPath.StartsWith(basePath, System.StringComparison.OrdinalIgnoreCase))
+                    continue;
+                entry.Extract(extractRoot, ExtractExistingFileAction.OverwriteSilently);
+            }
+        }
 
         Dictionary<string, int> splitFiles = new Dictionary<string, int>();
         foreach (string s in Directory.GetFiles(Path.GetTempPath() + "/Valkyrie/Obb", "*.split*", SearchOption.AllDirectories))

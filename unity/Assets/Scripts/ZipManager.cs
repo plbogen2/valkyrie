@@ -1,6 +1,8 @@
+using System;
 using UnityEngine;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Ionic.Zip;
 using ValkyrieTools;
 using System.Threading;
@@ -8,68 +10,67 @@ using Assets.Scripts;
 
 public class ZipManager : MonoBehaviour
 {
+    private static readonly object JobLock = new object();
     static private Thread _jobHandle;
     static private bool _job_started = false;
 
-    static private string local_tempPath;
-    static private string local_quest_path;
-    static private string local_archive_path;
-    static private bool local_update;
-
-    static private void _Execute()
+    static private void _Execute(string tempPath, string questPath, string archivePath, bool update)
     {
         try
         {
-            if (!local_update)
+            if (!update)
             {
                 // New savefile with quest
-                ZipFile zip = new ZipFile();
-                zip.AddFile(Path.Combine(local_tempPath, "save.ini"), "");
-                zip.AddFile(Path.Combine(local_tempPath, "image.png"), "");
-                zip.AddDirectory(local_quest_path, "quest");
-                zip.Save(local_archive_path);
-                zip.Dispose();
+                using (ZipFile zip = new ZipFile())
+                {
+                    zip.AddFile(Path.Combine(tempPath, "save.ini"), "");
+                    zip.AddFile(Path.Combine(tempPath, "image.png"), "");
+                    zip.AddDirectory(questPath, "quest");
+                    zip.Save(archivePath);
+                }
             }
             else
             {
                 // Update savefile without quest
-                ZipFile zip = ZipFile.Read(local_archive_path);
-                zip.UpdateFile(Path.Combine(local_tempPath, "save.ini") , "");
-                zip.UpdateFile(Path.Combine(local_tempPath, "image.png") , "");
-                zip.Save();
-                zip.Dispose();
+                using (ZipFile zip = ZipFile.Read(archivePath))
+                {
+                    zip.UpdateFile(Path.Combine(tempPath, "save.ini"), "");
+                    zip.UpdateFile(Path.Combine(tempPath, "image.png"), "");
+                    zip.Save();
+                }
             }
         }
         catch (System.Exception e)
         {
-            ValkyrieDebug.Log("Warning: Unable to create/update container file: " + local_archive_path + "\nException: "+ e.ToString()) ;
+            ValkyrieDebug.Log("Warning: Unable to create/update container file: " + archivePath + "\nException: " + e.ToString());
         }
     }
 
     static public void WriteZipAsync(string tempPath, string quest_path, string archive_path, bool update)
     {
-        if (_job_started)
+        lock (JobLock)
         {
-            _jobHandle.Join();
+            if (_job_started && _jobHandle != null)
+            {
+                _jobHandle.Join();
+                _job_started = false;
+            }
+
+            _jobHandle = new Thread(() => _Execute(tempPath, quest_path, archive_path, update));
+            _job_started = true;
+            _jobHandle.Start();
         }
-
-        local_tempPath = tempPath;
-        local_quest_path = quest_path;
-        local_archive_path = archive_path;
-        local_update = update;
-
-        _jobHandle = new Thread(_Execute);
-        _jobHandle.Start();
-
-        _job_started = true;
     }
 
     static public void Wait4PreviousSave()
     {
-        if (_job_started)
+        lock (JobLock)
         {
-            _jobHandle.Join();
-            _job_started = false;
+            if (_job_started && _jobHandle != null)
+            {
+                _jobHandle.Join();
+                _job_started = false;
+            }
         }
     }
 
@@ -81,45 +82,74 @@ public class ZipManager : MonoBehaviour
         ZIPMANAGER_EXTRACT_SAVE_INI_PIC
     };
 
-
-    static private string local_target_path;
-    static private string local_archive_name;
-    static private Extract_mode local_extract_mode;
-
-    static private void _ExecuteExtract()
-    {
-        Extract(local_target_path, local_archive_name, local_extract_mode);
-    }
-
     static public void ExtractZipAsync(string target_path, string archive_name, Extract_mode mode)
     {
-        if (_job_started)
+        lock (JobLock)
         {
-            _jobHandle.Join();
+            if (_job_started && _jobHandle != null)
+            {
+                _jobHandle.Join();
+                _job_started = false;
+            }
+
+            _jobHandle = new Thread(() => Extract(target_path, archive_name, mode));
+            _job_started = true;
+            _jobHandle.Start();
         }
+    }
 
-        local_target_path = target_path;
-        local_archive_name = archive_name;
-        local_extract_mode = mode;
+    private static string NormalizeBasePath(string targetPath)
+    {
+        string basePath = Path.GetFullPath(targetPath);
+        if (!basePath.EndsWith(Path.DirectorySeparatorChar.ToString()) && !basePath.EndsWith(Path.AltDirectorySeparatorChar.ToString()))
+            basePath += Path.DirectorySeparatorChar;
+        return basePath;
+    }
 
-        _jobHandle = new Thread(_ExecuteExtract);
-        _jobHandle.Start();
+    public static bool IsEntryPathSafe(string basePath, string entryFileName)
+    {
+        if (string.IsNullOrEmpty(entryFileName) || Path.IsPathRooted(entryFileName))
+            return false;
 
-        _job_started = true;
+        string destinationPath = Path.GetFullPath(Path.Combine(basePath, entryFileName));
+        StringComparison cmp = Path.DirectorySeparatorChar == '\\'
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+        return destinationPath.StartsWith(basePath, cmp);
+    }
+
+    private static void ExtractMatchingEntries(ZipFile zip, string targetPath, string basePath, Func<ZipEntry, bool> predicate)
+    {
+        foreach (ZipEntry e in zip.Entries)
+        {
+            if (!predicate(e))
+                continue;
+
+            if (!IsEntryPathSafe(basePath, e.FileName))
+            {
+                ValkyrieDebug.Log($"Warning: Path traversal attempt blocked for entry: {e.FileName}");
+                continue;
+            }
+
+            e.Extract(targetPath, ExtractExistingFileAction.OverwriteSilently);
+        }
+    }
+
+    private static bool IsLocalizationFile(string fileName, bool allowSubdir)
+    {
+        string name = allowSubdir ? Path.GetFileName(fileName) : fileName.Replace('\\', '/');
+        return Regex.IsMatch(name, @"^Localization\.[^/\\]+\.txt$", RegexOptions.IgnoreCase);
     }
 
     static public void Extract(string target_path, string archive_name, Extract_mode mode)
     {
         // make sure save is done, to not manipulate file being currently written
-        if (_job_started)
+        lock (JobLock)
         {
-            // If we are on the same thread (which shouldn't happen for async calls but good for safety), we can't Join ourselves.
-            // But since _ExecuteExtract is called from the thread, this check is mainly for external sync calls.
-            // For the async wrapper, _jobHandle is the thread running this function.
-            if (Thread.CurrentThread != _jobHandle) 
+            if (_job_started && _jobHandle != null && Thread.CurrentThread != _jobHandle)
             {
-                 _jobHandle.Join();
-                 _job_started = false;
+                _jobHandle.Join();
+                _job_started = false;
             }
         }
 
@@ -130,55 +160,62 @@ public class ZipManager : MonoBehaviour
                 Directory.CreateDirectory(target_path);
             }
 
-            ZipFile zip = ZipFile.Read(archive_name);
+            string basePath = NormalizeBasePath(target_path);
 
-            if (mode == Extract_mode.ZIPMANAGER_EXTRACT_FULL)
+            using (ZipFile zip = ZipFile.Read(archive_name))
             {
-                string basePath = Path.GetFullPath(target_path);
-                if (!basePath.EndsWith(Path.DirectorySeparatorChar.ToString()) && !basePath.EndsWith(Path.AltDirectorySeparatorChar.ToString()))
-                    basePath += Path.DirectorySeparatorChar;
-
-                int i = 0;
-                foreach (ZipEntry e in zip.Entries)
+                if (mode == Extract_mode.ZIPMANAGER_EXTRACT_FULL)
                 {
-                    string destinationPath = Path.GetFullPath(Path.Combine(basePath, e.FileName));
-                    if (!destinationPath.StartsWith(basePath))
+                    int i = 0;
+                    foreach (ZipEntry e in zip.Entries)
                     {
-                        ValkyrieDebug.Log($"Warning: Path traversal attempt blocked for entry: {e.FileName}");
-                        continue;
+                        if (!IsEntryPathSafe(basePath, e.FileName))
+                        {
+                            ValkyrieDebug.Log($"Warning: Path traversal attempt blocked for entry: {e.FileName}");
+                            continue;
+                        }
+
+                        float percentage = (((i + 1) * 100f) / zip.Entries.Count);
+                        ValkyrieDebug.Log($"Extracting zip ({percentage.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}%): {e.FileName}");
+                        e.Extract(target_path, ExtractExistingFileAction.OverwriteSilently);
+                        i++;
                     }
-
-                    float percentage = (((i + 1) * 100f) / zip.Entries.Count);
-                    ValkyrieDebug.Log($"Extracting zip ({percentage.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}%): {e.FileName}");
-                    e.Extract(target_path, ExtractExistingFileAction.OverwriteSilently);
-                    i++;
                 }
-            }
 
-            if (mode == Extract_mode.ZIPMANAGER_EXTRACT_INI_TXT || mode == Extract_mode.ZIPMANAGER_EXTRACT_INI_TXT_PIC)
-            {
-                zip.ExtractSelectedEntries("name = quest.ini", null, target_path, ExtractExistingFileAction.OverwriteSilently);
-                zip.ExtractSelectedEntries("name = Localization.*.txt", null, target_path, ExtractExistingFileAction.OverwriteSilently);
-
-                if(mode == Extract_mode.ZIPMANAGER_EXTRACT_INI_TXT_PIC)
+                if (mode == Extract_mode.ZIPMANAGER_EXTRACT_INI_TXT || mode == Extract_mode.ZIPMANAGER_EXTRACT_INI_TXT_PIC)
                 {
-                    Dictionary<string, string> iniData = IniRead.ReadFromIni(target_path + ValkyrieConstants.QuestIniFilePath, "Quest");
-                    if (iniData.ContainsKey("image"))
-                        zip.ExtractSelectedEntries("name = '" + iniData["image"] +"'", null, target_path, ExtractExistingFileAction.OverwriteSilently);
+                    ExtractMatchingEntries(zip, target_path, basePath, e =>
+                    {
+                        string normalized = e.FileName.Replace('\\', '/');
+                        return string.Equals(normalized, "quest.ini", StringComparison.OrdinalIgnoreCase) ||
+                               IsLocalizationFile(e.FileName, false);
+                    });
+
+                    if (mode == Extract_mode.ZIPMANAGER_EXTRACT_INI_TXT_PIC)
+                    {
+                        Dictionary<string, string> iniData = IniRead.ReadFromIni(target_path + ValkyrieConstants.QuestIniFilePath, "Quest");
+                        if (iniData != null && iniData.TryGetValue("image", out string imageRelPath) && !string.IsNullOrEmpty(imageRelPath))
+                        {
+                            string expectedImage = imageRelPath.Replace('\\', '/');
+                            ExtractMatchingEntries(zip, target_path, basePath, e =>
+                                string.Equals(e.FileName.Replace('\\', '/'), expectedImage, StringComparison.OrdinalIgnoreCase));
+                        }
+                    }
+                }
+
+                if (mode == Extract_mode.ZIPMANAGER_EXTRACT_SAVE_INI_PIC)
+                {
+                    ExtractMatchingEntries(zip, target_path, basePath, e =>
+                    {
+                        string normalized = e.FileName.Replace('\\', '/');
+                        string fileName = Path.GetFileName(e.FileName);
+                        return string.Equals(normalized, "save.ini", StringComparison.OrdinalIgnoreCase) ||
+                               string.Equals(normalized, "image.png", StringComparison.OrdinalIgnoreCase) ||
+                               string.Equals(fileName, "quest.ini", StringComparison.OrdinalIgnoreCase) ||
+                               IsLocalizationFile(e.FileName, true);
+                    });
                 }
             }
-
-            if (mode == Extract_mode.ZIPMANAGER_EXTRACT_SAVE_INI_PIC)
-            {
-                zip.ExtractSelectedEntries("name = save.ini", null, target_path, ExtractExistingFileAction.OverwriteSilently);
-                zip.ExtractSelectedEntries("name = image.png", null, target_path, ExtractExistingFileAction.OverwriteSilently);
-
-                // search in subfolder (* before filename is required for Android)
-                zip.ExtractSelectedEntries("name = *quest.ini", null, target_path, ExtractExistingFileAction.OverwriteSilently);
-                zip.ExtractSelectedEntries("name = *Localization.*.txt", null, target_path, ExtractExistingFileAction.OverwriteSilently);
-            }
-
-            zip.Dispose();
         }
         catch (System.Exception e)
         {
