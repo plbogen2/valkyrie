@@ -68,10 +68,13 @@ if ($DryRun) {
 }
 
 $ReleaseExists = $false
+$PrevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 gh release view $Tag *> $null
 if ($LASTEXITCODE -eq 0) {
     $ReleaseExists = $true
 }
+$ErrorActionPreference = $PrevEap
 
 if ($ReleaseExists) {
     Write-Host "Release '$Tag' already exists; uploading artifacts with --clobber..." -ForegroundColor Yellow
