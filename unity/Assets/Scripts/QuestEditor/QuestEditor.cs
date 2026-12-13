@@ -70,7 +70,9 @@ public class QuestEditor {
             .AppendLine(game.version);
 
         // Save quest meta content to a string
-        questData.AppendLine(game.CurrentQuest.qd.quest.ToString());
+        int requiredFormat = QuestData.GetRequiredFormat(
+            game.CurrentQuest.qd.components != null ? game.CurrentQuest.qd.components.Values : null);
+        questData.AppendLine(game.CurrentQuest.qd.quest.ToString(requiredFormat));
 
         // Write to disk
         try

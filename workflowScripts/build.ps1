@@ -98,8 +98,7 @@ function Build-Unity {
 
     Write-Log "Running Unity with args: $UnityArgs"
 
-    $UnityProcess = Start-Process -FilePath $UnityExe -ArgumentList $UnityArgs -NoNewWindow -PassThru
-    $UnityProcess.WaitForExit()
+    $UnityProcess = Start-Process -FilePath $UnityExe -ArgumentList $UnityArgs -NoNewWindow -Wait -PassThru
 
     if ($UnityProcess.ExitCode -ne 0) {
         Write-Log "Unity $PlatformName Build Failed (Exit Code: $($UnityProcess.ExitCode))" -Level "ERROR" -Color "Red"

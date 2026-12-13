@@ -34,6 +34,46 @@ public class QuestData
     // Data from 'Quest' section
     public Quest quest;
 
+    /// <summary>
+    /// Returns the minimum quest format version required to represent the given components.
+    /// Keeps 3.2 compatibility (format 21) unless 4.x-only gameplay features are used (format 22).
+    /// </summary>
+    public static int GetRequiredFormat(IEnumerable<QuestComponent> questComponents)
+    {
+        if (questComponents != null)
+        {
+            foreach (QuestComponent component in questComponents)
+            {
+                if (RequiresV4Format(component))
+                {
+                    return (int) QuestFormat.Versions.RELEASE_4_2_0;
+                }
+            }
+        }
+        return (int) QuestFormat.Versions.RELEASE_3_2_0;
+    }
+
+    private static bool RequiresV4Format(QuestComponent component)
+    {
+        if (component is Puzzle puzzle &&
+            !string.IsNullOrEmpty(puzzle.puzzleClass) &&
+            QuestFormat.V4_ONLY_PUZZLE_CLASSES.Contains(puzzle.puzzleClass))
+        {
+            return true;
+        }
+
+        if (component is Event evt)
+        {
+            return evt.once
+                || (evt.cutsceneBeats != null && evt.cutsceneBeats.Length > 0)
+                || !string.IsNullOrEmpty(evt.moveTile)
+                || evt.defeatAllMonsters
+                || evt.cooldownChange != 0;
+        }
+
+        return false;
+    }
+
     Game game;
 
     // Create from quest loader entry
@@ -2542,10 +2582,18 @@ public class QuestData
         // Save to string (editor)
         override public string ToString()
         {
+            return ToString(currentFormat);
+        }
+
+        /// <summary>
+        /// Serialize quest header using an explicit format version.
+        /// </summary>
+        public string ToString(int formatVersion)
+        {
             string nl = System.Environment.NewLine;
             StringBuilder r = new StringBuilder();
             r.AppendLine("[Quest]");
-            r.Append("format=").AppendLine(currentFormat.ToString());
+            r.Append("format=").AppendLine(formatVersion.ToString());
             r.Append("hidden=").AppendLine(hidden.ToString());
             // This is mostly editor side, so Game.Get() is fine, or we use context if available
             string typeName = (context != null) ? context.gameType : Game.Get().gameType.TypeName();

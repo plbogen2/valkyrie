@@ -507,7 +507,7 @@ public class QuestEditSelection
             List<string> questData = new List<string>();
             questData.Add("[Quest]");
             questData.Add("type=" + game.gameType.TypeName());
-            questData.Add("format=" + QuestData.Quest.currentFormat);
+            questData.Add("format=" + (int)QuestFormat.Versions.RELEASE_3_2_0);
             questData.Add("defaultlanguage=" + game.currentLang);
             questData.Add("");
             questData.Add("[QuestText]");

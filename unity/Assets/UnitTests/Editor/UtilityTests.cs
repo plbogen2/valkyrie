@@ -252,6 +252,53 @@ namespace Valkyrie.UnitTests
         }
 
         [Test]
+        public void QuestFormat_Release420Version_Is22()
+        {
+            Assert.AreEqual(22, (int)QuestFormat.Versions.RELEASE_4_2_0);
+            Assert.AreEqual(22, QuestFormat.CURRENT_VERSION);
+        }
+
+        [Test]
+        public void QuestData_GetRequiredFormat_Returns21WhenOnly32FeaturesUsed()
+        {
+            var slidePuzzle = new QuestData.Puzzle("PuzSlide", new Dictionary<string, string> { { "class", "slide" } }, "");
+            var standardEvent = new QuestData.Event("EvBasic");
+
+            int format = QuestData.GetRequiredFormat(new QuestData.QuestComponent[] { slidePuzzle, standardEvent });
+
+            Assert.AreEqual((int)QuestFormat.Versions.RELEASE_3_2_0, format);
+        }
+
+        [Test]
+        public void QuestData_GetRequiredFormat_Returns21WhenNullOrEmpty()
+        {
+            Assert.AreEqual((int)QuestFormat.Versions.RELEASE_3_2_0, QuestData.GetRequiredFormat(null));
+            Assert.AreEqual((int)QuestFormat.Versions.RELEASE_3_2_0, QuestData.GetRequiredFormat(new QuestData.QuestComponent[0]));
+        }
+
+        [TestCase("lock")]
+        [TestCase("pipe")]
+        [TestCase("dial")]
+        public void QuestData_GetRequiredFormat_Returns22ForV4PuzzleClass(string puzzleClass)
+        {
+            var puzzle = new QuestData.Puzzle("PuzV4", new Dictionary<string, string> { { "class", puzzleClass } }, "");
+
+            int format = QuestData.GetRequiredFormat(new QuestData.QuestComponent[] { puzzle });
+
+            Assert.AreEqual((int)QuestFormat.Versions.RELEASE_4_2_0, format);
+        }
+
+        [Test]
+        public void QuestData_GetRequiredFormat_Returns22ForV4EventFeatures()
+        {
+            Assert.AreEqual(22, QuestData.GetRequiredFormat(new[] { new QuestData.Event("EvOnce") { once = true } }));
+            Assert.AreEqual(22, QuestData.GetRequiredFormat(new[] { new QuestData.Event("EvCut") { cutsceneBeats = new[] { "b1" } } }));
+            Assert.AreEqual(22, QuestData.GetRequiredFormat(new[] { new QuestData.Event("EvMove") { moveTile = "TileA" } }));
+            Assert.AreEqual(22, QuestData.GetRequiredFormat(new[] { new QuestData.Event("EvDefeat") { defeatAllMonsters = true } }));
+            Assert.AreEqual(22, QuestData.GetRequiredFormat(new[] { new QuestData.Event("EvCool") { cooldownChange = 1 } }));
+        }
+
+        [Test]
         public void QuestFormat_ScenariosRequiringConversionKit_ContainsExpectedScenarios()
         {
             // Assert - verify set contains expected scenarios (lowercase)

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
@@ -6,7 +7,14 @@ namespace Assets.Scripts.Content
 {
     public class QuestFormat
     {
-        public const int CURRENT_VERSION = (int) Versions.RELEASE_3_2_0;
+        public const int CURRENT_VERSION = (int) Versions.RELEASE_4_2_0;
+
+        public readonly static HashSet<string> V4_ONLY_PUZZLE_CLASSES = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "lock",
+            "pipe",
+            "dial"
+        };
 
         public readonly static HashSet<string> SCENARIOS_THAT_REQUIRE_CONVERSION_KIT = new HashSet<string>
         {
@@ -40,6 +48,7 @@ namespace Assets.Scripts.Content
             RELEASE_3_0_0 = 19,
             RELEASE_3_1_5 = 20,
             RELEASE_3_2_0 = 21,
+            RELEASE_4_2_0 = 22,
         }
     }
 }
