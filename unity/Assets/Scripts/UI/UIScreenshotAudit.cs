@@ -262,11 +262,23 @@ namespace Assets.Scripts.UI
                     }
                     if (firstQuest != null)
                     {
+                        Destroyer.Dialog();
+                        yield return null;
+                        new QuestDetailsScreen(firstQuest);
+                        yield return new WaitForSeconds(0.5f);
+                        yield return Capture("41_quest_details.png");
+
                         Destroyer.Destroy();
                         yield return null;
                         game.StartQuest(firstQuest);
                         yield return new WaitForSeconds(1.5f);
                         yield return Capture("25_in_game_hud.png");
+
+                        new LogWindow();
+                        yield return new WaitForSeconds(0.4f);
+                        yield return Capture("42_log_window.png");
+                        Destroyer.Dialog();
+                        yield return null;
 
                         // Capture all 7 re-themed puzzle windows
                         string[] puzzleClasses = { "code", "slide", "tower", "lock", "pipe", "rotate", "image" };
@@ -315,7 +327,19 @@ namespace Assets.Scripts.UI
                             Destroyer.Dialog();
                             yield return null;
                         }
+
+                        new EndGameScreen();
+                        yield return new WaitForSeconds(0.4f);
+                        yield return Capture("43_end_game.png");
+                        Destroyer.Dialog();
+                        yield return null;
                     }
+
+                    Destroyer.Destroy();
+                    yield return null;
+                    new ContentImportScreen("MoM", false);
+                    yield return new WaitForSeconds(0.4f);
+                    yield return Capture("44_content_import.png");
                 }
             }
 
