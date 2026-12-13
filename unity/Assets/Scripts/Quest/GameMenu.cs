@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI.Screens;
 using Assets.Scripts.UI;
@@ -32,11 +32,11 @@ public class GameMenu {
         Game game = Game.Get();
         // Border around menu items
         UIElement ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 12) / 2, 6, 12, game.testMode ? 16 : 13);
+        ui.SetLocation((UIScaler.GetWidthUnits() - 12) / 2, 4, 12, game.testMode ? 22 : 19);
         new UIElementBorder(ui);
 
         ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 7, 10, 2);
+        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 5, 10, 2);
         ui.SetText(UNDO);
         ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
         ui.SetFontSize(UIScaler.GetMediumFont());
@@ -45,7 +45,7 @@ public class GameMenu {
         new UIElementBorder(ui);
 
         ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 10, 10, 2);
+        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 8, 10, 2);
         ui.SetText(SAVE);
         ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
         ui.SetFontSize(UIScaler.GetMediumFont());
@@ -54,7 +54,25 @@ public class GameMenu {
         new UIElementBorder(ui);
 
         ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 13, 10, 2);
+        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 11, 10, 2);
+        ui.SetText("Notes");
+        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
+        ui.SetFontSize(UIScaler.GetMediumFont());
+        ui.SetFont(game.gameType.GetHeaderFont());
+        ui.SetButton(delegate { new Assets.Scripts.Quest.NotesWindow(); });
+        new UIElementBorder(ui);
+
+        ui = new UIElement();
+        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 14, 10, 2);
+        ui.SetText(new StringKey("val", "OPTIONS"));
+        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
+        ui.SetFontSize(UIScaler.GetMediumFont());
+        ui.SetFont(game.gameType.GetHeaderFont());
+        ui.SetButton(delegate { new Assets.Scripts.Quest.QuickOptionsWindow(); });
+        new UIElementBorder(ui);
+
+        ui = new UIElement();
+        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 17, 10, 2);
         if (game.testMode)
         {
             ui.SetText(new StringKey("val", "EDITOR"));
@@ -73,7 +91,7 @@ public class GameMenu {
         if (game.testMode)
         {
             ui = new UIElement();
-            ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 16, 10, 2);
+            ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 20, 10, 2);
             ui.SetText(new StringKey("val", "RELOAD"));
             ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
             ui.SetFontSize(UIScaler.GetMediumFont());
@@ -83,7 +101,7 @@ public class GameMenu {
         }
 
         ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, game.testMode ? 19 : 16, 10, 2);
+        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, game.testMode ? 23 : 20, 10, 2);
         ui.SetText(CommonStringKeys.CANCEL);
         ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
         ui.SetFontSize(UIScaler.GetMediumFont());

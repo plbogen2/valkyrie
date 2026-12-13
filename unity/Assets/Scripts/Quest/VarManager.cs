@@ -50,8 +50,8 @@ public class VarManager
         Dictionary<string, float> newVars = new Dictionary<string, float>();
         foreach (KeyValuePair<string, float> kv in vars)
         {
-            if (kv.Key[0].Equals('%')) newVars.Add(kv.Key, kv.Value);
-            if (kv.Key.Substring(0, 2).Equals("$%")) newVars.Add(kv.Key, kv.Value);
+            if (kv.Key.StartsWith("%")) newVars.Add(kv.Key, kv.Value);
+            if (kv.Key.StartsWith("$%")) newVars.Add(kv.Key, kv.Value);
         }
         vars = newVars;
     }
@@ -60,9 +60,10 @@ public class VarManager
     {
         if (!vars.ContainsKey(var))
         {
-            if (Game.Get().CurrentQuest != null && Game.Get().CurrentQuest.log != null)
+            Game game = Game.Get();
+            if (game != null && game.CurrentQuest != null && game.CurrentQuest.log != null)
             {
-                Game.Get().CurrentQuest.log.Add(new Quest.LogEntry("Notice: Adding quest var: " + var, true));
+                game.CurrentQuest.log.Add(new Quest.LogEntry("Notice: Adding quest var: " + var, true));
             }
             vars.Add(var, 0);
         }

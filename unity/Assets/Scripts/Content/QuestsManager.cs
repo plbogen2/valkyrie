@@ -310,11 +310,15 @@ public class QuestsManager
                         quests_sorted_by_win_ratio.Add(0.0f, quest_data.Key);
                     }
 
-                    // Use player selected language or scenario default language for sort by name
-                    if(quest_data.Value.languages_name.Keys.Contains(game.currentLang))
-                        quests_sorted_by_name.Add(quest_data.Value.languages_name[game.currentLang], quest_data.Key);
-                    else
-                        quests_sorted_by_name.Add(quest_data.Value.languages_name[quest_data.Value.defaultLanguage], quest_data.Key);
+                    // Use player selected language, scenario default language, or first available name for sort by name
+                    string sortName = quest_data.Key;
+                    if (quest_data.Value.languages_name.TryGetValue(game.currentLang, out string curName))
+                        sortName = curName;
+                    else if (!string.IsNullOrEmpty(quest_data.Value.defaultLanguage) && quest_data.Value.languages_name.TryGetValue(quest_data.Value.defaultLanguage, out string defName))
+                        sortName = defName;
+                    else if (quest_data.Value.languages_name.Count > 0)
+                        sortName = quest_data.Value.languages_name.Values.First();
+                    quests_sorted_by_name.Add(sortName, quest_data.Key);
                     quests_sorted_by_difficulty.Add(quest_data.Value.difficulty, quest_data.Key);
                     quests_sorted_by_duration.Add(quest_data.Value.lengthMax, quest_data.Key);
                     quests_sorted_by_date.Add(quest_data.Value.latest_update, quest_data.Key);

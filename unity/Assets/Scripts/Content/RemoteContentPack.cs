@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -105,11 +105,12 @@ namespace Assets.Scripts.Content
             StringBuilder r = new StringBuilder();
             r.AppendLine($"[{ValkyrieConstants.RemoteContentPackIniType}]");
             r.Append("identifier=").AppendLine(identifier.ToString());
-            r.Append("type=").AppendLine(type.ToString());
-            r.Append("type=").AppendLine(Game.Get().gameType.TypeName());
+            Game game = Game.Get();
+            string typeName = (game != null && game.gameType != null) ? game.gameType.TypeName() : (type ?? "");
+            r.Append("type=").AppendLine(typeName);
             r.Append("defaultlanguage=").AppendLine(defaultLanguage);
 
-            if (image.Length > 0)
+            if (!string.IsNullOrEmpty(image))
             {
                 r.Append("image=").AppendLine(image);
             }

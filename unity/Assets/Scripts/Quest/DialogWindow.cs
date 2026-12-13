@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections.Generic;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
@@ -417,20 +417,27 @@ public class DialogWindow {
             string colorRGB = ColorUtil.FromName(buttonData.Color);      
 
             // Check format is valid
-            if ((colorRGB.Length != 7 && colorRGB.Length != 9) || (colorRGB[0] != '#'))
+            if (string.IsNullOrEmpty(colorRGB) || (colorRGB.Length != 7 && colorRGB.Length != 9) || (colorRGB[0] != '#'))
             {
                 Game.Get().CurrentQuest.log.Add(new Quest.LogEntry("Warning: Button color must be in #RRGGBB format or a known name", true));
+                colour = Color.white;
             }
-
-            // Hexadecimal to float convert (0x00-0xFF -> 0.0-1.0)
-            colour.r = (byte)System.Convert.ToByte(colorRGB.Substring(1, 2), 16);
-            colour.g = (byte)System.Convert.ToByte(colorRGB.Substring(3, 2), 16);
-            colour.b = (byte)System.Convert.ToByte(colorRGB.Substring(5, 2), 16);
-
-            if (colorRGB.Length == 9)
-                colour.a = (byte)System.Convert.ToByte(colorRGB.Substring(7, 2), 16);
             else
-                colour.a = 255; // opaque by default
+            {
+                try
+                {
+                    // Hexadecimal to float convert (0x00-0xFF -> 0.0-1.0)
+                    colour.r = (byte)System.Convert.ToByte(colorRGB.Substring(1, 2), 16);
+                    colour.g = (byte)System.Convert.ToByte(colorRGB.Substring(3, 2), 16);
+                    colour.b = (byte)System.Convert.ToByte(colorRGB.Substring(5, 2), 16);
+                    colour.a = colorRGB.Length == 9 ? (byte)System.Convert.ToByte(colorRGB.Substring(7, 2), 16) : (byte)255;
+                }
+                catch (System.Exception)
+                {
+                    Game.Get().CurrentQuest.log.Add(new Quest.LogEntry("Warning: Button color must be in #RRGGBB format or a known name", true));
+                    colour = Color.white;
+                }
+            }
 
             this.condition = buttonData.Condition;
             this.action = buttonData.ConditionFailedAction;
