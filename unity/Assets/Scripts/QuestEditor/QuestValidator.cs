@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Assets.Scripts.Content;
 using UnityEngine;
+using ValkyrieTools;
 
 /// <summary>Validates QuestData and localization entries for common authoring bugs.</summary>
 public static class QuestValidator

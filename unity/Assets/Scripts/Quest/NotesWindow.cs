@@ -13,15 +13,14 @@ namespace Assets.Scripts.Quest
 
         public static string GetNotesPath()
         {
-            string saveDir = SaveManager.SaveDir();
-            if (!string.IsNullOrEmpty(saveDir))
-            {
-                return Path.Combine(saveDir, "notes.txt");
-            }
             Game game = Game.Get();
             if (game != null && game.CurrentQuest != null && !string.IsNullOrEmpty(game.CurrentQuest.questPath))
             {
                 return Path.Combine(game.CurrentQuest.questPath, "notes.txt");
+            }
+            if (game != null && game.gameType != null)
+            {
+                return Path.Combine(Path.Combine(ContentData.GameTypePath, "Save"), "notes.txt");
             }
             return "";
         }
@@ -75,12 +74,11 @@ namespace Assets.Scripts.Quest
             textField.SetLocation(UIScaler.GetHCenter(-13), 6, 26, 14);
             textField.SetText(currentNotes);
             textField.SetFontSize(UIScaler.GetSmallFont());
-            textField.SetSingleLine(false);
             new UIElementBorder(textField);
 
             UIElement saveBtn = new UIElement();
             saveBtn.SetLocation(UIScaler.GetHCenter(-10), 21.5f, 9, 2);
-            saveBtn.SetText(CommonStringKeys.SAVE);
+            saveBtn.SetText("Save");
             saveBtn.SetFontSize(UIScaler.GetMediumFont());
             saveBtn.SetButton(delegate
             {

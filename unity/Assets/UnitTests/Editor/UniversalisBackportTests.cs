@@ -16,7 +16,7 @@ namespace Valkyrie.UnitTests
         public void IniRead_WhitespaceOnlyLines_DoesNotThrow()
         {
             string content = "[Section]\n   \n\t\nkey=value\n";
-            IniData data = IniRead.ReadFromString(content, "test.ini");
+            IniData data = IniRead.ReadFromString(content);
             Assert.IsNotNull(data);
             Assert.AreEqual("value", data.Get("Section", "key"));
         }
@@ -98,15 +98,18 @@ namespace Valkyrie.UnitTests
         [Test]
         public void QuestValidator_AutoFix_NormalizesSlashesUnhidesAndRaisesUI()
         {
-            QuestData qd = new QuestData();
-            qd.quest = new QuestData.Quest();
+            QuestData qd = (QuestData)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(QuestData));
+            qd.components = new Dictionary<string, QuestData.QuestComponent>();
+            qd.quest = new QuestData.Quest("test", new Dictionary<string, string> { { "format", "21" } });
             qd.quest.hidden = true;
 
-            QuestData.Tile tile = new QuestData.Tile("Tile1");
+            QuestData.Tile tile = (QuestData.Tile)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(QuestData.Tile));
+            tile.sectionName = "Tile1";
             tile.customImage = "img\\tile.png";
             qd.components["Tile1"] = tile;
 
-            QuestData.UI ui = new QuestData.UI("UI1");
+            QuestData.UI ui = (QuestData.UI)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(QuestData.UI));
+            ui.sectionName = "UI1";
             ui.locationSpecified = true;
             ui.location = new Vector2(5f, 1f);
             qd.components["UI1"] = ui;
@@ -154,7 +157,7 @@ namespace Valkyrie.UnitTests
             try
             {
                 File.WriteAllText(tempFile, "[Quest]\n   \n\t\nformat=21\n");
-                Dictionary<string, string> section = IniRead.ReadFromIniSection(tempFile, "Quest");
+                Dictionary<string, string> section = IniRead.ReadFromIni(tempFile, "Quest");
                 Assert.IsNotNull(section);
                 Assert.AreEqual("21", section["format"]);
             }
@@ -168,15 +171,16 @@ namespace Valkyrie.UnitTests
         public void RemoteContentPack_NullImage_ToStringDoesNotThrow()
         {
             RemoteContentPack pack = (RemoteContentPack)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(RemoteContentPack));
-            pack.name = new StringKey(null, "TestPack", false);
+            pack.languages_name = new Dictionary<string, string>();
+            pack.languages_description = new Dictionary<string, string>();
             pack.identifier = "testpack";
-            pack.type = ContentData.ContentType.BASE;
+            pack.type = "MoM";
             pack.defaultLanguage = "English";
             pack.image = null;
             pack.version = "";
 
             string output = pack.ToString();
-            StringAssert.Contains("identifier=testpack", output);
+            StringAssert.Contains("type=MoM", output);
         }
 
         [Test]
@@ -184,11 +188,11 @@ namespace Valkyrie.UnitTests
         {
             GameTimer.ResetRound(1);
             GameTimer.ResetRound(2);
-            Assets.Scripts.Quest.Quest q = (Assets.Scripts.Quest.Quest)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Assets.Scripts.Quest.Quest));
+            global::Quest q = (global::Quest)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(global::Quest));
             q.vars = new VarManager();
             q.vars.SetValue("#round", 2f);
             q.duration = 5;
-            q.startTime = System.DateTime.UtcNow;
+            q.start_time = System.DateTime.UtcNow;
 
             string label = GameTimer.GetTimerLabel(q);
             StringAssert.Contains("(R2:", label);

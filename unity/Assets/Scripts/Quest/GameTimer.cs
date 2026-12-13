@@ -42,12 +42,12 @@ namespace Assets.Scripts.Quest
             return string.Format(CultureInfo.InvariantCulture, "{0:D2}:{1:D2}", mins, secs);
         }
 
-        public static string GetTimerLabel(::Quest quest)
+        public static string GetTimerLabel(global::Quest quest)
         {
             if (quest == null) return "";
             int round = (int)quest.vars.GetValue("#round");
             ResetRound(round);
-            double totalSec = quest.duration * 60.0 + (DateTime.UtcNow - quest.startTime).TotalSeconds;
+            double totalSec = quest.duration * 60.0 + (DateTime.UtcNow - quest.start_time).TotalSeconds;
             double roundSec = (DateTime.UtcNow - roundStartUtc).TotalSeconds;
             return FormatElapsed(totalSec) + " (R" + round + ": " + FormatElapsed(roundSec) + ")";
         }

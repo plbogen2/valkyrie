@@ -60,9 +60,10 @@ public class VarManager
     {
         if (!vars.ContainsKey(var))
         {
-            if (Game.Get().CurrentQuest != null && Game.Get().CurrentQuest.log != null)
+            Game game = Game.Get();
+            if (game != null && game.CurrentQuest != null && game.CurrentQuest.log != null)
             {
-                Game.Get().CurrentQuest.log.Add(new Quest.LogEntry("Notice: Adding quest var: " + var, true));
+                game.CurrentQuest.log.Add(new Quest.LogEntry("Notice: Adding quest var: " + var, true));
             }
             vars.Add(var, 0);
         }
