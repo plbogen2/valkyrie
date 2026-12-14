@@ -133,19 +133,20 @@ namespace Assets.Scripts.UI.Screens
 #endif
 
             string hintPath = ImportManager.GetInstallHintPath();
-            string pickedPath = NativeFileDialog.OpenFilePanel("Locate " + appFilename, hintPath, extension);
-            if (string.IsNullOrEmpty(pickedPath)) return;
+            bool allowFolders = Application.platform == RuntimePlatform.OSXPlayer || Application.platform == RuntimePlatform.OSXEditor;
+            FileSelector.PickDesktopFile("Locate " + appFilename, hintPath, appFilename, extension, pickedPath =>
+            {
+                string dataPath;
+                if (Application.platform == RuntimePlatform.OSXPlayer)
+                    dataPath = Path.Combine(pickedPath, "Contents/Resources/Data");
+                else
+                    dataPath = Path.Combine(Path.GetDirectoryName(pickedPath), appFilename + "_Data");
 
-            string dataPath;
-            if (Application.platform == RuntimePlatform.OSXPlayer)
-                dataPath = Path.Combine(pickedPath, "Contents/Resources/Data");
-            else
-                dataPath = Path.Combine(Path.GetDirectoryName(pickedPath), appFilename + "_Data");
+                ValkyrieDebug.Log("Using path: " + dataPath);
+                if (!Directory.Exists(dataPath)) return;
 
-            ValkyrieDebug.Log("Using path: " + dataPath);
-            if (!Directory.Exists(dataPath)) return;
-
-            ImportManager.Import(gameType, dataPath, OnImportComplete);
+                ImportManager.Import(gameType, dataPath, OnImportComplete);
+            }, allowFolders);
         }
 
         private void OnImportFromZip()

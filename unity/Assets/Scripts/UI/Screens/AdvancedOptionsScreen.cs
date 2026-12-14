@@ -233,7 +233,7 @@ namespace Assets.Scripts.UI.Screens
         {
             if (Application.platform == RuntimePlatform.Android)
             {
-                NativeFilePicker.ExportFile(FileLogger.GetLogPath());
+                NativeFilePicker.ExportFile(DebugManager.GetLogPath());
             }
             else
             {

@@ -177,14 +177,11 @@ public class Game : MonoBehaviour
         // Set specific configuration for Android 
         if (Application.platform == RuntimePlatform.Android)
         {
-            // activate crashlytics
+            // activate crashlytics and session file logger
             DebugManager.Enable();
 
             // deactivate screen timeount while in Valkyrie
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
-
-            // activate file logger
-            gameObject.AddComponent<FileLogger>();
         }
 
         // Find the common objects we use.  These are created by unity.

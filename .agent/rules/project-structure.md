@@ -16,7 +16,7 @@ Unity plugins are located in folder `unity/Assets/Plugins`. The following plugin
 - **Ionic.Zip.Unity**: Library for handling ZIP files.
 - **LZ4 Compression**: Library for LZ4 compression.
 - **NativeFilePicker**: Native file picker for Android and iOS.
-- **StandaloneFileBrowser**: Native file browser for desktop platforms (Windows, macOS, Linux).
+- **UnitySimpleFileBrowser**: Cross-platform in-game file browser for desktop platforms (Windows, macOS, Linux).
 - **TextMeshPro**: Advanced text rendering for Unity.
 
 ## Code

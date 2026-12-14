@@ -1,46 +1,119 @@
-﻿using System.Collections;
+﻿using System.IO;
+using System.Text;
 using UnityEngine;
 using Firebase.Crashlytics;
 
 public class DebugManager : MonoBehaviour
 {
+    private const int MAX_LOG_SIZE_BYTES = 25 * 1024 * 1024;
+    private static readonly object LogLock = new object();
+    private static string logPath;
+    private static bool stopWriting = false;
+    private static bool enabled = false;
+
+    public static string GetLogPath()
+    {
+        if (string.IsNullOrEmpty(logPath))
+        {
+            logPath = Path.Combine(Application.persistentDataPath, "session.log");
+        }
+        return logPath;
+    }
+
     static public void Enable()
     {
-        Firebase.FirebaseApp app = Firebase.FirebaseApp.Create();
+        if (enabled) return;
+        enabled = true;
 
         Firebase.FirebaseApp.CheckAndFixDependenciesAsync().ContinueWith(task => {
             var dependencyStatus = task.Result;
             if (dependencyStatus == Firebase.DependencyStatus.Available)
             {
-                // Create and hold a reference to your FirebaseApp,
-                // where app is a Firebase.FirebaseApp property of your application class.
-                app = Firebase.FirebaseApp.DefaultInstance;
-
-                // Set a flag here to indicate whether Firebase is ready to use by your app.
+                _ = Firebase.FirebaseApp.DefaultInstance;
             }
             else
             {
                 UnityEngine.Debug.LogError(System.String.Format(
                   "Could not resolve all Firebase dependencies: {0}", dependencyStatus));
-                // Firebase Unity SDK is not safe to use here.
             }
         });
 
+        InitSessionLog();
         Application.logMessageReceivedThreaded += HandleLog;
     }
 
     static public void Disable()
     {
+        if (!enabled) return;
+        enabled = false;
         Application.logMessageReceivedThreaded -= HandleLog;
+    }
+
+    private static void InitSessionLog()
+    {
+        if (Application.platform != RuntimePlatform.Android) return;
+        GetLogPath();
+        stopWriting = false;
+        try
+        {
+            File.WriteAllText(logPath, "--- Log Start ---\n");
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("DebugManager session log failed to initialize: " + e.Message);
+            stopWriting = true;
+        }
     }
 
     static void HandleLog(string logString, string stackTrace, LogType type)
     {
+        if (Application.platform != RuntimePlatform.Android) return;
 
-        // only capture log from main thread, otherwise crashes
-        if (Application.platform == RuntimePlatform.Android && Game.Get().mainThread.Equals(System.Threading.Thread.CurrentThread))
+        Game game = Game.Get();
+        if (game != null && game.mainThread != null && game.mainThread.Equals(System.Threading.Thread.CurrentThread))
         {
-          Crashlytics.Log(logString);
+            Crashlytics.Log(logString);
+        }
+
+        WriteSessionLog(logString, stackTrace, type);
+    }
+
+    private static void WriteSessionLog(string logString, string stackTrace, LogType type)
+    {
+        if (stopWriting) return;
+
+        try
+        {
+            lock (LogLock)
+            {
+                if (stopWriting) return;
+                var fileInfo = new FileInfo(GetLogPath());
+                if (fileInfo.Exists && fileInfo.Length > MAX_LOG_SIZE_BYTES)
+                {
+                    stopWriting = true;
+                    File.AppendAllText(logPath, "\n[DebugManager] Log size limit reached. Stopping log capture.");
+                    return;
+                }
+
+                StringBuilder sb = new StringBuilder();
+                sb.Append("[");
+                sb.Append(System.DateTime.Now.ToString("HH:mm:ss.fff"));
+                sb.Append("] ");
+                sb.Append(type.ToString().ToUpper());
+                sb.Append(": ");
+                sb.Append(logString);
+                sb.Append("\n");
+                if (type == LogType.Exception || type == LogType.Error)
+                {
+                    sb.Append(stackTrace);
+                    sb.Append("\n");
+                }
+                File.AppendAllText(logPath, sb.ToString());
+            }
+        }
+        catch (System.Exception)
+        {
+            stopWriting = true;
         }
     }
 
