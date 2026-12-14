@@ -1,6 +1,8 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -19,7 +21,8 @@ namespace Assets.Scripts.UI
 
         protected float scrollPos = 0;
 
-        protected UIElementScrollVertical traitScrollArea;
+        protected ScrollView traitScrollView;
+        protected ScrollView itemScrollView;
 
         string val_base_translated = null;
         string val_source_translated = null;
@@ -99,107 +102,117 @@ namespace Assets.Scripts.UI
 
         override public void Update()
         {
-            bool resetScroll = false;
-            if (traitScrollArea == null)
+            if (traitScrollView != null)
             {
-                resetScroll = true;
+                scrollPos = traitScrollView.scrollOffset.y;
             }
             else
             {
-                scrollPos = traitScrollArea.GetScrollPosition();
+                scrollPos = 0f;
             }
 
+            Destroyer.Dialog();
+            VisualElement root = UIDocumentHost.MountScreen("UI/SelectionListTraits");
+            if (root == null) return;
 
-            UIThemePalette theme = UITheme.Current;
-            float panelW = 37.0f;
-            float panelH = 25.8f;
-            float panelX = (UIScaler.GetWidthUnits() - panelW) * 0.5f;
-            float panelY = 1.1f;
-
-            Assets.Scripts.UI.Widgets.UIWidgets.Panel(panelX, panelY, panelW, panelH, string.IsNullOrEmpty(_title) ? null : _title);
-
-            float innerX = panelX + 2.2f;
-            float innerW = panelW - 4.4f;
-            float topBarY = panelY + 1.85f;
-
-            // Search Box
-            searchUI = new UIElementSearchBox("", null);
-            searchUI.SetLocation(innerX + innerW - 15.6f, topBarY, 10.0f, 1.45f);
-            searchUI.SetText(searchString);
-            searchUI.SetPlaceholder(new StringKey("val", "SEARCH_BY_ID"));
-            searchUI.SetSingleLine();
-            searchUI.SetButton(delegate { searchString = searchUI.GetText(); Update(); });
-            new UIElementBorder(searchUI, theme.BorderDefault);
-
-            // Sort Buttons (clear labeled pills instead of cryptic single characters)
-            UIElement ui = new UIElement();
-            ui.SetLocation(innerX + innerW - 5.2f, topBarY, 2.45f, 1.45f);
-            ui.SetTextPadding(0);
-            if (alphaSort)
+            Label titleLabel = root.Q<Label>("title-label");
+            if (titleLabel != null)
             {
-                ui.SetText("ID", theme.MutedInk);
-                ui.SetBGColor(theme.Surface);
+                titleLabel.text = string.IsNullOrEmpty(_title) ? "" : _title;
+                titleLabel.style.display = string.IsNullOrEmpty(_title) ? DisplayStyle.None : DisplayStyle.Flex;
             }
-            else
-            {
-                ui.SetText(reverseSort ? "ID ↓" : "ID ↑", theme.Accent);
-                ui.SetBGColor(theme.Elevated);
-            }
-            ui.SetFontSize(UIScaler.GetSmallerFont());
-            ui.SetButton(SortNumerical);
-            new UIElementBorder(ui, alphaSort ? theme.BorderDefault : theme.BorderActive);
 
-            ui = new UIElement();
-            ui.SetLocation(innerX + innerW - 2.45f, topBarY, 2.45f, 1.45f);
-            ui.SetTextPadding(0);
-            if (alphaSort)
+            TextField searchField = root.Q<TextField>("search-field");
+            if (searchField != null)
             {
-                ui.SetText(reverseSort ? "Z-A" : "A-Z", theme.Accent);
-                ui.SetBGColor(theme.Elevated);
+                searchField.SetValueWithoutNotify(searchString);
+                searchField.RegisterValueChangedCallback(evt =>
+                {
+                    searchString = evt.newValue ?? "";
+                    if (itemScrollView != null)
+                    {
+                        DrawItemList(itemScrollView);
+                    }
+                });
             }
-            else
+
+            Button sortIdBtn = root.Q<Button>("sort-id-btn");
+            Button sortAlphaBtn = root.Q<Button>("sort-alpha-btn");
+            if (sortIdBtn != null && sortAlphaBtn != null)
             {
-                ui.SetText("A-Z", theme.MutedInk);
-                ui.SetBGColor(theme.Surface);
+                sortIdBtn.text = alphaSort ? "ID" : (reverseSort ? "ID ↓" : "ID ↑");
+                sortIdBtn.EnableInClassList("valk-sort-btn--active", !alphaSort);
+                sortIdBtn.clicked += SortNumerical;
+
+                sortAlphaBtn.text = alphaSort ? (reverseSort ? "Z-A" : "A-Z") : "A-Z";
+                sortAlphaBtn.EnableInClassList("valk-sort-btn--active", alphaSort);
+                sortAlphaBtn.clicked += SortAlpha;
             }
-            ui.SetFontSize(UIScaler.GetSmallerFont());
-            ui.SetButton(SortAlpha);
-            new UIElementBorder(ui, alphaSort ? theme.BorderActive : theme.BorderDefault);
 
-            float listTop = topBarY + 1.85f;
-            float listH = 18.0f;
-            traitScrollArea = new UIElementScrollVertical();
-            traitScrollArea.SetLocation(innerX, listTop, 12.6f, listH);
-            traitScrollArea.SetBGColor(theme.Surface);
-            new UIElementBorder(traitScrollArea, theme.BorderDefault);
+            traitScrollView = root.Q<ScrollView>("traits-scroll");
+            itemScrollView = root.Q<ScrollView>("items-scroll");
 
-            float offset = 0;
+            PopulateTraitList(traitScrollView);
+            if (traitScrollView != null && scrollPos > 0f)
+            {
+                traitScrollView.schedule.Execute(() => traitScrollView.scrollOffset = new Vector2(0f, scrollPos));
+            }
+
+            if (itemScrollView != null)
+            {
+                DrawItemList(itemScrollView);
+            }
+
+            Button cancelBtn = root.Q<Button>("cancel-btn");
+            if (cancelBtn != null)
+            {
+                cancelBtn.text = CommonStringKeys.CANCEL.Translate();
+                cancelBtn.clicked += () =>
+                {
+                    Destroyer.Dialog();
+                    if (callAfterCancel)
+                    {
+                        _call(null);
+                    }
+                };
+            }
+        }
+
+        private void PopulateTraitList(ScrollView container)
+        {
+            if (container == null) return;
+            container.Clear();
+
             foreach (TraitGroup tg in traitGroups)
             {
-                ui = new UIElement(traitScrollArea.GetScrollTransform());
-                ui.SetLocation(0, offset, 12, 1);
-                ui.SetText("<b>" + tg.GetName() + "</b>", theme.Accent);
-                ui.SetTextAlignment(TextAnchor.MiddleLeft);
-                ui.SetBGColor(theme.Elevated);
-                offset += 1.05f;
+                Label hdr = new Label(tg.GetName());
+                hdr.AddToClassList("valk-trait-group-hdr");
+                container.Add(hdr);
 
                 foreach (string s in tg.traits.Keys)
                 {
                     TraitGroup tmpGroup = tg;
                     string tmpTrait = s;
-                    ui = new UIElement(traitScrollArea.GetScrollTransform());
-                    ui.SetLocation(0, offset, 11, 1);
-                    
+
+                    VisualElement row = new VisualElement();
+                    row.AddToClassList("valk-trait-row");
+
+                    Button traitBtn = new Button();
+                    traitBtn.AddToClassList("valk-trait-btn");
+                    traitBtn.text = s;
+
                     var isExcluded = tg.traits[s].excluded;
                     var isSelected = tg.traits[s].selected;
                     if (isSelected)
                     {
-                        ui.SetBGColor(SELECTED_TRAIT_COLOR);
-                        ui.SetButton(delegate { ToggleTraitSelectState(tmpGroup, tmpTrait); });
+                        traitBtn.style.backgroundColor = new StyleColor(SELECTED_TRAIT_COLOR);
+                        traitBtn.clicked += () => ToggleTraitSelectState(tmpGroup, tmpTrait);
                     }
                     else if (isExcluded)
                     {
-                        ui.SetBGColor(DISABLED_TRAIT_COLOR);
+                        traitBtn.style.backgroundColor = new StyleColor(DISABLED_TRAIT_COLOR);
+                        traitBtn.clicked += () => ToggleTraitSelectState(tmpGroup, tmpTrait);
+                        traitBtn.text = "<s>" + s + "</s>";
                     }
                     else
                     {
@@ -214,84 +227,33 @@ namespace Assets.Scripts.UI
 
                         if (itemCount <= 0)
                         {
-                            ui.SetBGColor(DISABLED_TRAIT_COLOR);
+                            traitBtn.style.backgroundColor = new StyleColor(DISABLED_TRAIT_COLOR);
+                            traitBtn.SetEnabled(false);
                         }
                         else
                         {
-                            ui.SetButton(delegate { ToggleTraitSelectState(tmpGroup, tmpTrait); });
-                            if (tg.NoneSelected())
-                            {
-                                ui.SetBGColor(SELECTED_TRAIT_COLOR);
-                            }
-                            else
-                            {
-                                ui.SetBGColor(NOT_SELECTED_TRAIT_COLOR);
-                            }
+                            traitBtn.clicked += () => ToggleTraitSelectState(tmpGroup, tmpTrait);
+                            traitBtn.style.backgroundColor = new StyleColor(tg.NoneSelected() ? SELECTED_TRAIT_COLOR : NOT_SELECTED_TRAIT_COLOR);
                         }
                     }
-                    ui.SetText(s, new Color(0.88f, 0.92f, 0.98f));
 
-                    // Strikethrough
-                    if (isExcluded)
-                    {
-                        ui = new UIElement(traitScrollArea.GetScrollTransform());
-                        ui.SetLocation(0.2f, offset + 0.5f, 10.6f, 0.06f);
-                        ui.SetBGColor(new Color(0.85f, 0.45f, 0.45f, 0.85f));
-                        ui.SetButton(delegate { ToggleTraitSelectState(tmpGroup, tmpTrait); });
-                    }
+                    Button excludeBtn = new Button();
+                    excludeBtn.AddToClassList("valk-trait-exclude-btn");
+                    excludeBtn.text = "×";
+                    excludeBtn.clicked += () => ExcludeTrait(tmpGroup, tmpTrait, true);
 
-                    // Exclude
-                    ui = new UIElement(traitScrollArea.GetScrollTransform());
-                    ui.SetLocation(11, offset, 1, 1);
-                    ui.SetBGColor(new Color(0.24f, 0.08f, 0.10f, 0.95f));
-                    ui.SetTextPadding(0);
-                    ui.SetText("×", new Color(1f, 0.65f, 0.65f));
-                    ui.SetButton(delegate { ExcludeTrait(tmpGroup, tmpTrait, true); });
-
-                    offset += 1.05f;
+                    row.Add(traitBtn);
+                    row.Add(excludeBtn);
+                    container.Add(row);
                 }
-                offset += 1.05f;
             }
-            traitScrollArea.SetScrollSize(offset);
-            if (!resetScroll)
-            {
-                traitScrollArea.SetScrollPosition(scrollPos);
-            }
-
-            DrawItemList();
-
-            // Cancel button inside panel bottom frame
-            Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                UIScaler.GetHCenter(-5f),
-                23.6f,
-                10f,
-                1.9f,
-                CommonStringKeys.CANCEL.Translate(),
-                delegate
-                {
-                    Destroyer.Dialog();
-                    if (callAfterCancel)
-                    {
-                        _call(null);
-                    }
-                },
-                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Destructive);
         }
 
-        protected virtual void DrawItemList()
+        protected virtual void DrawItemList(ScrollView itemScrollView)
         {
-            UIThemePalette theme = UITheme.Current;
-            float panelW = 37.0f;
-            float panelX = (UIScaler.GetWidthUnits() - panelW) * 0.5f;
-            float innerX = panelX + 2.2f;
-            float innerW = panelW - 4.4f;
-            float itemX = innerX + 13.4f;
-            float itemW = innerW - 13.4f;
-
-            UIElementScrollVertical itemScrollArea = new UIElementScrollVertical();
-            itemScrollArea.SetLocation(itemX, 4.8f, itemW, 18.0f);
-            itemScrollArea.SetBGColor(theme.Surface);
-            new UIElementBorder(itemScrollArea, theme.BorderDefault);
+            itemScrollView.Clear();
+            itemScrollView.contentContainer.style.flexDirection = FlexDirection.Column;
+            itemScrollView.contentContainer.style.flexWrap = Wrap.NoWrap;
 
             List<SelectionItemTraits> toDisplay = new List<SelectionItemTraits>(traitItems.Values);
             if (alphaSort)
@@ -302,10 +264,9 @@ namespace Assets.Scripts.UI
             {
                 toDisplay.Reverse();
             }
-            
+
             toDisplay.InsertRange(0, alwaysOnTopTraitItems.Values);
 
-            float offset = 0;
             foreach (SelectionItemTraits item in toDisplay)
             {
                 bool display = true;
@@ -316,29 +277,29 @@ namespace Assets.Scripts.UI
 
                 if (!display) continue;
 
-                offset = DrawItem(item, itemScrollArea.GetScrollTransform(), offset);
+                DrawItem(item, itemScrollView);
             }
-            itemScrollArea.SetScrollSize(offset);
         }
 
-        protected virtual float DrawItem(SelectionItemTraits item, Transform transform, float offset)
+        protected virtual void DrawItem(SelectionItemTraits item, VisualElement container)
         {
             string key = item.GetKey();
-            // Filter by ID (Key)
             if (!string.IsNullOrEmpty(searchString))
             {
-                if (key == null || !key.IndexOf(searchString, StringComparison.OrdinalIgnoreCase).Equals(-1) == false)
+                if (key == null || key.IndexOf(searchString, StringComparison.OrdinalIgnoreCase) < 0)
                 {
-                    return offset;
+                    return;
                 }
             }
 
-            UIElement ui = new UIElement(transform);
-            ui.SetLocation(0, offset, 20, 1);
-            if (key != null)
+            Button rowBtn = new Button();
+            rowBtn.AddToClassList("valk-list-row");
+            rowBtn.text = item.GetDisplay();
+            if (alphaSort)
             {
-                ui.SetButton(delegate { SelectItem(key); });
+                rowBtn.style.unityTextAlign = TextAnchor.MiddleLeft;
             }
+
             Color rowColor = item.GetColor();
             if (rowColor == Color.white)
             {
@@ -346,10 +307,19 @@ namespace Assets.Scripts.UI
             }
             float luma = rowColor.r * 0.299f + rowColor.g * 0.587f + rowColor.b * 0.114f;
             Color textColor = luma > 0.55f ? Color.black : new Color(0.90f, 0.94f, 0.98f);
-            ui.SetBGColor(rowColor);
-            ui.SetText(item.GetDisplay(), textColor);
-            if (alphaSort) ui.SetTextAlignment(TextAnchor.MiddleLeft);
-            return offset + 1.05f;
+            rowBtn.style.backgroundColor = new StyleColor(rowColor);
+            rowBtn.style.color = new StyleColor(textColor);
+
+            if (key != null)
+            {
+                rowBtn.clicked += () => SelectItem(key);
+            }
+            else
+            {
+                rowBtn.SetEnabled(false);
+            }
+
+            container.Add(rowBtn);
         }
 
         protected void ToggleTraitSelectState(TraitGroup group, string trait)

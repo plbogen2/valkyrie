@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Assets.Scripts.Content;
 using System.IO;
 
@@ -18,27 +19,40 @@ namespace Assets.Scripts.UI
         {
         }
 
-        protected override float DrawItem(SelectionItemTraits item, Transform transform, float offset)
+        protected override void DrawItem(SelectionItemTraits item, VisualElement container)
         {
             string key = item.GetKey();
-            UIElement ui = new UIElement(transform);
-            ui.SetLocation(0, offset, 18.9f, 1);
+            if (!string.IsNullOrEmpty(searchString))
+            {
+                if (key == null || key.IndexOf(searchString, StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    return;
+                }
+            }
+
+            VisualElement row = new VisualElement();
+            row.AddToClassList("valk-audio-row");
+
+            Button itemBtn = new Button();
+            itemBtn.AddToClassList("valk-list-row");
+            itemBtn.style.flexGrow = 1f;
+            itemBtn.style.marginBottom = 0;
+            itemBtn.style.height = 36f;
+            itemBtn.style.backgroundColor = new StyleColor(item.GetColor());
+            itemBtn.style.color = new StyleColor(Color.black);
+            itemBtn.text = item.GetDisplay();
+            itemBtn.clicked += () => SelectItem(key ?? "");
+
             var audioFilePath = FindAudioPathIfExists(key);
-            ui.SetButton(delegate { SelectItem(key ?? ""); });
-            ui.SetBGColor(item.GetColor());
-            ui.SetText(item.GetDisplay(), Color.black);
+            Button playBtn = new Button();
+            playBtn.AddToClassList("valk-audio-play-btn");
+            playBtn.style.backgroundColor = new StyleColor(!string.IsNullOrEmpty(audioFilePath) ? AVAILABLE_COLOR : UNAVAILABLE_COLOR);
+            playBtn.text = !string.IsNullOrEmpty(audioFilePath) ? "►" : "■";
+            playBtn.clicked += () => Play(key);
 
-            ui = new UIElement(transform);
-            ui.SetLocation(19, offset, 1, 1);
-            ui.SetButton(delegate { Play(key); });
-            var rightButtonColor = !string.IsNullOrEmpty(audioFilePath) ? AVAILABLE_COLOR : UNAVAILABLE_COLOR;
-            ui.SetBGColor(rightButtonColor);
-            var buttonText = !string.IsNullOrEmpty(audioFilePath) ? "►" : "■";
-            ui.SetText(buttonText, Color.black);
-            // this character is strange
-            ui.SetFontSize(Mathf.RoundToInt((float)UIScaler.GetSmallFont() * 0.5f));
-
-            return offset + 1.05f;
+            row.Add(itemBtn);
+            row.Add(playBtn);
+            container.Add(row);
         }
 
         protected void Play(string key)

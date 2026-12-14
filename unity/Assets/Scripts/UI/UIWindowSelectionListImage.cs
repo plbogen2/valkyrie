@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.UIElements;
 using System.Collections.Generic;
 using Assets.Scripts.Content;
 using System.IO;
@@ -89,31 +90,15 @@ namespace Assets.Scripts.UI
             return null;
         }
 
-        protected override void DrawItemList()
+        protected override void DrawItemList(ScrollView itemScrollView)
         {
-            UIElementScrollVertical itemScrollArea = new UIElementScrollVertical();
-            itemScrollArea.SetLocation(UIScaler.GetHCenter(-3.5f), 2, 21, 25);
-            new UIElementBorder(itemScrollArea);
+            itemScrollView.Clear();
+            itemScrollView.contentContainer.style.flexDirection = FlexDirection.Row;
+            itemScrollView.contentContainer.style.flexWrap = Wrap.Wrap;
 
-
-            List<SelectionItemTraits> toDisplay = new List<SelectionItemTraits>(traitItems.Values);
-            if (alphaSort)
-            {
-                toDisplay = new List<SelectionItemTraits>(alphaTraitItems.Values);
-            }
-            if (reverseSort)
-            {
-                toDisplay.Reverse();
-            }
-            toDisplay.InsertRange(0, alwaysOnTopTraitItems.Values);
-
-            float offset = 0;
-            float xOffset = 0;
-            float yOffset = 4;
             foreach (SelectionItemTraits item in allItems)
             {
                 var itemKey = item.GetKey();
-
                 if (!traitGroups.All(tg => tg.ActiveItem(item)))
                 {
                     continue;
@@ -121,36 +106,21 @@ namespace Assets.Scripts.UI
 
                 if (spriteCache.ContainsKey(itemKey))
                 {
-                    if (20 - xOffset < spriteCache[itemKey].width)
-                    {
-                        offset += yOffset;
-                        xOffset = 0;
-                    }
-                    xOffset = DrawItem(itemKey, itemScrollArea.GetScrollTransform(), offset, xOffset, out yOffset);
+                    ItemDraw cached = spriteCache[itemKey];
+                    Button imgBtn = new Button();
+                    imgBtn.AddToClassList("valk-image-swatch-btn");
+                    imgBtn.style.width = cached.width * 28f;
+                    imgBtn.style.height = cached.height * 28f;
+                    imgBtn.style.backgroundImage = new StyleBackground(cached.sprite);
+                    imgBtn.style.backgroundColor = new StyleColor(cached.color);
+                    imgBtn.clicked += () => SelectItem(itemKey);
+                    itemScrollView.Add(imgBtn);
                 }
                 else
                 {
-                    if (xOffset > 0) offset += yOffset;
-                    xOffset = 0;
-                    offset = DrawItem(item, itemScrollArea.GetScrollTransform(), offset);
+                    DrawItem(item, itemScrollView);
                 }
             }
-            if (xOffset != 0)
-            {
-                offset += yOffset;
-            }
-            itemScrollArea.SetScrollSize(offset);
-        }
-
-        protected float DrawItem(string key, Transform transform, float offset, float xOffset, out float yOffset)
-        {
-            UIElement ui = new UIElement(transform);
-            ui.SetButton(delegate { SelectItem(key); });
-            ui.SetImage(spriteCache[key].sprite);
-            ui.SetBGColor(spriteCache[key].color);
-            ui.SetLocation(xOffset, offset, spriteCache[key].width, spriteCache[key].height);
-            yOffset = spriteCache[key].height + 0.05f;
-            return xOffset + spriteCache[key].width + 0.05f;
         }
 
         protected class ItemDraw
