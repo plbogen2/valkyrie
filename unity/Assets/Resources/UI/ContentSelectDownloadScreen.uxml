@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="ContentSelectDownloadScreenRoot" class="valk-screen">
+        <ui:VisualElement class="valk-download-header-bar">
+            <ui:Button name="BackBtn" text="Back" class="valk-btn valk-btn-danger valk-download-back-btn" />
+            <ui:Label name="HeaderLabel" text="" class="valk-title valk-download-title" />
+            <ui:Label name="ConnectionStatusLabel" text="" class="valk-download-status" />
+        </ui:VisualElement>
+
+        <ui:ScrollView name="PacksScroll" class="valk-scroll-view valk-download-scroll" />
+    </ui:VisualElement>
+</ui:UXML>

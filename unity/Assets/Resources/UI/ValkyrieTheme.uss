@@ -1393,3 +1393,125 @@
     margin-left: 0;
     margin-right: 0;
 }
+
+.valk-download-header-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+}
+
+.valk-download-back-btn {
+    min-width: 140px;
+    height: 42px;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.valk-download-title {
+    flex-grow: 1;
+    margin-bottom: 0;
+}
+
+.valk-download-status {
+    min-width: 180px;
+    font-size: 16px;
+    -unity-text-align: middle-right;
+    flex-shrink: 0;
+}
+
+.valk-download-scroll {
+    width: 100%;
+    flex-grow: 1;
+    margin-bottom: 0;
+}
+
+.valk-download-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 170px;
+    padding: 16px 20px 16px 20px;
+    margin-bottom: 12px;
+    background-color: rgba(235, 230, 214, 0.96);
+    border-width: 2px;
+    border-color: #8c6d32;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.valk-download-thumb-wrap {
+    width: 136px;
+    height: 136px;
+    margin-right: 20px;
+    flex-shrink: 0;
+}
+
+.valk-download-thumb-shadow {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.valk-download-thumb-img {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+}
+
+.valk-download-thumb-pin {
+    position: absolute;
+    left: 48px;
+    top: -18px;
+    width: 38px;
+    height: 42px;
+}
+
+.valk-download-text-col {
+    flex-grow: 1;
+    flex-direction: column;
+    justify-content: flex-start;
+    margin-right: 16px;
+}
+
+.valk-download-pack-name {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: #111111;
+    white-space: normal;
+    margin-bottom: 6px;
+}
+
+.valk-download-pack-desc {
+    font-size: 15px;
+    -unity-font-style: italic;
+    color: #1c1c1c;
+    white-space: normal;
+}
+
+.valk-download-actions-col {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.valk-download-icon-btn {
+    width: 64px;
+    height: 64px;
+    margin-left: 10px;
+    background-color: #0b0d12;
+    border-width: 1px;
+    border-color: #6b5835;
+    border-radius: 6px;
+    padding: 6px;
+}
+
+.valk-download-icon-img {
+    width: 100%;
+    height: 100%;
+}

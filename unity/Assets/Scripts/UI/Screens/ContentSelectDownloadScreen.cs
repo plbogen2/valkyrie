@@ -1,49 +1,45 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
-using UnityEngine.Events;
+using UnityEngine.UIElements;
 using ValkyrieTools;
 
 namespace Assets.Scripts.UI.Screens
 {
-    public class ContentSelectDownloadScreen : MonoBehaviour, IContentImageDrawer
+    public class ContentSelectDownloadScreen : IContentImageToolkitDrawer
     {
         private static readonly StringKey CONTENTPACK_DOWNLOAD = new StringKey("val", "CONTENTPACK_DOWNLOAD_HEADER");
 
         public Game game;
 
-        // Persistent UI Element
-        private UIElement text_connection_status = null;
-        private UIElementScrollVertical scrollArea = null;
         private readonly StringKey OFFLINE = new StringKey("val", "OFFLINE");
         private readonly StringKey ONLINE = new StringKey("val", "ONLINE");
         private readonly StringKey DOWNLOAD_ONGOING = new StringKey("val", "DOWNLOAD_ONGOING");
         private readonly StringKey OFFLINE_DUE_TO_ERROR = new StringKey("val", "OFFLINE_DUE_TO_ERROR");
 
-        // Class to handle async images to display
-        ImgAsyncLoader images_list = null;
+        private ImgAsyncLoader images_list = null;
 
-        // textures
-        Texture2D scroll_paper = null;
-        Texture2D picture_shadow = null;
-        Texture2D picture_pin = null;
+        private Texture2D scroll_paper = null;
+        private Texture2D picture_shadow = null;
+        private Texture2D picture_pin = null;
         private Texture2D button_download = null;
         private Texture2D button_update = null;
         private Texture2D button_delete = null;
-        // Display coroutine
+
+        private VisualElement root;
+        private ScrollView packsScroll;
+        private Label statusLabel;
 
         // Create page
         public ContentSelectDownloadScreen()
         {
             CleanUpDialogs();
 
-            // Initialize list of images for asynchronous loading
             images_list = new ImgAsyncLoader(this);
 
-            //preload textures
             scroll_paper = Resources.Load("sprites/scenario_list/scroll_paper") as Texture2D;
             picture_shadow = Resources.Load("sprites/scenario_list/picture_shadow") as Texture2D;
             picture_pin = Resources.Load("sprites/scenario_list/picture_pin") as Texture2D;
@@ -51,109 +47,138 @@ namespace Assets.Scripts.UI.Screens
             button_update = Resources.Load("sprites/scenario_list/button_update") as Texture2D;
             button_delete = Resources.Load("sprites/scenario_list/button_delete") as Texture2D;
 
-            // Clean everything up
             Destroyer.Destroy();
             game = Game.Get();
 
-            DrawContentPackList();
+            root = UIDocumentHost.MountScreen("UI/ContentSelectDownloadScreen");
+            if (root == null) return;
+
+            packsScroll = root.Q<ScrollView>("PacksScroll");
+            statusLabel = root.Q<Label>("ConnectionStatusLabel");
+
             DrawHeadingAndButtons();
+            DrawContentPackList();
         }
 
         private static void CleanUpDialogs()
         {
-            // If a dialog window is open we force it closed (this shouldn't happen)
             foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.DIALOG))
             {
-                Destroy(go);
+                UnityEngine.Object.Destroy(go);
             }
 
             foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.CONTENTPACKLIST))
             {
-                Destroy(go);
+                UnityEngine.Object.Destroy(go);
             }
         }
 
         private void DrawContentPackList()
         {
-            UIElement ui = null;
+            if (packsScroll == null) return;
+            packsScroll.Clear();
+            images_list.Clear();
 
-            // Start here
-            float offset = 0;
+            Font headerFont = game.gameType.GetHeaderFont();
 
-            if (scrollArea == null)
-            {
-                // scroll area
-                scrollArea = new UIElementScrollVertical(Game.CONTENTPACKLIST);
-                scrollArea.SetLocation(1, 5, UIScaler.GetWidthUnits() - 2f, UIScaler.GetHeightUnits() - 6f);
-                new UIElementBorder(scrollArea, Color.grey);
-            }
-
-            var localContentPackList = game.cd.Values<PackTypeData>();
             foreach (var contentPack in game.remoteContentPackManager.remote_RemoteContentPack_data)
             {
-                // Background Frame
-                UIElement frame = new UIElement(scrollArea.GetScrollTransform());
-                frame.SetLocation(0, offset, UIScaler.GetWidthUnits() - 2, 7);
-                frame.SetImage(scroll_paper);
-                frame.SetBGColor(Color.white);
-                frame.GetTransform().SetAsFirstSibling();
+                VisualElement row = new VisualElement();
+                row.AddToClassList("valk-download-row");
+                if (scroll_paper != null)
+                {
+                    row.style.backgroundImage = new StyleBackground(scroll_paper);
+                }
 
-                ui = RenderContentPackNameAndDescription(offset, contentPack);
-                ui = RenderImage(offset, contentPack);
-                RenderActionButton(offset, contentPack, localContentPackList);
-                RenderDeleteButton(offset, contentPack, localContentPackList);
+                // Thumbnail container
+                VisualElement thumbWrap = new VisualElement();
+                thumbWrap.AddToClassList("valk-download-thumb-wrap");
+                row.Add(thumbWrap);
 
-                offset += 7.1f;
+                string imageUrl = contentPack.Value.image.Length > 0
+                    ? contentPack.Value.package_url + contentPack.Value.image
+                    : null;
 
-                scrollArea.SetScrollSize(offset);
+                if (!string.IsNullOrEmpty(imageUrl))
+                {
+                    if (images_list.IsImageAvailable(imageUrl))
+                    {
+                        DrawPicture(images_list.GetTexture(imageUrl), thumbWrap);
+                    }
+                    else
+                    {
+                        images_list.Add(imageUrl, thumbWrap);
+                    }
+                }
+                else
+                {
+                    DrawPicture(images_list.GetTexture(null), thumbWrap);
+                }
+
+                // Name + Description
+                VisualElement textCol = new VisualElement();
+                textCol.AddToClassList("valk-download-text-col");
+                row.Add(textCol);
+
+                Label nameLabel = new Label(contentPack.Value.GetTitle(game.currentLang));
+                nameLabel.AddToClassList("valk-download-pack-name");
+                if (headerFont != null)
+                {
+                    nameLabel.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+                }
+                textCol.Add(nameLabel);
+
+                string description = contentPack.Value.GetDescription(game.currentLang);
+                if (description != null)
+                {
+                    if (description.Length >= 400)
+                        description = description.Substring(0, 395) + "(...)";
+                    Label descLabel = new Label(description);
+                    descLabel.AddToClassList("valk-download-pack-desc");
+                    if (headerFont != null)
+                    {
+                        descLabel.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+                    }
+                    textCol.Add(descLabel);
+                }
+
+                // Action buttons
+                VisualElement actionsCol = new VisualElement();
+                actionsCol.AddToClassList("valk-download-actions-col");
+                row.Add(actionsCol);
+
+                if (contentPack.Value.update_available || !contentPack.Value.downloaded)
+                {
+                    Texture2D actionTex = contentPack.Value.downloaded ? button_update : button_download;
+                    string id = contentPack.Value.identifier;
+                    actionsCol.Add(BuildIconButton(actionTex, () => Download(id)));
+                }
+
+                if (contentPack.Value.downloaded)
+                {
+                    string id = contentPack.Value.identifier;
+                    actionsCol.Add(BuildIconButton(button_delete, () => Delete(id)));
+                }
+
+                packsScroll.Add(row);
             }
 
-            images_list.StartDownloadASync(scrollArea);
+            images_list.StartDownloadASync(packsScroll);
         }
 
-        private void RenderActionButton(float offset, KeyValuePair<string, RemoteContentPack> contentPack, IEnumerable<PackTypeData> localContentPackList)
+        private static Button BuildIconButton(Texture2D iconTex, Action onClick)
         {
-            if (!contentPack.Value.update_available && contentPack.Value.downloaded)
+            Button btn = new Button(onClick);
+            btn.AddToClassList("valk-download-icon-btn");
+            if (iconTex != null)
             {
-                return;
+                Image img = new Image();
+                img.image = iconTex;
+                img.scaleMode = ScaleMode.ScaleToFit;
+                img.AddToClassList("valk-download-icon-img");
+                btn.Add(img);
             }
-
-            // Background
-            var bgDisplay = new UIElement(scrollArea.GetScrollTransform());
-            bgDisplay.SetBGColor(Color.black);
-            bgDisplay.SetLocation(UIScaler.GetRight(-10.0f) + 0.65f, offset + 2.65f, 1.2f, 1.2f);
-
-            var ui = new UIElement(scrollArea.GetScrollTransform());
-            ui.SetBGColor(Color.clear);
-            ui.SetLocation(UIScaler.GetRight(-10.0f), offset + 2.0f, 2.5f, 2.5f);
-
-            if (contentPack.Value.downloaded)
-            {
-                ui.SetImage(button_update);
-                ui.SetButton(delegate { Download(contentPack.Value.identifier); });
-            }
-            else
-            {
-                ui.SetImage(button_download);
-                ui.SetButton(delegate { Download(contentPack.Value.identifier); });
-            }
-        }
-
-        private void RenderDeleteButton(float offset, KeyValuePair<string, RemoteContentPack> contentPack, IEnumerable<PackTypeData> localContentPackList)
-        {
-            if (contentPack.Value.downloaded)
-            {
-                // Background
-                var bgDisplay = new UIElement(scrollArea.GetScrollTransform());
-                bgDisplay.SetBGColor(Color.black);
-                bgDisplay.SetLocation(UIScaler.GetRight(-7.0f) + 0.65f, offset + 2.65f, 1.2f, 1.2f);
-
-                var ui = new UIElement(scrollArea.GetScrollTransform());
-                ui.SetBGColor(Color.clear);
-                ui.SetLocation(UIScaler.GetRight(-7.0f), offset + 2.0f, 2.5f, 2.5f);
-                ui.SetImage(button_delete);
-                ui.SetButton(delegate { Delete(contentPack.Value.identifier); });
-            }
+            return btn;
         }
 
         public void Delete(string key)
@@ -190,7 +215,6 @@ namespace Assets.Scripts.UI.Screens
         {
             Destroyer.Dialog();
 
-            // Download / Update
             ValkyrieDebug.Log("INFO: ... and download quest");
             GameObject download = new GameObject("downloadPage");
             download.tag = Game.CONTENTPACKUI;
@@ -198,158 +222,66 @@ namespace Assets.Scripts.UI.Screens
             qd.Download(key, true);
         }
 
-        private UIElement RenderContentPackNameAndDescription(float offset, KeyValuePair<string, RemoteContentPack> remoteContentPack)
-        {
-            // Content pack name
-            UIElement ui = new UIElement(scrollArea.GetScrollTransform());
-            ui.SetBGColor(Color.clear);
-            ui.SetLocation(6.5f, offset + 0.9f, UIScaler.GetWidthUnits() - 9, 1.5f);
-            ui.SetTextPadding(0.5f);
-
-            ui.SetTextPadding(0.5f);
-
-            string name = remoteContentPack.Value.GetTitle(game.currentLang);
-
-            ui.SetText(name, Color.black);
-            ui.SetTextAlignment(TextAnchor.MiddleLeft);
-            if (game.gameType.TypeName() == "MoM")
-                ui.SetFontSize(Mathf.RoundToInt(UIScaler.GetSmallFont() * 1.4f));
-            if (game.gameType.TypeName() == "D2E")
-                ui.SetFontSize(Mathf.RoundToInt(UIScaler.GetSmallFont() * 1.28f));
-            ui.SetFont(game.gameType.GetHeaderFont());
-
-            string description = remoteContentPack.Value.GetDescription(game.currentLang);
-
-            if (description != null)
-            {
-                ui = new UIElement(scrollArea.GetScrollTransform());
-                ui.SetBGColor(Color.clear);
-                ui.SetLocation(6.5f, offset + 2.2f, UIScaler.GetRight(-11f) - 6, 4.5f);
-                ui.SetTextPadding(0.5f);
-                if (description.Length >= 400)
-                    description = description.Substring(0, 395) + "(...)";
-                ui.SetText(description, Color.black);
-                ui.SetTextAlignment(TextAnchor.UpperLeft);
-                if (game.gameType.TypeName() == "MoM")
-                    ui.SetFontSize(Mathf.RoundToInt(UIScaler.GetSmallFont() * 0.87f));
-                if (game.gameType.TypeName() == "D2E")
-                    ui.SetFontSize(Mathf.RoundToInt(UIScaler.GetSmallFont() * 0.80f));
-                ui.SetFontStyle(FontStyle.Italic);
-                ui.SetFont(game.gameType.GetHeaderFont());
-            }
-
-            return ui;
-        }
-        private UIElement RenderImage(float offset, KeyValuePair<string, RemoteContentPack> contentPack)
-        {
-            // prepare/draw list of Images
-            UIElement ui = new UIElement(scrollArea.GetScrollTransform());
-            ui.SetLocation(0.9f, offset + 0.8f, 5f, 5f); // this is the location for the shadow (to be displayed first)
-            ui.SetBGColor(Color.clear);
-            if (contentPack.Value.image.Length > 0)
-            {
-                if (images_list.IsImageAvailable(contentPack.Value.package_url + contentPack.Value.image))
-                {
-                    DrawPicture(images_list.GetTexture(contentPack.Value.package_url + contentPack.Value.image), ui);
-                }
-                else
-                {
-                    images_list.Add(contentPack.Value.package_url + contentPack.Value.image, ui);
-                }
-            }
-            else
-            {
-                // Draw default Valkyrie picture
-                DrawPicture(images_list.GetTexture(null), ui);
-            }
-
-            return ui;
-        }
-
         private void DrawHeadingAndButtons()
         {
-            // Heading
-            DrawHeading();
+            Label headerLabel = root.Q<Label>("HeaderLabel");
+            if (headerLabel != null)
+            {
+                headerLabel.text = CONTENTPACK_DOWNLOAD.Translate();
+            }
 
-            // Button for back to content select screen
-            DrawBackButton();
+            Button backBtn = root.Q<Button>("BackBtn");
+            if (backBtn != null)
+            {
+                backBtn.text = CommonStringKeys.BACK.Translate();
+                Font headerFont = game.gameType.GetHeaderFont();
+                if (headerFont != null)
+                {
+                    backBtn.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+                }
+                backBtn.clicked += Quit;
+            }
 
             DrawOnlineModeButton();
         }
 
-        private void DrawBackButton()
-        {
-            UIElement DrawBackButton = new UIElement();
-            DrawBackButton.SetText(CommonStringKeys.BACK, Color.red);
-            DrawBackButton.SetLocation(1, 0.5f, 6, 1.2f);
-            DrawBackButton.SetFont(Game.Get().gameType.GetHeaderFont());
-            DrawBackButton.SetFontSize(UIScaler.GetMediumFont());
-            DrawBackButton.SetButton(delegate { Quit(); });
-            new UIElementBorder(DrawBackButton, Color.red);
-        }
-
-        private static void DrawHeading()
-        {
-            UIElement ui = new UIElement();
-            ui.SetLocation(2, 1, UIScaler.GetWidthUnits() - 4, 3);
-            ui.SetText(CONTENTPACK_DOWNLOAD);
-            ui.SetFontSize(UIScaler.GetLargeFont());
-        }
-
         private void DrawOnlineModeButton()
         {
-            float text_width = 0f;
-            bool border = false;
+            if (statusLabel == null) return;
 
-            if (text_connection_status != null)
-                text_connection_status.Destroy();
+            Font headerFont = game.gameType.GetHeaderFont();
+            if (headerFont != null)
+            {
+                statusLabel.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+            }
 
-            text_connection_status = new UIElement();
-
-            // Display connection status message
             if (game.remoteContentPackManager.content_pack_list_Mode == RemoteContentPackManager.RemoteContentPackListMode.ERROR_DOWNLOAD)
             {
-                // error download (no connection, timeout, of file not available)
-                text_connection_status.SetText(OFFLINE_DUE_TO_ERROR, Color.red);
+                statusLabel.text = OFFLINE_DUE_TO_ERROR.Translate();
+                statusLabel.style.color = Color.red;
             }
             else if (game.remoteContentPackManager.content_pack_list_Mode == RemoteContentPackManager.RemoteContentPackListMode.DOWNLOADING)
             {
-                // Download ongoing
-                text_connection_status.SetText(DOWNLOAD_ONGOING, Color.cyan);
+                statusLabel.text = DOWNLOAD_ONGOING.Translate();
+                statusLabel.style.color = Color.cyan;
                 game.remoteContentPackManager.Register_cb_download(RemoteQuestsListDownload_cb);
             }
             else if (game.remoteContentPackManager.content_pack_list_Mode == RemoteContentPackManager.RemoteContentPackListMode.ONLINE)
             {
-                // Download done, we are online
-                text_connection_status.SetText(ONLINE, Color.green);
-                
+                statusLabel.text = ONLINE.Translate();
+                statusLabel.style.color = Color.green;
             }
             else
             {
-                // Download done, user has switched offline modline
-                text_connection_status.SetText(OFFLINE, Color.red);
+                statusLabel.text = OFFLINE.Translate();
+                statusLabel.style.color = Color.red;
             }
-
-            text_width = text_connection_status.GetStringWidth(text_connection_status.GetText(), UIScaler.GetSmallFont(), game.gameType.GetHeaderFont());
-            text_connection_status.SetLocation(UIScaler.GetWidthUnits() - text_width - 1, 0.5f, text_width, 1.2f);
-            text_connection_status.SetFont(game.gameType.GetHeaderFont());
-            text_connection_status.SetFontSize(UIScaler.GetSmallFont());
-            text_connection_status.SetTextAlignment(TextAnchor.MiddleCenter);
-            if (border)
-                new UIElementBorder(text_connection_status, text_connection_status.GetTextColor());
-
-            //TODO check how Coroutine  logic works
-            //if (co_display != null)
-            //    StopCoroutine(co_display);
-            //co_display = StartCoroutine(DrawContentPackList());
-
-            //TODO when Coroutine logic works remove this line
-            DrawContentPackList();
         }
 
         private void RemoteQuestsListDownload_cb(bool is_available)
         {
             DrawOnlineModeButton();
+            DrawContentPackList();
         }
 
         public static void Quit()
@@ -359,29 +291,34 @@ namespace Assets.Scripts.UI.Screens
             new ContentSelectScreen();
         }
 
-        public void DrawPicture(Texture2D texture, UIElement ui_picture_shadow)
+        public void DrawPicture(Texture2D texture, VisualElement target)
         {
-            float width_heigth = ui_picture_shadow.GetRectTransform().rect.width / UIScaler.GetPixelsPerUnit();
-            UnityAction buttonCall = ui_picture_shadow.GetAction();
+            if (target == null) return;
+            target.Clear();
 
-            // draw picture shadow
-            ui_picture_shadow.SetImage(picture_shadow);
+            if (picture_shadow != null)
+            {
+                Image shadow = new Image();
+                shadow.image = picture_shadow;
+                shadow.scaleMode = ScaleMode.StretchToFill;
+                shadow.AddToClassList("valk-download-thumb-shadow");
+                target.Add(shadow);
+            }
 
-            // draw image
-            UIElement picture = new UIElement(ui_picture_shadow.GetTransform());
-            picture.SetLocation(0.30f, 0.30f, width_heigth - 0.6f, width_heigth - 0.6f);
-            picture.SetBGColor(Color.clear);
-            picture.SetImage(texture);
-            picture.SetButton(buttonCall);
+            Image pic = new Image();
+            pic.image = texture != null ? texture : images_list.GetTexture(null);
+            pic.scaleMode = ScaleMode.ScaleToFit;
+            pic.AddToClassList("valk-download-thumb-img");
+            target.Add(pic);
 
-            // draw pin
-            const float pin_width = 1.4f;
-            const float pin_height = 1.6f;
-            UIElement pin = new UIElement(picture.GetTransform());
-            pin.SetLocation((width_heigth / 2f) - (pin_width / 1.5f), (-pin_height / 2f), pin_width, pin_height);
-            pin.SetBGColor(Color.clear);
-            pin.SetImage(picture_pin);
-            pin.SetButton(buttonCall);
+            if (picture_pin != null)
+            {
+                Image pin = new Image();
+                pin.image = picture_pin;
+                pin.scaleMode = ScaleMode.ScaleToFit;
+                pin.AddToClassList("valk-download-thumb-pin");
+                target.Add(pin);
+            }
         }
     }
 }
