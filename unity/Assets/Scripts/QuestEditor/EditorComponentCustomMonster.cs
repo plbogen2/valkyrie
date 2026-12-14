@@ -1,18 +1,16 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
-using System.Collections.Generic;
-using System.Linq;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
-using System.Globalization;
-
+using UnityEngine;
+using UnityEngine.UIElements;
 
 public partial class EditorComponentCustomMonster : EditorComponent
 {
-
     private readonly StringKey BASE = new StringKey("val", "BASE");
     private readonly StringKey NAME = new StringKey("val", "NAME");
-    private readonly StringKey ACTIVATIONS = new StringKey("val","ACTIVATIONS");
+    private readonly StringKey ACTIVATIONS = new StringKey("val", "ACTIVATIONS");
     private readonly StringKey INFO = new StringKey("val", "INFO");
     private readonly StringKey HEALTH = new StringKey("val", "HEALTH");
     private readonly StringKey HEALTH_HERO = new StringKey("val", "HEALTH_HERO");
@@ -24,18 +22,17 @@ public partial class EditorComponentCustomMonster : EditorComponent
 
     QuestData.CustomMonster monsterComponent;
 
-    UIElementEditable nameUIE;
-    UIElementEditablePaneled infoUIE;
-    Dictionary<string, List<UIElementEditablePaneled>> attacksUIE;
-    UIElementEditable healthUIE;
-    UIElementEditable healthHeroUIE;
-    UIElementEditable horrorUIE;
-    UIElementEditable awarenessUIE;
+    TextField nameField;
+    TextField infoField;
+    Dictionary<string, List<TextField>> attacksFields;
+    TextField healthField;
+    TextField healthHeroField;
+    TextField horrorField;
+    TextField awarenessField;
 
-    // TODO: Translate expansion traits, translate base monster names.
+    protected override bool UsesToolkitInspector => true;
 
     public EditorComponentCustomMonster(string nameIn) : base()
-
     {
         Game game = Game.Get();
         monsterComponent = game.CurrentQuest.qd.components[nameIn] as QuestData.CustomMonster;
@@ -50,492 +47,272 @@ public partial class EditorComponentCustomMonster : EditorComponent
         monsterComponent = component as QuestData.CustomMonster;
     }
 
-    override public float AddSubComponents(float offset)
+    protected override void AddSubComponents(VisualElement parent)
     {
         Game game = Game.Get();
+        UIThemePalette theme = UITheme.Current;
 
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", BASE));
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", BASE),
+            string.IsNullOrEmpty(monsterComponent.baseMonster) ? "{NONE}" : monsterComponent.baseMonster,
+            SetBase);
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset, 15.5f, 1);
-        ui.SetText(monsterComponent.baseMonster);
-        ui.SetButton(delegate { SetBase(); });
-        new UIElementBorder(ui);
-        offset += 2;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", NAME));
-
+        VisualElement nameRow = AddToolkitRow(parent);
+        AddToolkitRowLabel(nameRow, new StringKey("val", "X_COLON", NAME).Translate());
         if (monsterComponent.baseMonster.Length == 0 || monsterComponent.monsterName.KeyExists())
         {
-            nameUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-            nameUIE.SetLocation(4, offset, 12.5f, 1);
-            nameUIE.SetText(monsterComponent.monsterName.Translate());
-            nameUIE.SetSingleLine();
-            nameUIE.SetButton(delegate { UpdateName(); });
-            new UIElementBorder(nameUIE);
+            nameField = AddToolkitInlineField(nameRow, monsterComponent.monsterName.Translate(), UpdateName, marginRight: monsterComponent.baseMonster.Length > 0 ? 6f : 0f);
             if (monsterComponent.baseMonster.Length > 0)
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(16.5f, offset, 3, 1);
-                ui.SetText(CommonStringKeys.RESET);
-                ui.SetButton(delegate { ClearName(); });
-                new UIElementBorder(ui);
+                AddToolkitButton(nameRow, CommonStringKeys.RESET.Translate(), ClearName, width: 68f);
             }
         }
         else
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(16.5f, offset, 3, 1);
-            ui.SetText(CommonStringKeys.SET);
-            ui.SetButton(delegate { SetName(); });
-            new UIElementBorder(ui);
+            AddToolkitButton(nameRow, CommonStringKeys.SET.Translate(), SetName);
         }
-        offset += 2;
 
         if (game.gameType is D2EGameType)
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0.5f, offset, 16, 1);
-            ui.SetText(new StringKey("val", "X_COLON", INFO));
-
+            VisualElement infoHdr = AddToolkitRow(parent, 4f);
+            infoHdr.style.justifyContent = Justify.SpaceBetween;
+            Label infoLbl = new Label(new StringKey("val", "X_COLON", INFO).Translate());
+            infoLbl.style.fontSize = 13;
+            infoLbl.style.color = theme.MutedInk;
+            infoHdr.Add(infoLbl);
             if (monsterComponent.baseMonster.Length == 0 || monsterComponent.info.KeyExists())
             {
                 if (monsterComponent.baseMonster.Length > 0)
                 {
-                    ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                    ui.SetLocation(16.5f, offset++, 3, 1);
-                    ui.SetText(CommonStringKeys.RESET);
-                    ui.SetButton(delegate { ClearInfo(); });
-                    new UIElementBorder(ui);
+                    AddToolkitButton(infoHdr, CommonStringKeys.RESET.Translate(), ClearInfo, width: 68f);
                 }
-
-                infoUIE = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-                infoUIE.SetLocation(0.5f, offset, 19, 18);
-                infoUIE.SetText(monsterComponent.info.Translate());
-                offset += infoUIE.HeightToTextPadding(1);
-                infoUIE.SetButton(delegate { UpdateInfo(); });
-                new UIElementBorder(infoUIE);
+                infoField = AddToolkitMultilineField(parent, monsterComponent.info.Translate(), 72, UpdateInfo);
             }
             else
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(16.5f, offset++, 3, 1);
-                ui.SetText(CommonStringKeys.SET);
-                ui.SetButton(delegate { SetInfo(); });
-                new UIElementBorder(ui);
+                AddToolkitButton(infoHdr, CommonStringKeys.SET.Translate(), SetInfo, width: 68f);
             }
-            offset ++;
 
-            offset = DrawD2EActivations(offset);
+            DrawD2EActivations(parent);
         }
         else
         {
-            offset = DrawMoMActivations(offset);
+            DrawMoMActivations(parent);
         }
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", CommonStringKeys.TRAITS));
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset++, 1, 1);
-        ui.SetText(CommonStringKeys.PLUS, Color.green);
-        ui.SetButton(delegate { AddTrait(); });
-        new UIElementBorder(ui, Color.green);
+        VisualElement traitHdr = AddToolkitRow(parent, 4f);
+        traitHdr.style.justifyContent = Justify.SpaceBetween;
+        Label traitLbl = new Label(new StringKey("val", "X_COLON", CommonStringKeys.TRAITS).Translate());
+        traitLbl.style.fontSize = 13;
+        traitLbl.style.color = theme.MutedInk;
+        traitHdr.Add(traitLbl);
+        AddToolkitButton(traitHdr, CommonStringKeys.PLUS.Translate(), AddTrait, width: 28f, textColor: theme.PositiveInk);
 
         for (int index = 0; index < monsterComponent.traits.Length; index++)
         {
             int i = index;
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0.5f, offset, 6, 1);
-            ui.SetText(new StringKey("val", monsterComponent.traits[index]));
-            new UIElementBorder(ui);
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(6.5f, offset++, 1, 1);
-            ui.SetText(CommonStringKeys.MINUS, Color.red);
-            ui.SetButton(delegate { RemoveTrait(i); });
-            new UIElementBorder(ui, Color.red);
+            VisualElement r = AddToolkitRow(parent, 4f);
+            Label l = new Label(new StringKey("val", monsterComponent.traits[index]).Translate());
+            l.style.flexGrow = 1;
+            l.style.fontSize = 13;
+            l.style.color = theme.PrimaryInk;
+            l.style.backgroundColor = theme.Elevated;
+            l.style.paddingTop = 4;
+            l.style.paddingBottom = 4;
+            l.style.paddingLeft = 8;
+            l.style.marginRight = 6;
+            r.Add(l);
+            AddToolkitButton(r, CommonStringKeys.MINUS.Translate(), delegate { RemoveTrait(i); }, isDestructive: true, width: 28f);
         }
-        offset += 1;
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", HEALTH));
-
+        VisualElement healthRow = AddToolkitRow(parent);
+        AddToolkitRowLabel(healthRow, new StringKey("val", "X_COLON", HEALTH).Translate(), 72f);
         if (monsterComponent.baseMonster.Length == 0 || monsterComponent.healthDefined)
         {
-            healthUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-            healthUIE.SetLocation(4, offset, 3, 1);
-            healthUIE.SetText(monsterComponent.healthBase.ToString());
-            healthUIE.SetSingleLine();
-            healthUIE.SetButton(delegate { UpdateHealth(); });
-            new UIElementBorder(healthUIE);
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(7, offset, 6, 1);
-            ui.SetText(new StringKey("val", "X_COLON", HEALTH_HERO));
-
-            healthHeroUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-            healthHeroUIE.SetLocation(13, offset, 2.5f, 1);
-            healthHeroUIE.SetText(monsterComponent.healthPerHero.ToString());
-            healthHeroUIE.SetSingleLine();
-            healthHeroUIE.SetButton(delegate { UpdateHealthHero(); });
-            new UIElementBorder(healthHeroUIE);
+            healthField = AddToolkitInlineField(healthRow, monsterComponent.healthBase.ToString(CultureInfo.InvariantCulture), UpdateHealth, width: 52f);
+            AddToolkitRowLabel(healthRow, new StringKey("val", "X_COLON", HEALTH_HERO).Translate(), 72f);
+            healthHeroField = AddToolkitInlineField(healthRow, monsterComponent.healthPerHero.ToString(CultureInfo.InvariantCulture), UpdateHealthHero, width: 52f);
             if (monsterComponent.baseMonster.Length > 0)
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(16.5f, offset, 3, 1);
-                ui.SetText(CommonStringKeys.RESET);
-                ui.SetButton(delegate { ClearHealth(); });
-                new UIElementBorder(ui);
+                AddToolkitButton(healthRow, CommonStringKeys.RESET.Translate(), ClearHealth, width: 64f);
             }
         }
         else
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(16.5f, offset, 3, 1);
-            ui.SetText(CommonStringKeys.SET);
-            ui.SetButton(delegate { SetHealth(); });
-            new UIElementBorder(ui);
+            AddToolkitButton(healthRow, CommonStringKeys.SET.Translate(), SetHealth);
         }
-        offset += 2;
 
         if (game.gameType is MoMGameType)
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 7, 1);
-            ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "horror")));
-
+            VisualElement horrorRow = AddToolkitRow(parent);
+            AddToolkitRowLabel(horrorRow, new StringKey("val", "X_COLON", new StringKey("val", "horror")).Translate());
             if (monsterComponent.baseMonster.Length == 0 || monsterComponent.horrorDefined)
             {
-                horrorUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-                horrorUIE.SetLocation(7, offset, 3, 1);
-                horrorUIE.SetText(monsterComponent.horror.ToString());
-                horrorUIE.SetSingleLine();
-                horrorUIE.SetButton(delegate { UpdateHorror(); });
-                new UIElementBorder(horrorUIE);
-
+                horrorField = AddToolkitInlineField(horrorRow, monsterComponent.horror.ToString(), UpdateHorror, width: 64f);
                 if (monsterComponent.baseMonster.Length > 0)
                 {
-                    ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                    ui.SetLocation(10, offset, 3, 1);
-                    ui.SetText(CommonStringKeys.RESET);
-                    ui.SetButton(delegate { ClearHorror(); });
-                    new UIElementBorder(ui);
+                    AddToolkitButton(horrorRow, CommonStringKeys.RESET.Translate(), ClearHorror, width: 68f);
                 }
             }
             else
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(10, offset, 3, 1);
-                ui.SetText(CommonStringKeys.SET);
-                ui.SetButton(delegate { SetHorror(); });
-                new UIElementBorder(ui);
+                AddToolkitButton(horrorRow, CommonStringKeys.SET.Translate(), SetHorror);
             }
-            offset += 2;
 
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 7, 1);
-            ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "AWARENESS")));
-
+            VisualElement awareRow = AddToolkitRow(parent);
+            AddToolkitRowLabel(awareRow, new StringKey("val", "X_COLON", new StringKey("val", "AWARENESS")).Translate());
             if (monsterComponent.baseMonster.Length == 0 || monsterComponent.awarenessDefined)
             {
-                awarenessUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-                awarenessUIE.SetLocation(7, offset, 3, 1);
-                awarenessUIE.SetText(monsterComponent.awareness.ToString());
-                awarenessUIE.SetSingleLine();
-                awarenessUIE.SetButton(delegate { UpdateAwareness(); });
-                new UIElementBorder(awarenessUIE);
-
+                awarenessField = AddToolkitInlineField(awareRow, monsterComponent.awareness.ToString(), UpdateAwareness, width: 64f);
                 if (monsterComponent.baseMonster.Length > 0)
                 {
-                    ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                    ui.SetLocation(10, offset, 3, 1);
-                    ui.SetText(CommonStringKeys.RESET);
-                    ui.SetButton(delegate { ClearAwareness(); });
-                    new UIElementBorder(ui);
+                    AddToolkitButton(awareRow, CommonStringKeys.RESET.Translate(), ClearAwareness, width: 68f);
                 }
             }
             else
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(10, offset, 3, 1);
-                ui.SetText(CommonStringKeys.SET);
-                ui.SetButton(delegate { SetAwareness(); });
-                new UIElementBorder(ui);
+                AddToolkitButton(awareRow, CommonStringKeys.SET.Translate(), SetAwareness);
             }
-            offset += 2;
-            
-            offset = DrawInvestigatorAttacks(offset);
+
+            DrawInvestigatorAttacks(parent);
         }
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", IMAGE));
+        VisualElement imgRow = AddToolkitRow(parent);
+        AddToolkitRowLabel(imgRow, new StringKey("val", "X_COLON", IMAGE).Translate());
         if (monsterComponent.baseMonster.Length == 0 || monsterComponent.imagePath.Length > 0)
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(4, offset, 11, 1);
-            ui.SetTextFileName(monsterComponent.imagePath);
-            ui.SetButton(delegate { SetImage(); });
-            new UIElementBorder(ui);
+            AddToolkitButton(imgRow, string.IsNullOrEmpty(monsterComponent.imagePath) ? "{NONE}" : Path.GetFileName(monsterComponent.imagePath), SetImage, marginRight: monsterComponent.baseMonster.Length > 0 ? 6f : 0f);
             if (monsterComponent.baseMonster.Length > 0)
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(16.5f, offset, 3, 1);
-                ui.SetText(CommonStringKeys.RESET);
-                ui.SetButton(delegate { ClearImage(); });
-                new UIElementBorder(ui);
+                AddToolkitButton(imgRow, CommonStringKeys.RESET.Translate(), ClearImage, width: 68f);
             }
         }
         else
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(16.5f, offset, 3, 1);
-            ui.SetText(CommonStringKeys.SET);
-            ui.SetButton(delegate { SetImage(); });
-            new UIElementBorder(ui);
+            AddToolkitButton(imgRow, CommonStringKeys.SET.Translate(), SetImage);
         }
-        offset += 2;
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", PLACE_IMG));
+        VisualElement placeRow = AddToolkitRow(parent);
+        AddToolkitRowLabel(placeRow, new StringKey("val", "X_COLON", PLACE_IMG).Translate());
         if (monsterComponent.baseMonster.Length == 0 || monsterComponent.imagePlace.Length > 0)
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(4, offset, 12.5f, 1);
-            ui.SetTextFileName(monsterComponent.imagePlace);
-            ui.SetButton(delegate { SetImagePlace(); });
-            new UIElementBorder(ui);
+            AddToolkitButton(placeRow, string.IsNullOrEmpty(monsterComponent.imagePlace) ? "{NONE}" : Path.GetFileName(monsterComponent.imagePlace), SetImagePlace, marginRight: monsterComponent.baseMonster.Length > 0 ? 6f : 0f);
             if (monsterComponent.baseMonster.Length > 0)
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(16.5f, offset, 3, 1);
-                ui.SetText(CommonStringKeys.RESET);
-                ui.SetButton(delegate { ClearImagePlace(); });
-                new UIElementBorder(ui);
+                AddToolkitButton(placeRow, CommonStringKeys.RESET.Translate(), ClearImagePlace, width: 68f);
             }
         }
         else
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(16.5f, offset, 3, 1);
-            ui.SetText(CommonStringKeys.SET);
-            ui.SetButton(delegate { SetImagePlace(); });
-            new UIElementBorder(ui);
+            AddToolkitButton(placeRow, CommonStringKeys.SET.Translate(), SetImagePlace);
         }
-        offset += 2;
-
-        offset += 2;
 
         if (game.gameType is MoMGameType)
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 5, 1);
-            ui.SetText(new StringKey("val", "X_COLON",  new StringKey("val", "EVADE")));
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(5, offset, 13.5f, 1);
-            ui.SetText(monsterComponent.evadeEvent);
-            ui.SetButton(delegate { SetEvade(); });
-            new UIElementBorder(ui);
-
+            VisualElement evadeRow = AddToolkitRow(parent);
+            AddToolkitRowLabel(evadeRow, new StringKey("val", "X_COLON", new StringKey("val", "EVADE")).Translate());
+            AddToolkitButton(evadeRow, string.IsNullOrEmpty(monsterComponent.evadeEvent) ? "{NONE}" : monsterComponent.evadeEvent, SetEvade, marginRight: monsterComponent.evadeEvent.Length > 0 ? 4f : 0f);
             if (monsterComponent.evadeEvent.Length > 0)
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(18.5f, offset, 1, 1);
-                ui.SetText("<b>⇨</b>", Color.cyan);
-                ui.SetTextAlignment(TextAnchor.LowerCenter);
-                ui.SetButton(delegate { QuestEditorData.SelectComponent(monsterComponent.evadeEvent); });
-                new UIElementBorder(ui, Color.cyan);
+                AddToolkitButton(evadeRow, "⇨", delegate { QuestEditorData.SelectComponent(monsterComponent.evadeEvent); }, width: 32f, textColor: Color.cyan);
             }
-            offset += 2;
 
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 5, 1);
-            ui.SetText(new StringKey("val", "X_COLON",  new StringKey("val", "horror")));
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(5, offset, 13.5f, 1);
-            ui.SetText(monsterComponent.horrorEvent);
-            ui.SetButton(delegate { SetHorrorEvent(); });
-            new UIElementBorder(ui);
-
+            VisualElement horrorEvRow = AddToolkitRow(parent);
+            AddToolkitRowLabel(horrorEvRow, new StringKey("val", "X_COLON", new StringKey("val", "horror")).Translate());
+            AddToolkitButton(horrorEvRow, string.IsNullOrEmpty(monsterComponent.horrorEvent) ? "{NONE}" : monsterComponent.horrorEvent, SetHorrorEvent, marginRight: monsterComponent.horrorEvent.Length > 0 ? 4f : 0f);
             if (monsterComponent.horrorEvent.Length > 0)
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(18.5f, offset, 1, 1);
-                ui.SetTextAlignment(TextAnchor.LowerCenter);
-                ui.SetText("<b>⇨</b>", Color.cyan);
-                ui.SetButton(delegate { QuestEditorData.SelectComponent(monsterComponent.horrorEvent); });
-                new UIElementBorder(ui, Color.cyan);
+                AddToolkitButton(horrorEvRow, "⇨", delegate { QuestEditorData.SelectComponent(monsterComponent.horrorEvent); }, width: 32f, textColor: Color.cyan);
             }
-            offset += 2;
         }
-
-        return offset;
     }
 
-    public float DrawD2EActivations(float offset)
+    private void DrawD2EActivations(VisualElement parent)
     {
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.5f, offset, 18, 1);
-        ui.SetText(new StringKey("val", "X_COLON", ACTIVATIONS));
+        UIThemePalette theme = UITheme.Current;
+        VisualElement hdr = AddToolkitRow(parent, 4f);
+        hdr.style.justifyContent = Justify.SpaceBetween;
+        Label lbl = new Label(new StringKey("val", "X_COLON", ACTIVATIONS).Translate());
+        lbl.style.fontSize = 13;
+        lbl.style.color = theme.MutedInk;
+        hdr.Add(lbl);
+        AddToolkitButton(hdr, CommonStringKeys.PLUS.Translate(), delegate { AddActivation(); }, width: 28f, textColor: theme.PositiveInk);
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(18.5f, offset++, 1, 1);
-        ui.SetText(CommonStringKeys.PLUS, Color.green);
-        ui.SetButton(delegate { AddActivation(); });
-        new UIElementBorder(ui, Color.green);
-
-        int index;
-        for (index = 0; index < monsterComponent.activations.Length; index++)
+        for (int index = 0; index < monsterComponent.activations.Length; index++)
         {
             int i = index;
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0.5f, offset, 17, 1);
-            ui.SetText(monsterComponent.activations[index]);
-            ui.SetButton(delegate { AddActivation(i); });
-            new UIElementBorder(ui);
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(17.5f, offset, 1, 1);
-            ui.SetText("<b>⇨</b>", Color.cyan);
-            ui.SetTextAlignment(TextAnchor.LowerCenter);
-            ui.SetButton(delegate { QuestEditorData.SelectComponent("Activation" + monsterComponent.activations[i]); });
-            new UIElementBorder(ui, Color.cyan);
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(18.5f, offset, 1, 1);
-            ui.SetText(CommonStringKeys.MINUS, Color.red);
-            ui.SetButton(delegate { RemoveActivation(i); });
-            new UIElementBorder(ui, Color.red);
-            offset++;
+            VisualElement r = AddToolkitRow(parent, 4f);
+            AddToolkitButton(r, monsterComponent.activations[index], delegate { AddActivation(i); }, marginRight: 4f);
+            AddToolkitButton(r, "⇨", delegate { QuestEditorData.SelectComponent("Activation" + monsterComponent.activations[i]); }, width: 32f, marginRight: 4f, textColor: Color.cyan);
+            AddToolkitButton(r, CommonStringKeys.MINUS.Translate(), delegate { RemoveActivation(i); }, isDestructive: true, width: 28f);
         }
-        return offset + 1;
     }
 
-    public float DrawMoMActivations(float offset)
+    private void DrawMoMActivations(VisualElement parent)
     {
-        if (monsterComponent.activations.Length > 1)
+        if (monsterComponent.activations.Length > 1 ||
+            (monsterComponent.activations.Length == 1 && !game.CurrentQuest.qd.components.ContainsKey(monsterComponent.activations[0])))
         {
-            return DepreciatedMoMActivations(offset);
-        }
-        if (monsterComponent.activations.Length == 1 && !game.CurrentQuest.qd.components.ContainsKey(monsterComponent.activations[0]))
-        {
-            return DepreciatedMoMActivations(offset);
+            Label depLbl = new Label("DEPRECIATED Activations");
+            depLbl.style.fontSize = 13;
+            depLbl.style.color = Color.red;
+            depLbl.style.marginBottom = 4;
+            parent.Add(depLbl);
+
+            for (int index = 0; index < monsterComponent.activations.Length; index++)
+            {
+                int i = index;
+                VisualElement r = AddToolkitRow(parent, 4f);
+                AddToolkitButton(r, monsterComponent.activations[index], delegate { QuestEditorData.SelectComponent(monsterComponent.activations[i]); }, marginRight: 4f);
+                AddToolkitButton(r, CommonStringKeys.MINUS.Translate(), delegate { RemoveActivation(i); }, isDestructive: true, width: 28f);
+            }
+            return;
         }
 
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 5, 1);
-        ui.SetText(new StringKey("val", "X_COLON", ACTIVATIONS));
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(5, offset, 13.5f, 1);
-        ui.SetButton(delegate { SetActivation(); });
-        new UIElementBorder(ui);
+        VisualElement row = AddToolkitRow(parent);
+        AddToolkitRowLabel(row, new StringKey("val", "X_COLON", ACTIVATIONS).Translate());
+        AddToolkitButton(row, monsterComponent.activations.Length > 0 ? monsterComponent.activations[0] : "{NONE}", SetActivation, marginRight: monsterComponent.activations.Length > 0 ? 4f : 0f);
         if (monsterComponent.activations.Length > 0)
         {
-            ui.SetText(monsterComponent.activations[0]);
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(18.5f, offset, 1, 1);
-            ui.SetText("<b>⇨</b>", Color.cyan);
-            ui.SetTextAlignment(TextAnchor.LowerCenter);
-            ui.SetButton(delegate { QuestEditorData.SelectComponent(monsterComponent.activations[0]); });
-            new UIElementBorder(ui, Color.cyan);
+            AddToolkitButton(row, "⇨", delegate { QuestEditorData.SelectComponent(monsterComponent.activations[0]); }, width: 32f, textColor: Color.cyan);
         }
-
-        return offset + 2;
     }
 
-    public float DepreciatedMoMActivations(float offset)
+    private void DrawInvestigatorAttacks(VisualElement parent)
     {
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 11.5f, 1);
-        ui.SetText("DEPRECIATED Activations", Color.red);
+        UIThemePalette theme = UITheme.Current;
+        VisualElement hdr = AddToolkitRow(parent, 4f);
+        hdr.style.justifyContent = Justify.SpaceBetween;
+        Label lbl = new Label(new StringKey("val", "INVESTIGATOR_ATTACKS").Translate());
+        lbl.style.fontSize = 13;
+        lbl.style.color = theme.MutedInk;
+        hdr.Add(lbl);
+        AddToolkitButton(hdr, CommonStringKeys.PLUS.Translate(), NewAttackType, width: 28f, textColor: theme.PositiveInk);
 
-        offset += 1;
-        int index;
-        for (index = 0; index < monsterComponent.activations.Length; index++)
-        {
-            int i = index;
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 11.5f, 1);
-            ui.SetText(monsterComponent.activations[index]);
-            ui.SetButton(delegate { QuestEditorData.SelectComponent(monsterComponent.activations[i]); });
-            new UIElementBorder(ui);
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(11.5f, offset, 1, 1);
-            ui.SetText(CommonStringKeys.MINUS, Color.red);
-            ui.SetButton(delegate { RemoveActivation(i); });
-            new UIElementBorder(ui, Color.red);
-            offset += 1;
-        }
-        return offset + 1;
-    }
-
-    public float DrawInvestigatorAttacks(float offset)
-    {
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.5f, offset, 18, 1);
-        ui.SetText(new StringKey("val", "INVESTIGATOR_ATTACKS"));
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(18.5f, offset, 1, 1);
-        ui.SetText(CommonStringKeys.PLUS, Color.green);
-        ui.SetButton(NewAttackType);
-        new UIElementBorder(ui, Color.green);
-        offset += 1;
-
-        attacksUIE = new Dictionary<string, List<UIElementEditablePaneled>>();
+        attacksFields = new Dictionary<string, List<TextField>>();
         foreach (string attackType in monsterComponent.investigatorAttacks.Keys)
         {
             string aType = attackType;
-            attacksUIE.Add(attackType, new List<UIElementEditablePaneled>());
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0.5f, offset, 18, 1);
-            ui.SetText(new StringKey("val", attackType));
+            attacksFields.Add(attackType, new List<TextField>());
 
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(17.5f, offset, 1, 1);
-            ui.SetText(CommonStringKeys.PLUS, Color.green);
-            ui.SetButton(delegate { NewInvestigatorAttack(aType); });
-            new UIElementBorder(ui, Color.green);
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(18.5f, offset, 1, 1);
-            ui.SetText(CommonStringKeys.MINUS, Color.red);
-            ui.SetButton(delegate { RemoveInvestigatorAttackType(aType); });
-            new UIElementBorder(ui, Color.red);
-            offset += 1;
+            VisualElement typeHdr = AddToolkitRow(parent, 4f);
+            Label tLbl = new Label(new StringKey("val", attackType).Translate());
+            tLbl.style.flexGrow = 1;
+            tLbl.style.fontSize = 13;
+            tLbl.style.color = theme.PrimaryInk;
+            typeHdr.Add(tLbl);
+            AddToolkitButton(typeHdr, CommonStringKeys.PLUS.Translate(), delegate { NewInvestigatorAttack(aType); }, width: 28f, marginRight: 4f, textColor: theme.PositiveInk);
+            AddToolkitButton(typeHdr, CommonStringKeys.MINUS.Translate(), delegate { RemoveInvestigatorAttackType(aType); }, isDestructive: true, width: 28f);
 
             foreach (StringKey attack in monsterComponent.investigatorAttacks[attackType])
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(18.5f, offset, 1, 1);
-                ui.SetText(CommonStringKeys.MINUS, Color.red);
-                ui.SetButton(delegate { RemoveInvestigatorAttack(attackType, attack); });
-                new UIElementBorder(ui, Color.red);
-                offset += 1;
-
-                UIElementEditablePaneled uie = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-                uie.SetLocation(0.5f, offset, 19, 18);
-                uie.SetText(attack.Translate());
-                offset += uie.HeightToTextPadding(1);
-                uie.SetButton(UpdateAttacks);
-                new UIElementBorder(uie);
-                attacksUIE[attackType].Add(uie);
+                VisualElement atkHdr = AddToolkitRow(parent, 2f);
+                atkHdr.style.justifyContent = Justify.FlexEnd;
+                AddToolkitButton(atkHdr, CommonStringKeys.MINUS.Translate(), delegate { RemoveInvestigatorAttack(aType, attack); }, isDestructive: true, width: 28f);
+                TextField tf = AddToolkitMultilineField(parent, attack.Translate(), 60, UpdateAttacks);
+                attacksFields[attackType].Add(tf);
             }
         }
-        return offset + 1;
     }
 }

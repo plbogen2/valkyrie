@@ -1,6 +1,6 @@
 using UnityEngine;
-using System.Text;
-using System.Collections.Generic;
+using UnityEngine.UIElements;
+using System.IO;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
 using System.Globalization;
@@ -18,21 +18,21 @@ public class EditorComponentToken : EditorComponentEvent
         CameraController.SetCamera(component.location);
     }
 
-    override public void AddLocationType(float offset)
+    override protected void AddLocationType(VisualElement row)
     {
     }
-    
-    override public float AddSubEventComponents(float offset)
+
+    override protected void AddSubEventComponents(VisualElement parent)
     {
         tokenComponent = component as QuestData.Token;
-
         UIThemePalette theme = UITheme.Current;
 
-        AddGridLabel(offset, new StringKey("val", "X_COLON", new StringKey("val", "ROTATION")));
-        AddGridButton(FieldX, offset, FieldW, tokenComponent.rotation + "°", delegate { Rotate(); });
-        offset += RowStep;
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", new StringKey("val", "ROTATION")),
+            tokenComponent.rotation + "°",
+            Rotate);
 
-        AddGridLabel(offset, new StringKey("val", "X_COLON", new StringKey("val", "SIZE")));
         StringKey sizeKey = new StringKey("val", "ORIGINAL");
         if (!tokenComponent.tokenSize.Equals(""))
         {
@@ -45,68 +45,57 @@ public class EditorComponentToken : EditorComponentEvent
                 sizeKey = new StringKey("val", tokenComponent.tokenSize.ToUpper());
             }
         }
-        AddGridButton(FieldX, offset, FieldW, sizeKey.Translate(), delegate { ClickSize(); });
-        offset += RowStep;
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", new StringKey("val", "SIZE")),
+            sizeKey.Translate(),
+            ClickSize);
 
-        // Type Label (disable if custom image set?)
-        AddGridLabel(offset, new StringKey("val", "X_COLON", CommonStringKeys.TYPE));
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(FieldX, offset, FieldW, RowH);
         if (tokenComponent.customImage.Length > 0)
         {
-             ui.SetText(CommonStringKeys.NONE, theme.MutedInk);
-             ui.SetButton(delegate { }); // No action
-             ui.SetBGColor(theme.Surface);
+            AddToolkitLabeledButtonRow(
+                parent,
+                new StringKey("val", "X_COLON", CommonStringKeys.TYPE),
+                CommonStringKeys.NONE.Translate(),
+                delegate { },
+                theme.MutedInk);
+
+            VisualElement customRow = AddToolkitRow(parent);
+            AddToolkitRowLabel(customRow, new StringKey("val", "X_COLON", new StringKey("val", "CUSTOM_IMAGE")).Translate());
+            AddToolkitButton(customRow, Path.GetFileName(tokenComponent.customImage), SetCustomImage, marginRight: 6f);
+            AddToolkitButton(customRow, CommonStringKeys.RESET.Translate(), ClearCustomImage, width: 68f);
         }
         else
         {
-             ui.SetText(tokenComponent.tokenName);
-             ui.SetButton(delegate { Type(); });
-        }
-        new UIElementBorder(ui);
-        offset += RowStep;
+            AddToolkitLabeledButtonRow(
+                parent,
+                new StringKey("val", "X_COLON", CommonStringKeys.TYPE),
+                tokenComponent.tokenName,
+                Type);
 
-        // Custom Image
-        AddGridLabel(offset, new StringKey("val", "X_COLON", new StringKey("val", "CUSTOM_IMAGE")));
-        if (tokenComponent.customImage.Length > 0)
-        {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(FieldX, offset, FieldW - 3.3f, RowH);
-            ui.SetTextFileName(tokenComponent.customImage);
-            ui.SetButton(delegate { SetCustomImage(); });
-            new UIElementBorder(ui);
-
-            AddGridButton(FieldX + FieldW - 3.0f, offset, 3.0f, CommonStringKeys.RESET.Translate(), delegate { ClearCustomImage(); });
+            AddToolkitLabeledButtonRow(
+                parent,
+                new StringKey("val", "X_COLON", new StringKey("val", "CUSTOM_IMAGE")),
+                "None (Click to Set)",
+                SetCustomImage,
+                theme.MutedInk);
         }
-        else
-        {
-            AddGridButton(FieldX, offset, FieldW, "None (Click to Set)", delegate { SetCustomImage(); }, theme.MutedInk);
-        }
-        offset += RowStep;
 
-        // Click Behavior
-        AddGridLabel(offset, new StringKey("val", "X_COLON", new StringKey("val", "CLICK_BEHAVIOR")));
-        AddGridButton(
-            FieldX,
-            offset,
-            FieldW,
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", new StringKey("val", "CLICK_BEHAVIOR")),
             new StringKey("val", tokenComponent.enableClick ? "CLICK_BLINK" : "CLICK_STATIC").Translate(),
-            delegate { ToggleClickEffect(); });
-        offset += RowStep;
+            ToggleClickEffect);
 
         game.CurrentQuest.ChangeAlpha(tokenComponent.sectionName, 1f);
-
-        return offset;
     }
 
-    override public float AddEventTrigger(float offset)
+    override protected void AddEventTrigger(VisualElement parent)
     {
-        return offset;
     }
 
-    public override float AddEventVarConditionComponents(float yOffset)
+    override protected void AddToolkitEventVarConditionComponents(VisualElement parent)
     {
-        return yOffset;
     }
 
     public void Rotate()

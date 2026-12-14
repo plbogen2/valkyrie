@@ -1,13 +1,17 @@
 ﻿using UnityEngine;
+using UnityEngine.UIElements;
 using System.Text;
 using System.Collections.Generic;
 using System.Linq;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
+using System.Globalization;
 
 public class EditorComponentTile : EditorComponent
 {
     QuestData.Tile tileComponent;
+
+    protected override bool UsesToolkitInspector => true;
 
     public EditorComponentTile(string nameIn) : base()
     {
@@ -24,135 +28,48 @@ public class EditorComponentTile : EditorComponent
         tileComponent = component as QuestData.Tile;
     }
 
-    override public float AddSubComponents(float offset)
+    protected override void AddSubComponents(VisualElement parent)
     {
         Game game = Game.Get();
         CameraController.SetCamera(tileComponent.location);
 
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "IMAGE")));
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", new StringKey("val", "IMAGE")),
+            tileComponent.tileSideName.Length == 0 ? "{NONE}" : tileComponent.tileSideName,
+            ChangeTileSide);
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset, 15, 1);
-        if (tileComponent.tileSideName.Length == 0)
-        {
-            ui.SetText("{NONE}");
-        }
-        else
-        {
-            ui.SetText(tileComponent.tileSideName);
-        }
-        ui.SetButton(delegate { ChangeTileSide(); });
-        new UIElementBorder(ui);
-        offset += 2;
-
-        // Custom Image
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.6f, offset, 5.8f, 1);
-        ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "CUSTOM_IMAGE")), new Color(0.84f, 0.83f, 0.78f));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetTextAlignment(TextAnchor.MiddleLeft);
-        ui.SetBGColor(Color.clear);
-
+        VisualElement customRow = AddToolkitRow(parent);
+        AddToolkitRowLabel(customRow, new StringKey("val", "X_COLON", new StringKey("val", "CUSTOM_IMAGE")).Translate());
         if (tileComponent.customImage.Length > 0)
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(4, offset, 12, 1);
-            ui.SetTextFileName(tileComponent.customImage);
-            ui.SetButton(delegate { SetCustomImage(); });
-            new UIElementBorder(ui);
+            AddToolkitButton(customRow, System.IO.Path.GetFileName(tileComponent.customImage), SetCustomImage, marginRight: 6f);
+            AddToolkitButton(customRow, CommonStringKeys.RESET.Translate(), ClearCustomImage, width: 72f);
 
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(16.5f, offset, 3, 1);
-            ui.SetText(CommonStringKeys.RESET);
-            ui.SetButton(delegate { ClearCustomImage(); });
-            new UIElementBorder(ui);
-            offset += 2;
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 4, 1);
-            ui.SetText(new StringKey("val", "X_COLON", CommonStringKeys.TOP));
-            
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(4, offset, 5, 1);
-            ui.SetText(tileComponent.top.ToString());
-            ui.SetButton(delegate { SetTop(); });
-            new UIElementBorder(ui);
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(10, offset, 4, 1);
-            ui.SetText(new StringKey("val", "X_COLON", CommonStringKeys.LEFT));
-            
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(14, offset, 5, 1);
-            ui.SetText(tileComponent.left.ToString());
-            ui.SetButton(delegate { SetLeft(); });
-            new UIElementBorder(ui);
+            VisualElement posImgRow = AddToolkitRow(parent);
+            AddToolkitRowLabel(posImgRow, new StringKey("val", "X_COLON", CommonStringKeys.TOP).Translate(), 64f);
+            AddToolkitButton(posImgRow, tileComponent.top.ToString(CultureInfo.InvariantCulture), SetTop, marginRight: 8f);
+            AddToolkitRowLabel(posImgRow, new StringKey("val", "X_COLON", CommonStringKeys.LEFT).Translate(), 64f);
+            AddToolkitButton(posImgRow, tileComponent.left.ToString(CultureInfo.InvariantCulture), SetLeft);
         }
         else
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(16.5f, offset, 3, 1);
-            ui.SetText(CommonStringKeys.SET);
-            ui.SetButton(delegate { SetCustomImage(); });
-            new UIElementBorder(ui);
+            AddToolkitButton(customRow, CommonStringKeys.SET.Translate(), SetCustomImage);
         }
-        offset += 2;
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.6f, offset, 3.4f, 1);
-        ui.SetText(new StringKey("val", "X_COLON", CommonStringKeys.POSITION), new Color(0.84f, 0.83f, 0.78f));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetTextAlignment(TextAnchor.MiddleLeft);
-        ui.SetBGColor(Color.clear);
+        VisualElement posRow = AddToolkitRow(parent);
+        AddToolkitRowLabel(posRow, new StringKey("val", "X_COLON", CommonStringKeys.POSITION).Translate());
+        AddToolkitButton(posRow, CommonStringKeys.POSITION_SNAP.Translate(), delegate { GetPosition(); }, marginRight: 6f);
+        AddToolkitButton(posRow, CommonStringKeys.POSITION_FREE.Translate(), delegate { GetPosition(false); });
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset, 4, 1);
-        ui.SetText(CommonStringKeys.POSITION_SNAP);
-        ui.SetButton(delegate { GetPosition(); });
-        new UIElementBorder(ui);
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(9, offset, 4, 1);
-        ui.SetText(CommonStringKeys.POSITION_FREE);
-        ui.SetButton(delegate { GetPosition(false); });
-        new UIElementBorder(ui);
-        offset += 2;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.6f, offset, 3.4f, 1);
-        ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "ROTATION")), new Color(0.84f, 0.83f, 0.78f));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetTextAlignment(TextAnchor.MiddleLeft);
-        ui.SetBGColor(Color.clear);
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset, 3, 1);
-        ui.SetText(tileComponent.rotation.ToString());
-        ui.SetButton(delegate { TileRotate(); });
-        new UIElementBorder(ui);
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(7.4f, offset, 2.8f, 1);
-        ui.SetText("-90°", new Color(0.85f, 0.92f, 1f));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetButton(delegate { ToolsButton.RotateSelected(-90); });
-        new UIElementBorder(ui);
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(10.5f, offset, 2.8f, 1);
-        ui.SetText("+90°", new Color(0.85f, 0.92f, 1f));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetButton(delegate { ToolsButton.RotateSelected(90); });
-        new UIElementBorder(ui);
-        offset += 2;
+        VisualElement rotRow = AddToolkitRow(parent);
+        AddToolkitRowLabel(rotRow, new StringKey("val", "X_COLON", new StringKey("val", "ROTATION")).Translate());
+        AddToolkitButton(rotRow, tileComponent.rotation.ToString(), TileRotate, marginRight: 6f);
+        AddToolkitButton(rotRow, "-90°", delegate { ToolsButton.RotateSelected(-90); }, width: 64f, marginRight: 6f, textColor: new Color(0.85f, 0.92f, 1f));
+        AddToolkitButton(rotRow, "+90°", delegate { ToolsButton.RotateSelected(90); }, width: 64f, textColor: new Color(0.85f, 0.92f, 1f));
 
         game.tokenBoard.AddHighlight(tileComponent.location, "TileAnchor", Game.EDITOR);
-
         game.CurrentQuest.ChangeAlpha(tileComponent.sectionName, 1f);
-
-        return offset;
     }
 
     public void ChangeTileSide()

@@ -362,7 +362,10 @@ public partial class EditorComponentEvent : EditorComponent
 
     public void SetQuota()
     {
-        int.TryParse(quotaUIE.GetText(), out eventComponent.quota);
+        if (quotaField != null)
+        {
+            int.TryParse(quotaField.value, out eventComponent.quota);
+        }
         Update();
     }
 
@@ -470,9 +473,10 @@ public partial class EditorComponentEvent : EditorComponent
 
     public void UpdateButtonLabel(int number)
     {
-        if (!buttonUIE[number - 1].Empty() && buttonUIE[number - 1].Changed())
+        string text = buttonFields != null && number - 1 < buttonFields.Count ? buttonFields[number - 1].value : "";
+        if (!string.IsNullOrEmpty(text))
         {
-            LocalizationRead.updateScenarioText(eventComponent.genKey("button" + number), buttonUIE[number - 1].GetText());
+            LocalizationRead.updateScenarioText(eventComponent.genKey("button" + number), text);
         }
     }
 

@@ -1,14 +1,13 @@
 ﻿using UnityEngine;
+using UnityEngine.UIElements;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
 
 public class EditorComponentSpawn : EditorComponentEvent
 {
-    // Not used yet
-    //private readonly StringKey MONSTER_NORMAL = new StringKey("val", "MONSTER_NORMAL");
-
     private readonly StringKey POSITION_TYPE_UNUSED = new StringKey("val", "POSITION_TYPE_UNUSED");
     private readonly StringKey POSITION_TYPE_HIGHLIGHT = new StringKey("val", "POSITION_TYPE_HIGHLIGHT");
     private readonly StringKey MONSTER_UNIQUE = new StringKey("val", "MONSTER_UNIQUE");
@@ -19,302 +18,178 @@ public class EditorComponentSpawn : EditorComponentEvent
     private readonly StringKey HEALTH = new StringKey("val", "HEALTH");
     private readonly StringKey HEALTH_HERO = new StringKey("val", "HEALTH_HERO");
     private readonly StringKey TYPES = new StringKey("val", "TYPES");
-    
+
     private readonly StringKey REQ_TRAITS = new StringKey("val", "REQ_TRAITS");
     private readonly StringKey POOL_TRAITS = new StringKey("val", "POOL_TRAITS");
-    
-    
+
     QuestData.Spawn spawnComponent;
 
-    UIElementEditable uniqueTitleUIE;
-    UIElementEditablePaneled uniqueTextUIE;
-    UIElementEditable healthUIE;
-    UIElementEditable healthHeroUIE;
+    TextField uniqueTitleField;
+    TextField uniqueTextField;
+    TextField healthField;
+    TextField healthHeroField;
 
     public EditorComponentSpawn(string nameIn) : base(nameIn)
     {
     }
 
-    override public void AddLocationType(float offset)
+    override protected void AddLocationType(VisualElement row)
     {
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(14, offset, 4, 1);
-        ui.SetButton(delegate { PositionTypeCycle(); });
-        new UIElementBorder(ui);
-        if (!component.locationSpecified)
-        {
-            ui.SetText(POSITION_TYPE_UNUSED);
-        }
-        else
-        {
-            ui.SetText(POSITION_TYPE_HIGHLIGHT);
-        }
+        AddToolkitButton(
+            row,
+            (!component.locationSpecified ? POSITION_TYPE_UNUSED : POSITION_TYPE_HIGHLIGHT).Translate(),
+            PositionTypeCycle,
+            width: 88f);
     }
-    
-    override public float AddSubEventComponents(float offset)
+
+    override protected void AddSubEventComponents(VisualElement parent)
     {
         spawnComponent = component as QuestData.Spawn;
+        UIThemePalette theme = UITheme.Current;
 
-        UIElement ui = null;
-        
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", ACTIVATED));
-        
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset, 3, 1);
-        var activatedText = spawnComponent.activated ? CommonStringKeys.TRUE : CommonStringKeys.FALSE;
-        ui.SetText(activatedText);
-        ui.SetButton(delegate { ActivatedToggle(); });
-        new UIElementBorder(ui);
-        offset += 2;
-        
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", ACTIVATED),
+            (spawnComponent.activated ? CommonStringKeys.TRUE : CommonStringKeys.FALSE).Translate(),
+            ActivatedToggle);
+
         if (game.gameType is D2EGameType)
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 4, 1);
-            ui.SetText(new StringKey("val", "X_COLON", MONSTER_UNIQUE));
+            AddToolkitLabeledButtonRow(
+                parent,
+                new StringKey("val", "X_COLON", MONSTER_UNIQUE),
+                (spawnComponent.unique ? CommonStringKeys.TRUE : CommonStringKeys.FALSE).Translate(),
+                UniqueToggle);
 
-            if (!spawnComponent.unique)
+            if (spawnComponent.unique)
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(4, offset, 3, 1);
-                ui.SetText(CommonStringKeys.FALSE);
-                ui.SetButton(delegate { UniqueToggle(); });
-                new UIElementBorder(ui);
-                offset += 2;
-            }
-            else
-            {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(4, offset, 3, 1);
-                ui.SetText(CommonStringKeys.TRUE);
-                ui.SetButton(delegate { UniqueToggle(); });
-                new UIElementBorder(ui);
-                offset += 2;
+                VisualElement titleRow = AddToolkitRow(parent);
+                AddToolkitRowLabel(titleRow, new StringKey("val", "X_COLON", UNIQUE_TITLE).Translate());
+                uniqueTitleField = AddToolkitInlineField(titleRow, spawnComponent.uniqueTitle.Translate(), UpdateUniqueTitle, marginRight: 0f);
 
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(0, offset, 4, 1);
-                ui.SetText(new StringKey("val", "X_COLON", UNIQUE_TITLE));
-
-                uniqueTitleUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-                uniqueTitleUIE.SetLocation(4, offset, 14.5f, 1);
-                uniqueTitleUIE.SetText(spawnComponent.uniqueTitle.Translate());
-                uniqueTitleUIE.SetSingleLine();
-                uniqueTitleUIE.SetButton(delegate { UpdateUniqueTitle(); });
-                new UIElementBorder(uniqueTitleUIE);
-                offset += 2;
-
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(0, offset++, 20, 1);
-                ui.SetText(new StringKey("val", "X_COLON", UNIQUE_INFO));
-
-                uniqueTextUIE = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-                uniqueTextUIE.SetLocation(0.5f, offset, 19, 18);
-                uniqueTextUIE.SetText(spawnComponent.uniqueText.Translate());
-                offset += uniqueTextUIE.HeightToTextPadding(1);
-                uniqueTextUIE.SetButton(delegate { UpdateUniqueText(); });
-                new UIElementBorder(uniqueTextUIE);
-                offset += 1;
+                AddToolkitFieldLabel(parent, new StringKey("val", "X_COLON", UNIQUE_INFO));
+                uniqueTextField = AddToolkitMultilineField(parent, spawnComponent.uniqueText.Translate(), 72, UpdateUniqueText);
             }
         }
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", HEALTH));
+        VisualElement hRow = AddToolkitRow(parent);
+        AddToolkitRowLabel(hRow, new StringKey("val", "X_COLON", HEALTH).Translate(), 72f);
+        healthField = AddToolkitInlineField(hRow, spawnComponent.uniqueHealthBase.ToString(CultureInfo.InvariantCulture), UpdateHealth, width: 52f);
+        AddToolkitRowLabel(hRow, new StringKey("val", "X_COLON", HEALTH_HERO).Translate(), 96f);
+        healthHeroField = AddToolkitInlineField(hRow, spawnComponent.uniqueHealthHero.ToString(CultureInfo.InvariantCulture), UpdateHealthHero, marginRight: 0f);
 
-        healthUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-        healthUIE.SetLocation(4, offset, 3, 1);
-        healthUIE.SetText(spawnComponent.uniqueHealthBase.ToString());
-        healthUIE.SetSingleLine();
-        healthUIE.SetButton(delegate { UpdateHealth(); });
-        new UIElementBorder(healthUIE);
+        VisualElement typesHdr = AddToolkitRow(parent, 4f);
+        typesHdr.style.justifyContent = Justify.SpaceBetween;
+        Label tLbl = new Label(new StringKey("val", "X_COLON", TYPES).Translate());
+        tLbl.style.fontSize = 13;
+        tLbl.style.color = theme.MutedInk;
+        typesHdr.Add(tLbl);
+        AddToolkitButton(typesHdr, CommonStringKeys.PLUS.Translate(), delegate { MonsterTypeAdd(0); }, width: 28f, textColor: theme.PositiveInk);
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(8, offset, 7, 1);
-        ui.SetText(new StringKey("val", "X_COLON", HEALTH_HERO));
-
-        healthHeroUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-        healthHeroUIE.SetLocation(15, offset, 3, 1);
-        healthHeroUIE.SetText(spawnComponent.uniqueHealthHero.ToString());
-        healthHeroUIE.SetSingleLine();
-        healthHeroUIE.SetButton(delegate { UpdateHealthHero(); });
-        new UIElementBorder(healthHeroUIE);
-        offset += 2;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(1.5f, offset, 17, 1);
-        ui.SetText(new StringKey("val", "X_COLON", TYPES));
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(18.5f, offset++, 1, 1);
-        ui.SetText(CommonStringKeys.PLUS, Color.green);
-        ui.SetButton(delegate { MonsterTypeAdd(0); });
-        new UIElementBorder(ui, Color.green);
-
-        int i = 0;
-        for (i = 0; i < spawnComponent.mTypes.Length; i++)
+        for (int i = 0; i < spawnComponent.mTypes.Length; i++)
         {
             int mSlot = i;
             string mName = spawnComponent.mTypes[i];
-            if (mName.IndexOf("Monster") == 0)
-            {
-                mName = mName.Substring("Monster".Length);
-            }
+            if (mName.IndexOf("Monster") == 0) mName = mName.Substring("Monster".Length);
 
+            VisualElement r = AddToolkitRow(parent, 4f);
             if ((spawnComponent.mTypes.Length > 1) || (spawnComponent.mTraitsRequired.Length > 0) || (spawnComponent.mTraitsPool.Length > 0))
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(0.5f, offset, 1, 1);
-                ui.SetText(CommonStringKeys.MINUS, Color.red);
-                ui.SetButton(delegate { MonsterTypeRemove(mSlot); });
-                new UIElementBorder(ui, Color.red);
+                AddToolkitButton(r, CommonStringKeys.MINUS.Translate(), delegate { MonsterTypeRemove(mSlot); }, isDestructive: true, width: 26f, marginRight: 4f);
             }
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
+            AddToolkitButton(r, mName, delegate { MonsterTypeReplace(mSlot); }, marginRight: 4f);
             if (game.CurrentQuest.qd.components.ContainsKey(spawnComponent.mTypes[i]))
             {
-                ui.SetLocation(1.5f, offset, 16, 1);
-                UIElement link = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                link.SetLocation(17.5f, offset, 1, 1);
-                link.SetText("<b>⇨</b>", Color.cyan);
-                link.SetTextAlignment(TextAnchor.LowerCenter);
-                link.SetButton(delegate { QuestEditorData.SelectComponent(spawnComponent.mTypes[mSlot]); });
-                new UIElementBorder(link, Color.cyan);
+                AddToolkitButton(r, "⇨", delegate { QuestEditorData.SelectComponent(spawnComponent.mTypes[mSlot]); }, width: 28f, marginRight: 4f, textColor: Color.cyan);
             }
-            else
-            {
-                ui.SetLocation(1.5f, offset, 17, 1);
-            }
-            ui.SetText(mName);
-            ui.SetButton(delegate { MonsterTypeReplace(mSlot); });
-            new UIElementBorder(ui);
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(18.5f, offset++, 1, 1);
-            ui.SetText(CommonStringKeys.PLUS, Color.green);
-            ui.SetButton(delegate { MonsterTypeAdd(mSlot + 1); });
-            new UIElementBorder(ui, Color.green);
+            AddToolkitButton(r, CommonStringKeys.PLUS.Translate(), delegate { MonsterTypeAdd(mSlot + 1); }, width: 26f, textColor: theme.PositiveInk);
         }
-        offset++;
 
-        float traitOffset = offset;
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.5f, offset, 8, 1);
-        ui.SetText(REQ_TRAITS);
+        VisualElement traitsCols = new VisualElement();
+        traitsCols.style.flexDirection = FlexDirection.Row;
+        traitsCols.style.marginTop = 6;
+        traitsCols.style.marginBottom = 8;
+        parent.Add(traitsCols);
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(8.5f, offset++, 1, 1);
-        ui.SetText(CommonStringKeys.PLUS, Color.green);
-        ui.SetButton(delegate { MonsterTraitsAdd(); });
-        new UIElementBorder(ui, Color.green);
+        VisualElement col1 = new VisualElement();
+        col1.style.flexGrow = 1;
+        col1.style.flexBasis = 0;
+        col1.style.marginRight = 8;
+        traitsCols.Add(col1);
 
-        for (i = 0; i < spawnComponent.mTraitsRequired.Length; i++)
+        VisualElement c1Hdr = AddToolkitRow(col1, 4f);
+        c1Hdr.style.justifyContent = Justify.SpaceBetween;
+        Label reqLbl = new Label(REQ_TRAITS.Translate());
+        reqLbl.style.fontSize = 13;
+        reqLbl.style.color = theme.MutedInk;
+        c1Hdr.Add(reqLbl);
+        AddToolkitButton(c1Hdr, CommonStringKeys.PLUS.Translate(), delegate { MonsterTraitsAdd(); }, width: 26f, textColor: theme.PositiveInk);
+
+        for (int i = 0; i < spawnComponent.mTraitsRequired.Length; i++)
         {
             int mSlot = i;
-            string mName = spawnComponent.mTraitsRequired[i];
-
+            VisualElement r = AddToolkitRow(col1, 4f);
             if ((spawnComponent.mTypes.Length > 0) || (spawnComponent.mTraitsRequired.Length > 1) || (spawnComponent.mTraitsPool.Length > 0))
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(0.5f, offset, 1, 1);
-                ui.SetText(CommonStringKeys.MINUS, Color.red);
-                ui.SetButton(delegate { MonsterTraitsRemove(mSlot); });
-                new UIElementBorder(ui, Color.red);
+                AddToolkitButton(r, CommonStringKeys.MINUS.Translate(), delegate { MonsterTraitsRemove(mSlot); }, isDestructive: true, width: 26f, marginRight: 4f);
             }
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(1.5f, offset++, 8, 1);
-            ui.SetText(new StringKey("val", mName));
-            ui.SetButton(delegate { MonsterTraitReplace(mSlot); });
-            new UIElementBorder(ui);
+            AddToolkitButton(r, new StringKey("val", spawnComponent.mTraitsRequired[i]).Translate(), delegate { MonsterTraitReplace(mSlot); });
         }
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(10.5f, traitOffset, 8, 1);
-        ui.SetText(POOL_TRAITS);
+        VisualElement col2 = new VisualElement();
+        col2.style.flexGrow = 1;
+        col2.style.flexBasis = 0;
+        traitsCols.Add(col2);
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(18.5f, traitOffset++, 1, 1);
-        ui.SetText(CommonStringKeys.PLUS, Color.green);
-        ui.SetButton(delegate { MonsterTraitsAdd(true); });
-        new UIElementBorder(ui, Color.green);
+        VisualElement c2Hdr = AddToolkitRow(col2, 4f);
+        c2Hdr.style.justifyContent = Justify.SpaceBetween;
+        Label poolLbl = new Label(POOL_TRAITS.Translate());
+        poolLbl.style.fontSize = 13;
+        poolLbl.style.color = theme.MutedInk;
+        c2Hdr.Add(poolLbl);
+        AddToolkitButton(c2Hdr, CommonStringKeys.PLUS.Translate(), delegate { MonsterTraitsAdd(true); }, width: 26f, textColor: theme.PositiveInk);
 
         for (int j = 0; j < spawnComponent.mTraitsPool.Length; j++)
         {
             int mSlot = j;
-            string mName = spawnComponent.mTraitsPool[j];
-
+            VisualElement r = AddToolkitRow(col2, 4f);
             if ((spawnComponent.mTypes.Length > 0) || (spawnComponent.mTraitsRequired.Length > 0) || (spawnComponent.mTraitsPool.Length > 1))
             {
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(10.5f, traitOffset, 1, 1);
-                ui.SetText(CommonStringKeys.MINUS, Color.red);
-                ui.SetButton(delegate { MonsterTraitsRemove(mSlot, true); });
-                new UIElementBorder(ui, Color.red);
+                AddToolkitButton(r, CommonStringKeys.MINUS.Translate(), delegate { MonsterTraitsRemove(mSlot, true); }, isDestructive: true, width: 26f, marginRight: 4f);
             }
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(11.5f, traitOffset++, 8, 1);
-            ui.SetText(new StringKey("val", mName));
-            ui.SetButton(delegate { MonsterTraitReplace(mSlot, true); });
-            new UIElementBorder(ui);
+            AddToolkitButton(r, new StringKey("val", spawnComponent.mTraitsPool[j]).Translate(), delegate { MonsterTraitReplace(mSlot, true); });
         }
 
-        if (traitOffset > offset) offset = traitOffset;
-
-        offset++;
         if (game.gameType is D2EGameType)
         {
-            offset = AddPlacementComponenets(offset);
+            AddPlacementComponents(parent);
         }
-
-        return offset;
     }
 
-    public float AddPlacementComponenets(float offset)
+    private void AddPlacementComponents(VisualElement parent)
     {
+        UIThemePalette theme = UITheme.Current;
         for (int heroes = 2; heroes < 5; heroes++)
         {
             int h = heroes;
-            UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0.5f, offset, 18, 1);
-            ui.SetText(new StringKey("val", "NUMBER_HEROS", heroes));
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(18.5f, offset++, 1, 1);
-            ui.SetText(CommonStringKeys.PLUS, Color.green);
-            ui.SetButton(delegate { MonsterPlaceAdd(h); });
-            new UIElementBorder(ui, Color.green);
+            VisualElement hdr = AddToolkitRow(parent, 4f);
+            hdr.style.justifyContent = Justify.SpaceBetween;
+            Label lbl = new Label(new StringKey("val", "NUMBER_HEROS", heroes).Translate());
+            lbl.style.fontSize = 13;
+            lbl.style.color = theme.MutedInk;
+            hdr.Add(lbl);
+            AddToolkitButton(hdr, CommonStringKeys.PLUS.Translate(), delegate { MonsterPlaceAdd(h); }, width: 28f, textColor: theme.PositiveInk);
 
             for (int i = 0; i < spawnComponent.placement[heroes].Length; i++)
             {
                 int mSlot = i;
                 string place = spawnComponent.placement[heroes][i];
-
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(0.5f, offset, 1, 1);
-                ui.SetText(CommonStringKeys.MINUS, Color.red);
-                ui.SetButton(delegate { MonsterPlaceRemove(h, mSlot); });
-                new UIElementBorder(ui, Color.red);
-
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(1.5f, offset, 17, 1);
-                ui.SetText(place);
-                ui.SetButton(delegate { MonsterPlaceAdd(h, mSlot); });
-                new UIElementBorder(ui);
-
-                ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-                ui.SetLocation(18.5f, offset++, 1, 1);
-                ui.SetTextAlignment(TextAnchor.LowerCenter);
-                ui.SetText("<b>⇨</b>", Color.cyan);
-                ui.SetButton(delegate { QuestEditorData.SelectComponent(place); });
-                new UIElementBorder(ui, Color.cyan);
+                VisualElement r = AddToolkitRow(parent, 4f);
+                AddToolkitButton(r, CommonStringKeys.MINUS.Translate(), delegate { MonsterPlaceRemove(h, mSlot); }, isDestructive: true, width: 26f, marginRight: 4f);
+                AddToolkitButton(r, place, delegate { MonsterPlaceAdd(h, mSlot); }, marginRight: 4f);
+                AddToolkitButton(r, "⇨", delegate { QuestEditorData.SelectComponent(place); }, width: 28f, textColor: Color.cyan);
             }
-            offset++;
         }
-
-        return offset;
     }
 
     override public void PositionTypeCycle()
@@ -347,33 +222,37 @@ public class EditorComponentSpawn : EditorComponentEvent
 
     public void UpdateHealth()
     {
-        float.TryParse(healthUIE.GetText(), out spawnComponent.uniqueHealthBase);
+        if (healthField != null)
+        {
+            float.TryParse(healthField.value, NumberStyles.Float, CultureInfo.InvariantCulture, out spawnComponent.uniqueHealthBase);
+        }
         Update();
     }
 
     public void UpdateHealthHero()
     {
-        float.TryParse(healthHeroUIE.GetText(), out spawnComponent.uniqueHealthHero);
+        if (healthHeroField != null)
+        {
+            float.TryParse(healthHeroField.value, NumberStyles.Float, CultureInfo.InvariantCulture, out spawnComponent.uniqueHealthHero);
+        }
         Update();
     }
 
     public void UpdateUniqueTitle()
     {
-        if (!uniqueTitleUIE.Empty() && uniqueTitleUIE.Changed())
+        string text = uniqueTitleField != null ? uniqueTitleField.value : "";
+        if (!string.IsNullOrEmpty(text))
         {
-            LocalizationRead.updateScenarioText(spawnComponent.uniquetitle_key, uniqueTitleUIE.GetText());
+            LocalizationRead.updateScenarioText(spawnComponent.uniquetitle_key, text);
         }
     }
 
     public void UpdateUniqueText()
     {
-        if (!uniqueTextUIE.Empty() && uniqueTextUIE.Changed())
+        string text = uniqueTextField != null ? uniqueTextField.value : "";
+        if (!string.IsNullOrEmpty(text))
         {
-            LocalizationRead.updateScenarioText(spawnComponent.uniquetext_key, uniqueTextUIE.GetText());
-            if (!uniqueTextUIE.HeightAtTextPadding(1))
-            {
-                Update();
-            }
+            LocalizationRead.updateScenarioText(spawnComponent.uniquetext_key, text);
         }
     }
 

@@ -9,7 +9,7 @@ public class EditorComponentVarTestsUtil
 {
     public static void AddEventVarConditionComponents(VisualElement parent, ITestable testable, Action updateAction)
     {
-        if (parent == null) return;
+        if (parent == null || testable == null || testable.Tests == null) return;
         UIThemePalette theme = UITheme.Current;
 
         VisualElement headerRow = new VisualElement();

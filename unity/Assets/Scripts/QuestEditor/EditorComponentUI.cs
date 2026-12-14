@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Globalization;
 using UnityEngine;
+using UnityEngine.UIElements;
 using System.IO;
 using System.Collections.Generic;
 using Assets.Scripts.Content;
@@ -10,13 +12,12 @@ public class EditorComponentUI : EditorComponentEvent
 {
     QuestData.UI uiComponent;
 
-    UIElementEditable locXUIE;
-    UIElementEditable locYUIE;
-    UIElementEditable sizeUIE;
-    UIElementEditable aspectUIE;
-    UIElementEditable textSizeUIE;
-    UIElementEditable backgroundColourUIE;
-    UIElementEditablePaneled textUIE;
+    TextField locXField;
+    TextField locYField;
+    TextField sizeField;
+    TextField aspectField;
+    TextField textSizeField;
+    TextField textField;
 
     private readonly StringKey SELECT_IMAGE = new StringKey("val", "SELECT_IMAGE");
 
@@ -24,249 +25,131 @@ public class EditorComponentUI : EditorComponentEvent
     {
     }
 
-    override public float AddPosition(float offset)
+    override protected void AddPosition(VisualElement parent)
     {
-        return offset;
     }
 
     override public void Highlight()
     {
     }
 
-    override public float AddSubEventComponents(float offset)
+    override protected void AddSubEventComponents(VisualElement parent)
     {
         uiComponent = component as QuestData.UI;
 
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "IMAGE")));
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", new StringKey("val", "IMAGE")),
+            string.IsNullOrEmpty(uiComponent.imageName) ? "{NONE}" : Path.GetFileName(uiComponent.imageName),
+            SetImage);
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset, 15, 1);
-        ui.SetTextFileName(uiComponent.imageName);
-        ui.SetButton(delegate { SetImage(); });
-        new UIElementBorder(ui);
-        offset += 2;
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", new StringKey("val", "FADE")),
+            new StringKey("val", "FADE_" + uiComponent.fadeSpeed.ToUpper()).Translate(),
+            SetFadeSpeed);
 
-        // Label
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "FADE")));
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", new StringKey("val", "CLICK_BEHAVIOR")),
+            new StringKey("val", uiComponent.enableClick ? "CLICK_BLINK" : "CLICK_STATIC").Translate(),
+            ToggleClickEffect);
 
-        // Button/Dropdown
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset, 5, 1);
-        ui.SetText(new StringKey("val", "FADE_" + uiComponent.fadeSpeed.ToUpper()));
-        ui.SetButton(delegate { SetFadeSpeed(); });
-        new UIElementBorder(ui);
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", new StringKey("val", "UNITS")),
+            new StringKey("val", uiComponent.verticalUnits ? "VERTICAL" : "HORIZONTAL").Translate(),
+            ChangeUnits);
 
-        offset += 2;
+        VisualElement alignRow = AddToolkitRow(parent);
+        alignRow.style.alignItems = Align.FlexStart;
+        AddToolkitRowLabel(alignRow, new StringKey("val", "X_COLON", new StringKey("val", "ALIGN")).Translate());
+        VisualElement alignGrid = new VisualElement();
+        alignGrid.style.flexDirection = FlexDirection.Column;
+        alignRow.Add(alignGrid);
 
-        // Click Behavior Label
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "CLICK_BEHAVIOR")));
+        DrawAlignRow(alignGrid, -1, new[] { "┏", "━", "┓" });
+        DrawAlignRow(alignGrid, 0, new[] { "┃", "╋", "┃" });
+        DrawAlignRow(alignGrid, 1, new[] { "┗", "━", "┛" });
 
-        // Click Behavior Button
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset, 15, 1);
-        if (uiComponent.enableClick)
+        VisualElement posRow = AddToolkitRow(parent);
+        AddToolkitRowLabel(posRow, "X:", 36f);
+        locXField = AddToolkitInlineField(posRow, uiComponent.location.x.ToString(CultureInfo.InvariantCulture), UpdateNumbers, width: 72f);
+        AddToolkitRowLabel(posRow, "Y:", 36f);
+        locYField = AddToolkitInlineField(posRow, uiComponent.location.y.ToString(CultureInfo.InvariantCulture), UpdateNumbers, width: 72f);
+
+        VisualElement sizeRow = AddToolkitRow(parent);
+        AddToolkitRowLabel(sizeRow, new StringKey("val", "X_COLON", new StringKey("val", "SIZE")).Translate(), 72f);
+        sizeField = AddToolkitInlineField(sizeRow, uiComponent.size.ToString(CultureInfo.InvariantCulture), UpdateNumbers, width: 72f);
+        if (uiComponent.imageName.Length == 0)
         {
-            ui.SetText(new StringKey("val", "CLICK_BLINK"));
+            AddToolkitRowLabel(sizeRow, new StringKey("val", "X_COLON", new StringKey("val", "ASPECT")).Translate(), 72f);
+            aspectField = AddToolkitInlineField(sizeRow, uiComponent.aspect.ToString(CultureInfo.InvariantCulture), UpdateNumbers, width: 72f, marginRight: 0f);
         }
         else
         {
-            ui.SetText(new StringKey("val", "CLICK_STATIC"));
+            aspectField = null;
         }
-        ui.SetButton(delegate { ToggleClickEffect(); });
-        new UIElementBorder(ui);
-        offset += 2;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "UNITS")));
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset, 6, 1);
-        ui.SetButton(delegate { ChangeUnits(); });
-        new UIElementBorder(ui);
-        if (uiComponent.verticalUnits)
-        {
-            ui.SetText(new StringKey("val", "VERTICAL"));
-        }
-        else
-        {
-            ui.SetText(new StringKey("val", "HORIZONTAL"));
-        }
-        offset += 2;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset++, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "ALIGN")));
-
-        DrawAlignSelection(offset, -1, -1, "┏");
-        DrawAlignSelection(offset, 0, -1, "━");
-        DrawAlignSelection(offset, 1, -1, "┓");
-
-        DrawAlignSelection(offset, -1, 0, "┃");
-        DrawAlignSelection(offset, 0, 0, "╋");
-        DrawAlignSelection(offset, 1, 0, "┃");
-
-        DrawAlignSelection(offset, -1, 1, "┗");
-        DrawAlignSelection(offset, 0, 1, "━");
-        DrawAlignSelection(offset, 1, 1, "┛");
-        offset += 3;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset++, 10, 1);
-        ui.SetText(new StringKey("val", "POSITION"));
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 2, 1);
-        ui.SetText("X:");
-
-        locXUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-        locXUIE.SetLocation(2, offset, 3, 1);
-        locXUIE.SetText(uiComponent.location.x.ToString());
-        locXUIE.SetSingleLine();
-        locXUIE.SetButton(delegate { UpdateNumbers(); });
-        new UIElementBorder(locXUIE);
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(5, offset, 2, 1);
-        ui.SetText("Y:");
-
-        locYUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-        locYUIE.SetLocation(7, offset, 3, 1);
-        locYUIE.SetText(uiComponent.location.y.ToString());
-        locYUIE.SetSingleLine();
-        locYUIE.SetButton(delegate { UpdateNumbers(); });
-        new UIElementBorder(locYUIE);
-        offset += 2;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 5, 1);
-        ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "SIZE")));
-
-        sizeUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-        sizeUIE.SetLocation(5, offset, 3, 1);
-        sizeUIE.SetText(uiComponent.size.ToString());
-        sizeUIE.SetSingleLine();
-        sizeUIE.SetButton(delegate { UpdateNumbers(); });
-        new UIElementBorder(sizeUIE);
 
         if (uiComponent.imageName.Length == 0)
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(10, offset, 5, 1);
-            ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "ASPECT")));
+            textField = AddToolkitMultilineField(parent, uiComponent.uiText.Translate(true), 84, UpdateUIText);
 
-            aspectUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-            aspectUIE.SetLocation(15, offset, 3, 1);
-            aspectUIE.SetText(uiComponent.aspect.ToString());
-            aspectUIE.SetSingleLine();
-            aspectUIE.SetButton(delegate { UpdateNumbers(); });
-            new UIElementBorder(aspectUIE);
-            offset += 2;
+            AddToolkitLabeledButtonRow(
+                parent,
+                new StringKey("val", "X_COLON", new StringKey("val", "RICH_TEXT")),
+                new StringKey("val", uiComponent.richText ? "TRUE" : "FALSE").Translate(),
+                SetRichText);
 
-            textUIE = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-            textUIE.SetLocation(0.5f, offset, 19, 38);
-            textUIE.SetText(uiComponent.uiText.Translate(true));
-            offset += textUIE.HeightToTextPadding(1);
-            textUIE.SetButton(delegate { UpdateUIText(); });
-            new UIElementBorder(textUIE);
-            offset += 1;
+            AddToolkitLabeledButtonRow(
+                parent,
+                new StringKey("val", "X_COLON", new StringKey("val", "TEXT_ALIGNMENT")),
+                new StringKey("val", uiComponent.textAlignment.ToString()).Translate(),
+                SetTextAlignment);
 
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 7, 1);
-            ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "RICH_TEXT")));
-            
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(7, offset, 3, 1);
-            ui.SetButton(delegate { SetRichText(); });
-            if (uiComponent.richText)
-            {
-                ui.SetText(new StringKey("val", "TRUE"));
-            }
-            else
-            {
-                ui.SetText(new StringKey("val", "FALSE"));
-            }
-            new UIElementBorder(ui);
-            
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(10, offset, 4.5f, 1);
-            ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "TEXT_ALIGNMENT")));
-            
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(14.5f, offset, 5, 1);
-            ui.SetText(new StringKey("val", uiComponent.textAlignment.ToString()));
-            ui.SetButton(delegate { SetTextAlignment(); });
-            new UIElementBorder(ui);
-            offset += 2;
+            VisualElement tsRow = AddToolkitRow(parent);
+            AddToolkitRowLabel(tsRow, new StringKey("val", "X_COLON", new StringKey("val", "TEXT_SIZE")).Translate());
+            textSizeField = AddToolkitInlineField(tsRow, uiComponent.textSize.ToString(CultureInfo.InvariantCulture), UpdateTextSize, width: 72f);
 
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 7, 1);
-            ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "TEXT_SIZE")));
+            AddToolkitLabeledButtonRow(
+                parent,
+                new StringKey("val", "X_COLON", new StringKey("val", "COLOR")),
+                new StringKey("val", uiComponent.textColor).Translate(),
+                SetColour);
 
-            textSizeUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-            textSizeUIE.SetLocation(7, offset, 3, 1);
-            textSizeUIE.SetText(uiComponent.textSize.ToString());
-            textSizeUIE.SetSingleLine();
-            textSizeUIE.SetButton(delegate { UpdateTextSize(); });
-            new UIElementBorder(textSizeUIE);
+            AddToolkitLabeledButtonRow(
+                parent,
+                new StringKey("val", "X_COLON", new StringKey("val", "BACKGROUND_COLOUR")),
+                new StringKey("val", uiComponent.textBackgroundColor).Translate(),
+                SetBackgroundColour);
 
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(10, offset, 4.5f, 1);
-            ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "COLOR")));
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(14.5f, offset, 5, 1);
-            ui.SetText(new StringKey("val", uiComponent.textColor));
-            ui.SetButton(delegate { SetColour(); });
-            new UIElementBorder(ui);
-            offset += 2;
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 8.5f, 1);
-            ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "BACKGROUND_COLOUR")));
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(8.5f, offset, 4.5f, 1);
-            ui.SetText(new StringKey("val", uiComponent.textBackgroundColor));
-            ui.SetButton(delegate { SetBackgroundColour(); });
-            new UIElementBorder(ui);
-            offset += 2;
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0.5f, offset, 8, 1);
-            ui.SetText(uiComponent.textColor);
-            ui.SetButton(delegate { ToggleBorder(); });
-            new UIElementBorder(ui);
-            if (uiComponent.border)
-            {
-                ui.SetText(new StringKey("val", "BORDER"));
-            }
-            else
-            {
-                ui.SetText(new StringKey("val", "NO_BORDER"));
-            }
+            VisualElement bRow = AddToolkitRow(parent);
+            AddToolkitButton(bRow, new StringKey("val", uiComponent.border ? "BORDER" : "NO_BORDER").Translate(), ToggleBorder);
         }
-        offset += 2;
 
         DrawUIComponent();
-
-        return offset;
     }
 
-    public void DrawAlignSelection(float offset, int x, int y, string label)
+    private void DrawAlignRow(VisualElement grid, int y, string[] glyphs)
     {
-        Color selected = (uiComponent.hAlign == x && uiComponent.vAlign == y) ? Color.white : new Color(0.3f, 0.3f, 0.3f);
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(5 + x, offset + y, 1, 1);
-        ui.SetText(label, selected);
-        ui.SetButton(delegate { SetAlign(x, y); });
-        new UIElementBorder(ui, selected);
+        VisualElement row = new VisualElement();
+        row.style.flexDirection = FlexDirection.Row;
+        row.style.marginBottom = 2;
+        grid.Add(row);
+
+        for (int i = 0; i < 3; i++)
+        {
+            int x = i - 1;
+            bool selected = uiComponent.hAlign == x && uiComponent.vAlign == y;
+            AddToolkitButton(
+                row,
+                glyphs[i],
+                delegate { SetAlign(x, y); },
+                width: 28f,
+                height: 26f,
+                marginRight: i < 2 ? 2f : 0f,
+                textColor: selected ? Color.white : new Color(0.45f, 0.45f, 0.45f));
+        }
     }
 
     public void DrawUIComponent()
@@ -350,9 +233,8 @@ public class EditorComponentUI : EditorComponentEvent
         }
     }
 
-    override public float AddEventTrigger(float offset)
+    override protected void AddEventTrigger(VisualElement parent)
     {
-        return offset;
     }
 
     public void SetImage()
@@ -416,21 +298,21 @@ public class EditorComponentUI : EditorComponentEvent
 
     public void UpdateNumbers()
     {
-        if (!locXUIE.GetText().Equals(""))
+        if (locXField != null && !string.IsNullOrEmpty(locXField.value))
         {
-            float.TryParse(locXUIE.GetText(), out uiComponent.location.x);
+            float.TryParse(locXField.value, NumberStyles.Float, CultureInfo.InvariantCulture, out uiComponent.location.x);
         }
-        if (!locYUIE.GetText().Equals(""))
+        if (locYField != null && !string.IsNullOrEmpty(locYField.value))
         {
-            float.TryParse(locYUIE.GetText(), out uiComponent.location.y);
+            float.TryParse(locYField.value, NumberStyles.Float, CultureInfo.InvariantCulture, out uiComponent.location.y);
         }
-        if (!sizeUIE.GetText().Equals(""))
+        if (sizeField != null && !string.IsNullOrEmpty(sizeField.value))
         {
-            float.TryParse(sizeUIE.GetText(), out uiComponent.size);
+            float.TryParse(sizeField.value, NumberStyles.Float, CultureInfo.InvariantCulture, out uiComponent.size);
         }
-        if (aspectUIE != null && !aspectUIE.GetText().Equals(""))
+        if (aspectField != null && !string.IsNullOrEmpty(aspectField.value))
         {
-            float.TryParse(aspectUIE.GetText(), out uiComponent.aspect);
+            float.TryParse(aspectField.value, NumberStyles.Float, CultureInfo.InvariantCulture, out uiComponent.aspect);
         }
         Game.Get().CurrentQuest.Remove(uiComponent.sectionName);
         Game.Get().CurrentQuest.Add(uiComponent.sectionName);
@@ -440,10 +322,10 @@ public class EditorComponentUI : EditorComponentEvent
     public void UpdateUIText()
     {
         Game game = Game.Get();
-
-        if (!textUIE.Empty() && textUIE.Changed())
+        string text = textField != null ? textField.value : "";
+        if (!string.IsNullOrEmpty(text))
         {
-            LocalizationRead.updateScenarioText(uiComponent.uitext_key, textUIE.GetText());
+            LocalizationRead.updateScenarioText(uiComponent.uitext_key, text);
         }
         game.CurrentQuest.Remove(uiComponent.sectionName);
         game.CurrentQuest.Add(uiComponent.sectionName);
@@ -452,7 +334,10 @@ public class EditorComponentUI : EditorComponentEvent
 
     public void UpdateTextSize()
     {
-        float.TryParse(textSizeUIE.GetText(), out uiComponent.textSize);
+        if (textSizeField != null)
+        {
+            float.TryParse(textSizeField.value, NumberStyles.Float, CultureInfo.InvariantCulture, out uiComponent.textSize);
+        }
         Game.Get().CurrentQuest.Remove(uiComponent.sectionName);
         Game.Get().CurrentQuest.Add(uiComponent.sectionName);
         Update();

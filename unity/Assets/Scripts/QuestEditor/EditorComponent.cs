@@ -274,6 +274,163 @@ public class EditorComponent {
         toolkitScroll.schedule.Execute(() => { toolkitScroll.scrollOffset = new Vector2(0f, restoreY); });
     }
 
+    protected VisualElement AddToolkitRow(VisualElement parent, float marginBottom = 8f)
+    {
+        VisualElement row = new VisualElement();
+        row.style.flexDirection = FlexDirection.Row;
+        row.style.alignItems = Align.Center;
+        row.style.marginBottom = marginBottom;
+        parent.Add(row);
+        return row;
+    }
+
+    protected Label AddToolkitRowLabel(VisualElement row, string text, float width = 112f)
+    {
+        Label lbl = new Label(text ?? "");
+        lbl.style.width = width;
+        lbl.style.flexShrink = 0;
+        lbl.style.fontSize = 13;
+        lbl.style.color = new Color(0.84f, 0.83f, 0.78f);
+        row.Add(lbl);
+        return lbl;
+    }
+
+    protected Button AddToolkitButton(
+        VisualElement parent,
+        string text,
+        Action onClick,
+        bool isDestructive = false,
+        bool isPrimary = false,
+        float width = -1f,
+        float height = 28f,
+        float marginRight = 0f,
+        Color? textColor = null)
+    {
+        Button btn = new Button(() => onClick?.Invoke());
+        btn.text = text ?? "";
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList(isDestructive ? "valk-btn-destructive" : (isPrimary ? "valk-btn-start" : "valk-btn-secondary"));
+        btn.style.minWidth = 0;
+        btn.style.height = height;
+        btn.style.fontSize = 13;
+        btn.style.paddingLeft = 6;
+        btn.style.paddingRight = 6;
+        btn.style.marginRight = marginRight;
+        if (width >= 0f)
+        {
+            btn.style.width = width;
+            btn.style.flexShrink = 0;
+        }
+        else
+        {
+            btn.style.flexGrow = 1;
+            btn.style.flexShrink = 1;
+        }
+        if (textColor.HasValue) btn.style.color = textColor.Value;
+        parent.Add(btn);
+        return btn;
+    }
+
+    protected Button AddToolkitLabeledButtonRow(VisualElement parent, StringKey label, string buttonText, Action onClick, Color? textColor = null)
+    {
+        VisualElement row = AddToolkitRow(parent);
+        AddToolkitRowLabel(row, label.Translate());
+        return AddToolkitButton(row, buttonText, onClick, textColor: textColor);
+    }
+
+    protected TextField AddToolkitSingleField(VisualElement parent, string initialValue, Action onCommit, int maxLength = -1, float marginBottom = 8f)
+    {
+        TextField field = new TextField();
+        field.value = initialValue ?? "";
+        if (maxLength > 0) field.maxLength = maxLength;
+        field.AddToClassList("valk-search-field");
+        field.style.width = new Length(100, LengthUnit.Percent);
+        field.style.height = 30;
+        field.style.marginBottom = marginBottom;
+        field.RegisterCallback<FocusOutEvent>(_ => onCommit?.Invoke());
+        parent.Add(field);
+        return field;
+    }
+
+    protected TextField AddToolkitInlineField(VisualElement row, string initialValue, Action onCommit, float width = -1f, float marginRight = 6f)
+    {
+        TextField field = new TextField();
+        field.value = initialValue ?? "";
+        field.AddToClassList("valk-search-field");
+        field.style.height = 28;
+        field.style.marginRight = marginRight;
+        if (width >= 0f)
+        {
+            field.style.width = width;
+            field.style.flexShrink = 0;
+        }
+        else
+        {
+            field.style.flexGrow = 1;
+            field.style.flexShrink = 1;
+        }
+        field.RegisterCallback<FocusOutEvent>(_ => onCommit?.Invoke());
+        row.Add(field);
+        return field;
+    }
+
+    protected TextField AddToolkitMultilineField(VisualElement parent, string initialValue, float minHeight, Action onCommit, int maxLength = -1)
+    {
+        TextField field = new TextField();
+        field.multiline = true;
+        field.value = initialValue ?? "";
+        if (maxLength > 0) field.maxLength = maxLength;
+        field.AddToClassList("valk-endgame-comments");
+        field.style.width = new Length(100, LengthUnit.Percent);
+        field.style.minHeight = minHeight;
+        field.style.marginBottom = 8;
+        field.RegisterCallback<FocusOutEvent>(_ => onCommit?.Invoke());
+        parent.Add(field);
+        return field;
+    }
+
+    protected virtual void AddToolkitEventVarConditionComponents(VisualElement parent)
+    {
+        EditorComponentVarTestsUtil.AddEventVarConditionComponents(parent, component, Update);
+    }
+
+    protected void AddToolkitEventVarOperationComponents(VisualElement parent)
+    {
+        UIThemePalette theme = UITheme.Current;
+        VisualElement hdr = AddToolkitRow(parent, 6f);
+        hdr.style.justifyContent = Justify.SpaceBetween;
+
+        Label lbl = new Label(new StringKey("val", "X_COLON", CommonStringKeys.ASSIGN).Translate());
+        lbl.style.fontSize = 14;
+        lbl.style.color = theme.MutedInk;
+        hdr.Add(lbl);
+
+        AddToolkitButton(hdr, CommonStringKeys.PLUS.Translate(), AddAssignOp, width: 30f, height: 28f, textColor: theme.PositiveInk);
+
+        foreach (VarOperation op in component.operations)
+        {
+            VarOperation tmp = op;
+            VisualElement row = AddToolkitRow(parent, 4f);
+
+            Label varLbl = new Label(op.var);
+            varLbl.style.flexGrow = 1;
+            varLbl.style.flexShrink = 1;
+            varLbl.style.fontSize = 13;
+            varLbl.style.color = theme.PrimaryInk;
+            varLbl.style.backgroundColor = theme.Elevated;
+            varLbl.style.paddingTop = 4;
+            varLbl.style.paddingBottom = 4;
+            varLbl.style.paddingLeft = 6;
+            varLbl.style.paddingRight = 6;
+            varLbl.style.marginRight = 4;
+            row.Add(varLbl);
+
+            AddToolkitButton(row, op.operation, delegate { SetAssignOpp(tmp); }, width: 40f, height: 28f, marginRight: 4f);
+            AddToolkitButton(row, op.value, delegate { EditorComponentVarTestsUtil.SetValue(tmp, Update); }, width: 92f, height: 28f, marginRight: 4f);
+            AddToolkitButton(row, CommonStringKeys.MINUS.Translate(), delegate { RemoveOp(tmp); }, isDestructive: true, width: 28f, height: 28f);
+        }
+    }
+
     protected virtual string GetToolkitTitle()
     {
         return name ?? "";

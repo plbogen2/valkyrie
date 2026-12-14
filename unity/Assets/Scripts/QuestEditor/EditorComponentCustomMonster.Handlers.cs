@@ -63,9 +63,10 @@ public partial class EditorComponentCustomMonster : EditorComponent
 
     public void UpdateName()
     {
-        if (!nameUIE.Empty() && nameUIE.Changed())
+        string text = nameField != null ? nameField.value : "";
+        if (!string.IsNullOrEmpty(text))
         {
-            LocalizationRead.updateScenarioText(monsterComponent.monstername_key, nameUIE.GetText());
+            LocalizationRead.updateScenarioText(monsterComponent.monstername_key, text);
         }
     }
 
@@ -83,13 +84,10 @@ public partial class EditorComponentCustomMonster : EditorComponent
 
     public void UpdateInfo()
     {
-        if (!infoUIE.Empty() && infoUIE.Changed())
+        string text = infoField != null ? infoField.value : "";
+        if (!string.IsNullOrEmpty(text))
         {
-            LocalizationRead.updateScenarioText(monsterComponent.info_key, infoUIE.GetText());
-            if (!infoUIE.HeightAtTextPadding(1))
-            {
-                Update();
-            }
+            LocalizationRead.updateScenarioText(monsterComponent.info_key, text);
         }
     }
 
@@ -261,12 +259,18 @@ public partial class EditorComponentCustomMonster : EditorComponent
 
     public void UpdateHealth()
     {
-        float.TryParse(healthUIE.GetText(), out monsterComponent.healthBase);
+        if (healthField != null)
+        {
+            float.TryParse(healthField.value, NumberStyles.Float, CultureInfo.InvariantCulture, out monsterComponent.healthBase);
+        }
     }
 
     public void UpdateHealthHero()
     {
-        float.TryParse(healthHeroUIE.GetText(), out monsterComponent.healthPerHero);
+        if (healthHeroField != null)
+        {
+            float.TryParse(healthHeroField.value, NumberStyles.Float, CultureInfo.InvariantCulture, out monsterComponent.healthPerHero);
+        }
     }
 
     public void ClearHealth()
@@ -287,7 +291,10 @@ public partial class EditorComponentCustomMonster : EditorComponent
 
     public void UpdateHorror()
     {
-        int.TryParse(horrorUIE.GetText(), out monsterComponent.horror);
+        if (horrorField != null)
+        {
+            int.TryParse(horrorField.value, out monsterComponent.horror);
+        }
     }
 
     public void ClearHorror()
@@ -351,7 +358,8 @@ public partial class EditorComponentCustomMonster : EditorComponent
             int index = 0;
             foreach (StringKey entry in monsterComponent.investigatorAttacks[type])
             {
-                if (attacksUIE[type][index].Empty())
+                string text = attacksFields[type][index].value ?? "";
+                if (string.IsNullOrEmpty(text))
                 {
                     LocalizationRead.dicts["qst"].Remove(entry.key);
                     if (monsterComponent.investigatorAttacks[type].Count == 1)
@@ -365,15 +373,7 @@ public partial class EditorComponentCustomMonster : EditorComponent
                     Update();
                     return;
                 }
-                if (attacksUIE[type][index].Changed())
-                {
-                    LocalizationRead.updateScenarioText(entry.key, attacksUIE[type][index].GetText());
-                    if (!attacksUIE[type][index].HeightAtTextPadding(1))
-                    {
-                        Update();
-                    }
-                    return;
-                }
+                LocalizationRead.updateScenarioText(entry.key, text);
                 index++;
             }
         }
@@ -381,7 +381,10 @@ public partial class EditorComponentCustomMonster : EditorComponent
 
     public void UpdateAwareness()
     {
-        int.TryParse(awarenessUIE.GetText(), out monsterComponent.awareness);
+        if (awarenessField != null)
+        {
+            int.TryParse(awarenessField.value, out monsterComponent.awareness);
+        }
     }
 
     public void ClearAwareness()

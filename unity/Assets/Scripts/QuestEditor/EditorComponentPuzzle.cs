@@ -1,16 +1,13 @@
 using UnityEngine;
-using System.Collections;
+using UnityEngine.UIElements;
 using System.Collections.Generic;
+using System.IO;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
-using System.IO;
 using ValkyrieTools;
 
 public class EditorComponentPuzzle : EditorComponentEvent
 {
-    // Not used yet
-    //private readonly StringKey PUZZLE = new StringKey("val", "PUZZLE");
-
     private readonly StringKey PUZZLE_CLASS = new StringKey("val", "PUZZLE_CLASS");
     private readonly StringKey PUZZLE_CLASS_SELECT = new StringKey("val", "PUZZLE_CLASS_SELECT");
     private readonly StringKey PUZZLE_LEVEL = new StringKey("val", "PUZZLE_LEVEL");
@@ -23,128 +20,74 @@ public class EditorComponentPuzzle : EditorComponentEvent
 
     QuestData.Puzzle puzzleComponent;
 
-    UIElementEditable levelUIE;
-    UIElementEditable altLevelUIE;
-    UIElementEditable puzzleSolutionUIE;
+    TextField levelField;
+    TextField altLevelField;
+    TextField puzzleSolutionField;
 
     public EditorComponentPuzzle(string nameIn) : base(nameIn)
     {
     }
 
-    override public float AddPosition(float offset)
+    override protected void AddPosition(VisualElement parent)
     {
-        return offset;
     }
 
-    /* Write an example puzzle solution with dim grey color:
-     * If puzzlelevel=5 and puzzlelevel=4, we give example "1 2 3 4 1". */
-    private void ProvidePuzzleSolutionExample()
+    private string BuildPuzzleSolutionExample()
     {
         string example_str = "";
-        // build string
-        for (int i=0; i < puzzleComponent.puzzleLevel ; i++) {
-            example_str += ((i%puzzleComponent.puzzleAltLevel)+1).ToString() + " ";
+        for (int i = 0; i < puzzleComponent.puzzleLevel; i++)
+        {
+            example_str += ((i % puzzleComponent.puzzleAltLevel) + 1).ToString() + " ";
         }
-        example_str = example_str.TrimEnd(); // kill that last space
-        // Set the text field and put it in grey color
-        puzzleSolutionUIE.SetText(example_str);
-        puzzleSolutionUIE.SetColor(Color.grey);
+        return example_str.TrimEnd();
     }
-    
-    override public float AddSubEventComponents(float offset)
+
+    override protected void AddSubEventComponents(VisualElement parent)
     {
         puzzleComponent = component as QuestData.Puzzle;
 
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 3, 1);
-        ui.SetText(new StringKey("val", "X_COLON", PUZZLE_CLASS));
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", PUZZLE_CLASS),
+            new StringKey("val", puzzleComponent.puzzleClass).Translate(),
+            Class);
 
-        // Translate puzzle type trait
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(5, offset, 8, 1);
-        ui.SetText(new StringKey("val", puzzleComponent.puzzleClass));
-        ui.SetButton(delegate { Class(); });
-        new UIElementBorder(ui);
-        offset += 2;
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", CommonStringKeys.SKILL),
+            puzzleComponent.skill,
+            Skill);
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", CommonStringKeys.SKILL));
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(5, offset, 6, 1);
-        ui.SetText(puzzleComponent.skill);
-        ui.SetButton(delegate { Skill(); });
-        new UIElementBorder(ui);
-        offset += 2;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", PUZZLE_LEVEL));
-
-        levelUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-        levelUIE.SetLocation(5, offset, 2, 1);
-        levelUIE.SetText(puzzleComponent.puzzleLevel.ToString());
-        levelUIE.SetSingleLine();
-        levelUIE.SetButton(delegate { UpdateLevel(); });
-        new UIElementBorder(levelUIE);
-        offset += 2;
+        VisualElement lvlRow = AddToolkitRow(parent);
+        AddToolkitRowLabel(lvlRow, new StringKey("val", "X_COLON", PUZZLE_LEVEL).Translate());
+        levelField = AddToolkitInlineField(lvlRow, puzzleComponent.puzzleLevel.ToString(), UpdateLevel, width: 72f);
 
         if (puzzleComponent.puzzleClass.Equals("image") || puzzleComponent.puzzleClass.Equals("code"))
         {
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 5, 1);
-            ui.SetText(new StringKey("val", "X_COLON", PUZZLE_ALT_LEVEL));
+            VisualElement altRow = AddToolkitRow(parent);
+            AddToolkitRowLabel(altRow, new StringKey("val", "X_COLON", PUZZLE_ALT_LEVEL).Translate());
+            altLevelField = AddToolkitInlineField(altRow, puzzleComponent.puzzleAltLevel.ToString(), UpdateAltLevel, width: 72f);
 
-            altLevelUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-            altLevelUIE.SetLocation(5, offset, 2, 1);
-            altLevelUIE.SetText(puzzleComponent.puzzleAltLevel.ToString());
-            altLevelUIE.SetSingleLine();
-            altLevelUIE.SetButton(delegate { UpdateAltLevel(); });
-            new UIElementBorder(altLevelUIE);
-            offset += 2;
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 3, 1);
-            ui.SetText(new StringKey("val", "X_COLON", IMAGE));
-
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(5, offset, 14, 1);
-            ui.SetText(puzzleComponent.imageType);
-            ui.SetButton(delegate { Image(); });
-            new UIElementBorder(ui);
-            offset += 2;
+            AddToolkitLabeledButtonRow(
+                parent,
+                new StringKey("val", "X_COLON", IMAGE),
+                puzzleComponent.imageType,
+                Image);
         }
 
-
-        
-        if (puzzleComponent.puzzleClass.Equals("code")) 
+        if (puzzleComponent.puzzleClass.Equals("code"))
         {
-            // Initialize the puzzle solution UI element
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 5, 1);
-            ui.SetText(new StringKey("val", "X_COLON", PUZZLE_SOLUTION));
-
-            puzzleSolutionUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-            puzzleSolutionUIE.SetLocation(5, offset, 8, 1);
-            /* If there is no set puzzlesolution give an example with gray letters */
-            if (puzzleComponent.puzzleSolution.Length == 0) {
-                ProvidePuzzleSolutionExample();
-            } else { /* otherwise display the solution  */
-                puzzleSolutionUIE.SetText(puzzleComponent.puzzleSolution);
-            }
-            puzzleSolutionUIE.SetSingleLine();
-            puzzleSolutionUIE.SetButton(delegate { UpdatePuzzleSolution(); });
-            new UIElementBorder(puzzleSolutionUIE);
-            offset += 2;
+            VisualElement solRow = AddToolkitRow(parent);
+            AddToolkitRowLabel(solRow, new StringKey("val", "X_COLON", PUZZLE_SOLUTION).Translate());
+            string initialSol = puzzleComponent.puzzleSolution.Length == 0
+                ? BuildPuzzleSolutionExample()
+                : puzzleComponent.puzzleSolution;
+            puzzleSolutionField = AddToolkitInlineField(solRow, initialSol, UpdatePuzzleSolution, marginRight: 0f);
         }
-
-        return offset;
     }
-    
-    override public float AddEventDialog(float offset)
+
+    override protected void AddEventDialog(VisualElement parent)
     {
-        return offset;
     }
 
     override public void Highlight()
@@ -205,13 +148,19 @@ public class EditorComponentPuzzle : EditorComponentEvent
 
     public void UpdateLevel()
     {
-        int.TryParse(levelUIE.GetText(), out puzzleComponent.puzzleLevel);
+        if (levelField != null)
+        {
+            int.TryParse(levelField.value, out puzzleComponent.puzzleLevel);
+        }
         Update();
     }
 
     public void UpdateAltLevel()
     {
-        int.TryParse(altLevelUIE.GetText(), out puzzleComponent.puzzleAltLevel);
+        if (altLevelField != null)
+        {
+            int.TryParse(altLevelField.value, out puzzleComponent.puzzleAltLevel);
+        }
         Update();
     }
 
@@ -220,7 +169,8 @@ public class EditorComponentPuzzle : EditorComponentEvent
     public void UpdatePuzzleSolution()
     {
         ValkyrieDebug.Log("Setting puzzle solution");
-        var solutionArray = puzzleSolutionUIE.GetText().Split(" ".ToCharArray());
+        string raw = puzzleSolutionField != null ? puzzleSolutionField.value : "";
+        var solutionArray = raw.Split(" ".ToCharArray());
 
         // Validate puzzle solution and mark it with red if it's not valid
         bool invalid = false;
@@ -250,12 +200,15 @@ public class EditorComponentPuzzle : EditorComponentEvent
         // Error out if it's invalid and reset the puzzle solution
         if (invalid)
         {
-            puzzleSolutionUIE.SetColor(Color.red);
+            if (puzzleSolutionField != null)
+            {
+                puzzleSolutionField.style.color = Color.red;
+            }
             puzzleComponent.puzzleSolution = "";
             return;
         }
 
-        puzzleComponent.puzzleSolution = puzzleSolutionUIE.GetText();
+        puzzleComponent.puzzleSolution = raw;
         Update();
     }
 

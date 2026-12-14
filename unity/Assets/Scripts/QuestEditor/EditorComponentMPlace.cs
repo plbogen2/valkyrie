@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.UIElements;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
 using System.Collections.Generic;
@@ -7,6 +8,8 @@ using System.Globalization;
 public class EditorComponentMPlace : EditorComponent
 {
     QuestData.MPlace mPlaceComponent;
+
+    protected override bool UsesToolkitInspector => true;
 
     public EditorComponentMPlace(string nameIn) : base()
     {
@@ -23,56 +26,29 @@ public class EditorComponentMPlace : EditorComponent
         mPlaceComponent = component as QuestData.MPlace;
     }
 
-    override public float AddSubComponents(float offset)
+    protected override void AddSubComponents(VisualElement parent)
     {
         CameraController.SetCamera(mPlaceComponent.location);
         Game game = Game.Get();
 
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", CommonStringKeys.POSITION));
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", CommonStringKeys.POSITION),
+            CommonStringKeys.POSITION_SNAP.Translate(),
+            delegate { GetPosition(); });
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset, 4, 1);
-        ui.SetText(CommonStringKeys.POSITION_SNAP);
-        ui.SetButton(delegate { GetPosition(); });
-        new UIElementBorder(ui);
-        offset += 2;
+        StringKey rotateKey = mPlaceComponent.rotate ? new StringKey("val", "DOWN") : new StringKey("val", "RIGHT");
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", new StringKey("val", "ROTATION")),
+            rotateKey.Translate(),
+            Rotate);
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "ROTATION")));
+        StringKey mast = mPlaceComponent.master ? new StringKey("val", "MONSTER_MASTER") : new StringKey("val", "MONSTER_MINION");
+        VisualElement mastRow = AddToolkitRow(parent);
+        AddToolkitButton(mastRow, mast.Translate(), MasterToggle);
 
-        StringKey rotateKey = new StringKey("val","RIGHT");
-        if (mPlaceComponent.rotate)
-        {
-            rotateKey = new StringKey("val", "DOWN");
-        }
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset, 4, 1);
-        ui.SetText(rotateKey);
-        ui.SetButton(delegate { Rotate(); });
-        new UIElementBorder(ui);
-        offset += 2;
-
-        StringKey mast = new StringKey("val","MONSTER_MINION");
-        if (mPlaceComponent.master)
-        {
-            mast = new StringKey("val","MONSTER_MASTER");
-        }
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.5f, offset, 8, 1);
-        ui.SetText(mast);
-        ui.SetButton(delegate { MasterToggle(); });
-        new UIElementBorder(ui);
-        offset += 2;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 4, 1);
-        ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "SIZE")));
-        
-        StringKey sizeKey = new StringKey("val","DEFAULT");
+        StringKey sizeKey = new StringKey("val", "DEFAULT");
         if (!mPlaceComponent.tokenSize.Equals(""))
         {
             if (float.TryParse(mPlaceComponent.tokenSize, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
@@ -84,17 +60,13 @@ public class EditorComponentMPlace : EditorComponent
                 sizeKey = new StringKey("val", mPlaceComponent.tokenSize.ToUpper());
             }
         }
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(4, offset, 5, 1);
-        ui.SetText(sizeKey);
-        ui.SetButton(delegate { ClickSize(); });
-        new UIElementBorder(ui);
-        offset += 2;
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", new StringKey("val", "SIZE")),
+            sizeKey.Translate(),
+            ClickSize);
 
         game.tokenBoard.AddHighlight(mPlaceComponent.location, "MonsterLoc", Game.EDITOR);
-
-        return offset;
     }
 
     public void Rotate()

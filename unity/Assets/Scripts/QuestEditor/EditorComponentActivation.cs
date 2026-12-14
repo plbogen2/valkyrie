@@ -1,12 +1,10 @@
 using UnityEngine;
-using System.Collections;
-using System.Collections.Generic;
+using UnityEngine.UIElements;
 using Assets.Scripts.Content;
-using Assets.Scripts.UI;
 
 public class EditorComponentActivation : EditorComponent
 {
-    private readonly StringKey ABILITY = new StringKey("val","ABILITY");
+    private readonly StringKey ABILITY = new StringKey("val", "ABILITY");
     private readonly StringKey MONSTER_MASTER = new StringKey("val", "MONSTER_MASTER");
     private readonly StringKey MONSTER_MINION = new StringKey("val", "MONSTER_MINION");
     private readonly StringKey FIRST = new StringKey("val", "FIRST");
@@ -16,14 +14,15 @@ public class EditorComponentActivation : EditorComponent
     private readonly StringKey ATTACK_MESSAGE = new StringKey("val", "ATTACK_MESSAGE");
     private readonly StringKey NO_ATTACK_MESSAGE = new StringKey("val", "NO_ATTACK_MESSAGE");
 
-
     QuestData.Activation activationComponent;
 
-    UIElementEditablePaneled abilityUIE;
-    UIElementEditable moveButtonUIE;
-    UIElementEditablePaneled masterActionsUIE;
-    UIElementEditablePaneled minionActionsUIE;
-    UIElementEditablePaneled moveUIE;
+    TextField abilityField;
+    TextField moveButtonField;
+    TextField masterActionsField;
+    TextField minionActionsField;
+    TextField moveField;
+
+    protected override bool UsesToolkitInspector => true;
 
     public EditorComponentActivation(string nameIn) : base()
     {
@@ -40,212 +39,117 @@ public class EditorComponentActivation : EditorComponent
         activationComponent = component as QuestData.Activation;
     }
 
-    override public float AddSubComponents(float offset)
+    protected override void AddSubComponents(VisualElement parent)
     {
         if (game.gameType is MoMGameType)
         {
-            return MoMActivation(offset);
+            MoMActivation(parent);
         }
-        return D2EActivation(offset);
+        else
+        {
+            D2EActivation(parent);
+        }
     }
 
-    public float D2EActivation(float offset)
+    private void D2EActivation(VisualElement parent)
     {
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.5f, offset++, 19, 1);
-        ui.SetText(new StringKey("val", "X_COLON", ABILITY));
+        AddToolkitFieldLabel(parent, new StringKey("val", "X_COLON", ABILITY));
+        abilityField = AddToolkitMultilineField(parent, activationComponent.ability.Translate(), 76, UpdateAbility);
 
-        abilityUIE = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-        abilityUIE.SetLocation(0.5f, offset, 19, 18);
-        abilityUIE.SetText(activationComponent.ability.Translate());
-        offset += abilityUIE.HeightToTextPadding(1);
-        abilityUIE.SetButton(delegate { UpdateAbility(); });
-        new UIElementBorder(abilityUIE);
-        offset += 1;
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", MONSTER_MASTER),
+            (activationComponent.masterFirst ? FIRST : NOT_FIRST).Translate(),
+            ToggleMasterFirst);
+        masterActionsField = AddToolkitMultilineField(parent, activationComponent.masterActions.Translate(true), 76, UpdateMasterActions);
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.5f, offset, 14, 1);
-        ui.SetText(new StringKey("val", "X_COLON", MONSTER_MASTER));
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(14.5f, offset++, 5, 1);
-        ui.SetButton(delegate { ToggleMasterFirst(); });
-        new UIElementBorder(ui);
-        if (activationComponent.masterFirst)
-        {
-            ui.SetText(FIRST);
-        }
-        else
-        {
-            ui.SetText(NOT_FIRST);
-        }
-
-        masterActionsUIE = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-        masterActionsUIE.SetLocation(0.5f, offset, 19, 18);
-        masterActionsUIE.SetText(activationComponent.masterActions.Translate(true));
-        offset += masterActionsUIE.HeightToTextPadding(1);
-        masterActionsUIE.SetButton(delegate { UpdateMasterActions(); });
-        new UIElementBorder(masterActionsUIE);
-        offset += 1;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.5f, offset, 14, 1);
-        ui.SetText(new StringKey("val", "X_COLON", MONSTER_MINION));
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(14.5f, offset++, 5, 1);
-        ui.SetButton(delegate { ToggleMinionFirst(); });
-        new UIElementBorder(ui);
-        if (activationComponent.minionFirst)
-        {
-            ui.SetText(FIRST);
-        }
-        else
-        {
-            ui.SetText(NOT_FIRST);
-        }
-
-        minionActionsUIE = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-        minionActionsUIE.SetLocation(0.5f, offset, 19, 18);
-        minionActionsUIE.SetText(activationComponent.minionActions.Translate(true));
-        offset += minionActionsUIE.HeightToTextPadding(1);
-        minionActionsUIE.SetButton(delegate { UpdateMinionActions(); });
-        new UIElementBorder(minionActionsUIE);
-
-        offset++;
+        AddToolkitLabeledButtonRow(
+            parent,
+            new StringKey("val", "X_COLON", MONSTER_MINION),
+            (activationComponent.minionFirst ? FIRST : NOT_FIRST).Translate(),
+            ToggleMinionFirst);
+        minionActionsField = AddToolkitMultilineField(parent, activationComponent.minionActions.Translate(true), 76, UpdateMinionActions);
 
         if (activationComponent.tests == null)
             activationComponent.tests = new VarTests();
 
-        offset = AddEventVarConditionComponents(offset);
-
-        return offset + 1;
+        AddToolkitEventVarConditionComponents(parent);
     }
 
-    public float MoMActivation(float offset)
+    private void MoMActivation(VisualElement parent)
     {
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.5f, offset++, 19, 1);
-        ui.SetText(new StringKey("val", "X_COLON", INITIAL_MESSAGE));
+        AddToolkitFieldLabel(parent, new StringKey("val", "X_COLON", INITIAL_MESSAGE));
+        abilityField = AddToolkitMultilineField(parent, activationComponent.ability.Translate(true), 76, UpdateAbility);
 
-        abilityUIE = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-        abilityUIE.SetLocation(0.5f, offset, 19, 18);
-        abilityUIE.SetText(activationComponent.ability.Translate(true));
-        offset += abilityUIE.HeightToTextPadding(1);
-        abilityUIE.SetButton(delegate { UpdateAbility(); });
-        new UIElementBorder(abilityUIE);
-        offset += 1;
+        VisualElement mbRow = AddToolkitRow(parent);
+        AddToolkitRowLabel(mbRow, UNABLE_BUTTON.Translate(), 148f);
+        moveButtonField = AddToolkitInlineField(mbRow, activationComponent.moveButton.Translate(true), UpdateMoveButton, marginRight: 0f);
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0, offset, 9.5f, 1);
-        ui.SetText(UNABLE_BUTTON);
+        AddToolkitFieldLabel(parent, new StringKey("val", "X_COLON", ATTACK_MESSAGE));
+        masterActionsField = AddToolkitMultilineField(parent, activationComponent.masterActions.Translate(true), 76, UpdateMasterActions);
 
-        moveButtonUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-        moveButtonUIE.SetLocation(9.5f, offset, 10, 1);
-        moveButtonUIE.SetText(activationComponent.moveButton.Translate(true));
-        moveButtonUIE.SetSingleLine();
-        moveButtonUIE.SetButton(delegate { UpdateMoveButton(); });
-        new UIElementBorder(moveButtonUIE);
-        offset += 2;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.5f, offset++, 19, 1);
-        ui.SetText(new StringKey("val", "X_COLON", ATTACK_MESSAGE));
-
-        masterActionsUIE = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-        masterActionsUIE.SetLocation(0.5f, offset, 19, 18);
-        masterActionsUIE.SetText(activationComponent.masterActions.Translate(true));
-        offset += masterActionsUIE.HeightToTextPadding(1);
-        masterActionsUIE.SetButton(delegate { UpdateMasterActions(); });
-        new UIElementBorder(masterActionsUIE);
-        offset += 1;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.5f, offset++, 19, 1);
-        ui.SetText(new StringKey("val", "X_COLON", NO_ATTACK_MESSAGE));
-
-        moveUIE = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-        moveUIE.SetLocation(0.5f, offset, 19, 8);
-        moveUIE.SetText(activationComponent.move.Translate(true));
-        offset += moveUIE.HeightToTextPadding(1);
-        moveUIE.SetButton(delegate { UpdateMove(); });
-        new UIElementBorder(moveUIE);
-        offset += 1;
-
-        return offset;
+        AddToolkitFieldLabel(parent, new StringKey("val", "X_COLON", NO_ATTACK_MESSAGE));
+        moveField = AddToolkitMultilineField(parent, activationComponent.move.Translate(true), 64, UpdateMove);
     }
 
     public void UpdateAbility()
     {
-        if (!abilityUIE.Empty() && abilityUIE.Changed())
+        string text = abilityField != null ? abilityField.value : "";
+        if (!string.IsNullOrEmpty(text))
         {
-            //insert the text in the current language
-            LocalizationRead.updateScenarioText(activationComponent.ability_key, abilityUIE.GetText());
-            if (!abilityUIE.HeightAtTextPadding(1))
-            {
-                Update();
-            }
+            LocalizationRead.updateScenarioText(activationComponent.ability_key, text);
         }
     }
 
     public void UpdateMoveButton()
     {
-        if (moveButtonUIE.Empty())
+        string text = moveButtonField != null ? moveButtonField.value : "";
+        if (string.IsNullOrEmpty(text))
         {
             LocalizationRead.dicts["qst"].Remove(activationComponent.movebutton_key);
         }
-        else if (moveButtonUIE.Changed())
+        else
         {
-            //insert the text in the current language
-            LocalizationRead.updateScenarioText(activationComponent.movebutton_key, moveButtonUIE.GetText());
+            LocalizationRead.updateScenarioText(activationComponent.movebutton_key, text);
         }
     }
 
     public void UpdateMasterActions()
     {
-        if (masterActionsUIE.Empty())
+        string text = masterActionsField != null ? masterActionsField.value : "";
+        if (string.IsNullOrEmpty(text))
         {
             LocalizationRead.dicts["qst"].Remove(activationComponent.master_key);
         }
-        else if (masterActionsUIE.Changed())
+        else
         {
-            LocalizationRead.updateScenarioText(activationComponent.master_key, masterActionsUIE.GetText());
-        }
-        if (!masterActionsUIE.HeightAtTextPadding(1))
-        {
-            Update();
+            LocalizationRead.updateScenarioText(activationComponent.master_key, text);
         }
     }
 
     public void UpdateMinionActions()
     {
-        if (minionActionsUIE.Empty())
+        string text = minionActionsField != null ? minionActionsField.value : "";
+        if (string.IsNullOrEmpty(text))
         {
             LocalizationRead.dicts["qst"].Remove(activationComponent.minion_key);
         }
-        else if (minionActionsUIE.Changed())
+        else
         {
-            LocalizationRead.updateScenarioText(activationComponent.minion_key, minionActionsUIE.GetText());
-        }
-        if (!minionActionsUIE.HeightAtTextPadding(1))
-        {
-            Update();
+            LocalizationRead.updateScenarioText(activationComponent.minion_key, text);
         }
     }
 
     public void UpdateMove()
     {
-        if (moveUIE.Empty())
+        string text = moveField != null ? moveField.value : "";
+        if (string.IsNullOrEmpty(text))
         {
             LocalizationRead.dicts["qst"].Remove(activationComponent.move_key);
         }
-        else if (moveUIE.Changed())
+        else
         {
-            LocalizationRead.updateScenarioText(activationComponent.move_key, moveUIE.GetText());
-        }
-        if (!moveUIE.HeightAtTextPadding(1))
-        {
-            Update();
+            LocalizationRead.updateScenarioText(activationComponent.move_key, text);
         }
     }
 
