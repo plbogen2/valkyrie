@@ -81,7 +81,7 @@ namespace Assets.Scripts.UI.Screens
         private Color dark_red_text_color => UITheme.Current.DestructiveInk;
 
         // filters
-        string[] langs = "English,Spanish,French,German,Italian,Portuguese,Polish,Russian,Chinese,Czech,Korean,Japanese,Ukrainian".Split(',');
+        string[] langs = (string[])ValkyrieConstants.SupportedLanguages.Clone();
         Dictionary<string, bool> langs_selected = null;
         bool filter_missing_expansions = false;
 

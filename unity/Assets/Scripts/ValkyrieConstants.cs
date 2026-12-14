@@ -31,5 +31,11 @@ namespace Assets.Scripts
         public const string BaseGameIdContentPackDescent = "D2EBase";
         public const string BaseGameIdContentPackMansionsOfMadness = "MoMBase";
         public const string PackType = "PackType";
+
+        public static readonly string[] SupportedLanguages =
+        {
+            "English", "Spanish", "French", "Italian", "German", "Portuguese",
+            "Polish", "Russian", "Chinese", "Korean", "Czech", "Japanese", "Ukrainian"
+        };
     }
 }

@@ -14,8 +14,7 @@ namespace Assets.Scripts.UI.Screens
     // Class for options menu
     public class OptionsScreen
     {
-        public static readonly HashSet<string> ENABLED_LANGS = new HashSet<string>(
-            "English,Spanish,French,Italian,German,Portuguese,Polish,Russian,Chinese,Korean,Czech,Japanese,Ukrainian".Split(','));
+        public static readonly HashSet<string> ENABLED_LANGS = new HashSet<string>(ValkyrieConstants.SupportedLanguages);
 
         private readonly StringKey OPTIONS = new StringKey("val", "OPTIONS");
         private readonly StringKey LANGUAGE = new StringKey("val", "LANGUAGE");
@@ -259,7 +258,7 @@ namespace Assets.Scripts.UI.Screens
 
         private void OpenLanguageSelection()
         {
-            string[] langs = "English,Spanish,French,German,Italian,Portuguese,Polish,Russian,Chinese,Korean,Czech,Japanese,Ukrainian".Split(',');
+            string[] langs = (string[])ValkyrieConstants.SupportedLanguages.Clone();
             Array.Sort(langs);
 
             UIWindowSelectionList selection = new UIWindowSelectionList(
@@ -282,7 +281,7 @@ namespace Assets.Scripts.UI.Screens
 
         private void OpenFallbackLangSelection()
         {
-            string[] allLangs = "English,Spanish,French,German,Italian,Portuguese,Polish,Russian,Chinese,Korean,Czech,Japanese,Ukrainian".Split(',');
+            string[] allLangs = (string[])ValkyrieConstants.SupportedLanguages.Clone();
             Array.Sort(allLangs);
 
             UIWindowSelectionList selection = new UIWindowSelectionList(
