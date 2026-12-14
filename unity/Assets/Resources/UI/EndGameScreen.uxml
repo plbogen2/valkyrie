@@ -1,0 +1,34 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="screen-root" class="valk-screen">
+        <ui:Image name="bg-image" class="valk-fullscreen-bg" />
+        <ui:VisualElement class="valk-fullscreen-scrim" />
+        <ui:VisualElement name="panel" class="valk-panel valk-endgame-panel">
+            <ui:Label name="title-label" text="End Game" class="valk-panel-title valk-endgame-title" />
+
+            <ui:VisualElement class="valk-endgame-row">
+                <ui:Label name="victory-question" text="Victory?" class="valk-endgame-question" />
+                <ui:VisualElement class="valk-endgame-choices">
+                    <ui:Button name="yes-btn" text="Yes" class="valk-sort-btn valk-endgame-choice-btn" />
+                    <ui:Button name="no-btn" text="No" class="valk-sort-btn valk-endgame-choice-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="valk-endgame-row">
+                <ui:Label name="rating-question" text="Rating?" class="valk-endgame-question" />
+                <ui:VisualElement name="rating-buttons" class="valk-endgame-ratings" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="valk-endgame-comments-row">
+                <ui:Label name="comments-question" text="Comments?" class="valk-endgame-question" />
+                <ui:TextField name="comments-field" multiline="true" class="valk-endgame-comments" />
+            </ui:VisualElement>
+
+            <ui:Label name="error-label" text="" class="valk-endgame-error" />
+
+            <ui:VisualElement class="valk-footer">
+                <ui:Button name="menu-btn" text="Main Menu" class="valk-btn valk-btn-destructive" />
+                <ui:Button name="send-btn" text="Send" class="valk-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

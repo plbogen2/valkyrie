@@ -1,11 +1,11 @@
 ﻿using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 using ValkyrieTools;
 
 namespace Assets.Scripts.UI.Screens
 {
-
-    // Class for creation and management of the main menu
     public class EndGameScreen
     {
         private static readonly string IMG_BG_MOM = "ImageGreenBG";
@@ -19,33 +19,21 @@ namespace Assets.Scripts.UI.Screens
         private static readonly StringKey STATS_SEND_BUTTON = new StringKey("val", "STATS_SEND_BUTTON");
         private static readonly StringKey STATS_MENU_BUTTON = new StringKey("val", "STATS_MENU_BUTTON");
         private static readonly StringKey STATS_MISSING_INFO = new StringKey("val", "STATS_MISSING_INFO");
-        
-        private static readonly float TitleWidth = 28;
-        private static readonly float QuestionsWidth = 14;
-        private static readonly float VictoryButtonWidth = 4;
-        private static readonly float RatingButtonWidth = 1.5f;
-        private static readonly float CommentsWidth = 20f;
-        private static readonly float ActionButtonWidth = 6;
 
-        private UIElement button_yes = null;
-        private UIElement button_no = null;
-        private UIElement[] rating_buttons = null;
-        private UIElementEditable comments = null;
-        private UIElement error_message = null;
-        private string game_won="not set";
-        private int selected_rating=0;
+        private Button yesBtn;
+        private Button noBtn;
+        private readonly Button[] ratingButtons = new Button[10];
+        private TextField commentsField;
+        private Label errorLabel;
+        private string game_won = "not set";
+        private int selected_rating = 0;
 
-
-        // Create a menu which will take up the whole screen and have options.  All items are dialog for destruction.
         public EndGameScreen()
         {
             ValkyrieDebug.Log("INFO: Show end screen");
-
             Game game = Game.Get();
 
-            // Investigator picture in background full screen
-            UIElement bg = new UIElement(Game.ENDGAME);
-            Texture2D bgTex;
+            Texture2D bgTex = null;
             if (game.gameType.TypeName() == "MoM")
             {
                 bgTex = ContentData.FileToTexture(game.cd.Get<ImageData>(IMG_BG_MOM).image);
@@ -60,196 +48,112 @@ namespace Assets.Scripts.UI.Screens
                 return;
             }
 
-            bg.SetImage(bgTex);
-            bg.SetLocation(0, 0, UIScaler.GetWidthUnits(), UIScaler.GetHeightUnits());
-            
-            // Welcome text
-            UIElement ui = new UIElement(Game.ENDGAME);
-            ui.SetLocation((UIScaler.GetWidthUnits() - TitleWidth) / 2, 1, TitleWidth, 4);
-            ui.SetText(STATS_WELCOME);
-            ui.SetFont(game.gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetSmallFont());
-            ui.SetBGColor(new Color(0, 0.03f, 0f));
-            new UIElementBorder(ui);
+            VisualElement root = UIDocumentHost.MountScreen("UI/EndGameScreen");
+            if (root == null) return;
 
-            float offset = 5;
-
-            // First question : player has won ?
-            ui = new UIElement(Game.ENDGAME);
-            ui.SetLocation(4, offset + 2, QuestionsWidth, 2);
-            ui.SetText(STATS_ASK_VICTORY);
-            ui.SetTextAlignment(TextAnchor.MiddleLeft);
-            ui.SetFont(game.gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetSmallFont());
-            ui.SetBGColor(new Color(0, 0.03f, 0f, 0.2f));
-
-            // yes button
-            button_yes = new UIElement(Game.ENDGAME);
-            button_yes.SetLocation((UIScaler.GetWidthUnits() / 10) * 5, offset + 2.5f, VictoryButtonWidth, 1);
-            button_yes.SetText(STATS_ASK_VICTORY_YES);
-            button_yes.SetFont(game.gameType.GetHeaderFont());
-            button_yes.SetFontSize(UIScaler.GetSmallFont());
-            button_yes.SetButton(PressVictoryYes);
-            button_yes.SetBGColor(new Color(0, 0.03f, 0f));
-            new UIElementBorder(button_yes);
-
-            // no button
-            button_no = new UIElement(Game.ENDGAME);
-            button_no.SetLocation((UIScaler.GetWidthUnits() / 10) * 7, offset + 2.5f, VictoryButtonWidth, 1);
-            button_no.SetText(STATS_ASK_VICTORY_NO);
-            button_no.SetFont(game.gameType.GetHeaderFont());
-            button_no.SetFontSize(UIScaler.GetSmallFont());
-            button_no.SetButton(PressVictoryNo);
-            button_no.SetBGColor(new Color(0, 0.03f, 0f));
-            new UIElementBorder(button_no);
-
-
-            offset += 4;
-
-            // Second question : rating ?
-            ui = new UIElement(Game.ENDGAME);
-            ui.SetLocation(4, offset + 2, QuestionsWidth, 2);
-            ui.SetText(STATS_ASK_RATING);
-            ui.SetTextAlignment(TextAnchor.MiddleLeft);
-            ui.SetFont(game.gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetSmallFont());
-            ui.SetBGColor(new Color(0, 0.03f, 0f, 0.2f));
-
-            // rating 1 to 10
-            rating_buttons = new UIElement[10];
-            for(int i=0;i<=9;i++)
+            Image bgImg = root.Q<Image>("bg-image");
+            if (bgImg != null && bgTex != null)
             {
-                rating_buttons[i] = new UIElement(Game.ENDGAME);
-                rating_buttons[i].SetLocation((UIScaler.GetWidthUnits()/22)*(11+i),
-                                               offset + 2.5f,
-                                               RatingButtonWidth,
-                                               1);
-                rating_buttons[i].SetText((i+1).ToString());
-                rating_buttons[i].SetFont(game.gameType.GetHeaderFont());
-                rating_buttons[i].SetFontSize(UIScaler.GetSmallFont());
-                rating_buttons[i].SetButtonWithParams(PressRatingButton, (i + 1).ToString());
-                rating_buttons[i].SetBGColor(new Color(0, 0.03f, 0f));
-                new UIElementBorder(rating_buttons[i]);
+                bgImg.image = bgTex;
+                bgImg.scaleMode = ScaleMode.ScaleAndCrop;
             }
 
-            offset += 4;
+            Label title = root.Q<Label>("title-label");
+            if (title != null) title.text = STATS_WELCOME.Translate();
 
+            Label victoryQ = root.Q<Label>("victory-question");
+            if (victoryQ != null) victoryQ.text = STATS_ASK_VICTORY.Translate();
 
-            // Third question : comments ?
-            ui = new UIElement(Game.ENDGAME);
-            ui.SetLocation(4, offset + 2, QuestionsWidth, 2);
-            ui.SetText(STATS_ASK_COMMENTS);
-            ui.SetTextAlignment(TextAnchor.MiddleLeft);
-            ui.SetFont(game.gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetSmallFont());
-            ui.SetBGColor(new Color(0, 0.03f, 0f, 0.2f));
-            
-            comments = new UIElementEditable(Game.ENDGAME);
-            comments.SetLocation((UIScaler.GetWidthUnits()/2), offset+ 2, CommentsWidth, 5);
-            comments.SetText(" ");
-            comments.SetTextAlignment(TextAnchor.UpperLeft);
-            comments.SetTextPadding(0.1f);
-            comments.SetFont(game.gameType.GetFont());
-            comments.SetFontSize(UIScaler.GetSmallFont());
-            comments.SetBGColor(new Color(0, 0.03f, 0f));
-            new UIElementBorder(comments);
+            yesBtn = root.Q<Button>("yes-btn");
+            noBtn = root.Q<Button>("no-btn");
+            if (yesBtn != null)
+            {
+                yesBtn.text = STATS_ASK_VICTORY_YES.Translate();
+                yesBtn.clicked += PressVictoryYes;
+            }
+            if (noBtn != null)
+            {
+                noBtn.text = STATS_ASK_VICTORY_NO.Translate();
+                noBtn.clicked += PressVictoryNo;
+            }
 
-            offset += 8.5f;
-            
+            Label ratingQ = root.Q<Label>("rating-question");
+            if (ratingQ != null) ratingQ.text = STATS_ASK_RATING.Translate();
 
-            // Go back to menu button
-            ui = new UIElement(Game.ENDGAME);
-            ui.SetLocation((UIScaler.GetWidthUnits() / 6) * 2, offset, ActionButtonWidth, 2);
-            ui.SetText(STATS_MENU_BUTTON);
-            ui.SetFont(game.gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(GameStateManager.MainMenu);
-            ui.SetBGColor(new Color(0, 0.03f, 0f));
-            new UIElementBorder(ui);
+            VisualElement ratingContainer = root.Q<VisualElement>("rating-buttons");
+            if (ratingContainer != null)
+            {
+                ratingContainer.Clear();
+                for (int i = 0; i < 10; i++)
+                {
+                    int rating = i + 1;
+                    Button btn = new Button();
+                    btn.AddToClassList("valk-sort-btn");
+                    btn.AddToClassList("valk-endgame-rating-btn");
+                    btn.text = rating.ToString();
+                    btn.clicked += () => PressRatingButton(rating);
+                    ratingButtons[i] = btn;
+                    ratingContainer.Add(btn);
+                }
+            }
 
-            // Publish button
-            ui = new UIElement(Game.ENDGAME);
-            ui.SetLocation((UIScaler.GetWidthUnits() / 6) * 3 , offset, ActionButtonWidth, 2);
-            ui.SetText(STATS_SEND_BUTTON);
-            ui.SetFont(game.gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(SendStats);
-            ui.SetBGColor(new Color(0, 0.03f, 0f));
-            new UIElementBorder(ui);
+            Label commentsQ = root.Q<Label>("comments-question");
+            if (commentsQ != null) commentsQ.text = STATS_ASK_COMMENTS.Translate();
 
-            offset += 3.5f;
+            commentsField = root.Q<TextField>("comments-field");
+            errorLabel = root.Q<Label>("error-label");
 
-            // Error message if any information is missing
-            error_message = new UIElement(Game.ENDGAME);
-            error_message.SetLocation((UIScaler.GetWidthUnits() - TitleWidth) / 2, offset, TitleWidth, 4);
-            error_message.SetText(" ");
-            error_message.SetFont(game.gameType.GetHeaderFont());
-            error_message.SetTextAlignment(TextAnchor.MiddleCenter);
-            error_message.SetFontSize(UIScaler.GetSmallFont());
-            error_message.SetBGColor(Color.clear);
+            Button menuBtn = root.Q<Button>("menu-btn");
+            if (menuBtn != null)
+            {
+                menuBtn.text = STATS_MENU_BUTTON.Translate();
+                menuBtn.clicked += GameStateManager.MainMenu;
+            }
+
+            Button sendBtn = root.Q<Button>("send-btn");
+            if (sendBtn != null)
+            {
+                sendBtn.text = STATS_SEND_BUTTON.Translate();
+                sendBtn.clicked += SendStats;
+            }
         }
 
-        // Send data to Google forms
         private void SendStats()
         {
             ValkyrieDebug.Log("INFO: Go back to main menu and provide feedback");
 
-            if (game_won=="not set" || selected_rating == 0)
+            if (game_won == "not set" || selected_rating == 0)
             {
-                error_message.SetText(STATS_MISSING_INFO,Color.red);
-                error_message.SetBGColor(Color.clear);
+                if (errorLabel != null) errorLabel.text = STATS_MISSING_INFO.Translate();
                 return;
             }
-            
-            Game.Get().stats.PrepareStats(game_won, selected_rating, comments.GetText());
-            Game.Get().stats.PublishData();
 
-            // todo: manage the result / error with a callback
+            Game.Get().stats.PrepareStats(game_won, selected_rating, commentsField != null ? commentsField.value : "");
+            Game.Get().stats.PublishData();
             GameStateManager.MainMenu();
         }
 
         private void PressVictoryYes()
         {
-            button_yes.SetBGColor(new Color(0.8f, 0.8f, 0.8f));
-            button_yes.SetText(STATS_ASK_VICTORY_YES, Color.black);
             game_won = "true";
-
-            button_no.SetBGColor(new Color(0, 0.03f, 0f));
-            button_no.SetText(STATS_ASK_VICTORY_NO, Color.white);
+            yesBtn?.EnableInClassList("valk-sort-btn--active", true);
+            noBtn?.EnableInClassList("valk-sort-btn--active", false);
         }
 
         private void PressVictoryNo()
         {
-            button_no.SetBGColor(new Color(0.9f, 0.9f, 0.9f));
-            button_no.SetText(STATS_ASK_VICTORY_NO, Color.black);
             game_won = "false";
-
-            button_yes.SetBGColor(new Color(0, 0.03f, 0f));
-            button_yes.SetText(STATS_ASK_VICTORY_YES,Color.white);
+            noBtn?.EnableInClassList("valk-sort-btn--active", true);
+            yesBtn?.EnableInClassList("valk-sort-btn--active", false);
         }
 
-        private void PressRatingButton(string value)
+        private void PressRatingButton(int rating)
         {
-            int i;
-            UIElement button = null;
-
-            for (i = 0; i <= 9; i++)
+            selected_rating = rating;
+            for (int i = 0; i < ratingButtons.Length; i++)
             {
-                button = rating_buttons[i];
-
-                if ((i+1).ToString() == value)
-                {
-                    button.SetBGColor(new Color(0.9f, 0.9f, 0.9f));
-                    button.SetText((i + 1).ToString(), Color.black);
-                    selected_rating = i + 1;
-                }
-                else
-                {
-                    button.SetBGColor(new Color(0, 0.03f, 0f));
-                    button.SetText((i + 1).ToString(), Color.white);
-                }
+                ratingButtons[i]?.EnableInClassList("valk-sort-btn--active", (i + 1) == rating);
             }
         }
-
     }
 }

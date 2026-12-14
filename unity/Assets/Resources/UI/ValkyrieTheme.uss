@@ -961,3 +961,159 @@
     margin-right: 0;
     font-size: 16px;
 }
+
+.valk-fullscreen-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.valk-fullscreen-scrim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(6, 8, 12, 0.55);
+}
+
+.valk-endgame-panel {
+    width: 1120px;
+}
+
+.valk-endgame-title {
+    font-size: 22px;
+    white-space: normal;
+}
+
+.valk-endgame-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    flex-shrink: 0;
+}
+
+.valk-endgame-question {
+    width: 42%;
+    font-size: 18px;
+    color: #f0ece1;
+    white-space: normal;
+}
+
+.valk-endgame-choices {
+    width: 56%;
+    flex-direction: row;
+    justify-content: flex-start;
+}
+
+.valk-endgame-choice-btn {
+    min-width: 120px;
+    height: 40px;
+    margin-left: 0;
+    margin-right: 16px;
+}
+
+.valk-endgame-ratings {
+    width: 56%;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.valk-endgame-rating-btn {
+    min-width: 44px;
+    height: 38px;
+    margin-left: 0;
+    margin-right: 4px;
+}
+
+.valk-endgame-comments-row {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+}
+
+.valk-endgame-comments {
+    width: 56%;
+    height: 140px;
+}
+
+.valk-endgame-comments .unity-text-field__input {
+    background-color: #101319;
+    border-width: 1px;
+    border-color: #5a5243;
+    border-radius: 4px;
+    color: #f0ece1;
+    font-size: 16px;
+    padding: 8px;
+    white-space: normal;
+    -unity-text-align: upper-left;
+}
+
+.valk-endgame-error {
+    min-height: 24px;
+    font-size: 16px;
+    color: #ff6b6b;
+    -unity-text-align: middle-center;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+}
+
+.valk-loading-screen {
+    background-color: #05070a;
+    padding: 40px 80px 40px 80px;
+}
+
+.valk-loading-logo {
+    width: 180px;
+    height: 180px;
+    margin-bottom: 24px;
+    flex-shrink: 0;
+}
+
+.valk-loading-message {
+    font-size: 24px;
+    color: #f0ece1;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-bottom: 16px;
+    flex-shrink: 0;
+}
+
+.valk-loading-scroll {
+    width: 100%;
+    max-width: 1400px;
+    flex-grow: 1;
+    background-color: #ffffff;
+    border-color: #8c6d32;
+}
+
+.valk-loading-log-line {
+    font-size: 15px;
+    color: #000000;
+    white-space: normal;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+}
+
+.valk-loading-progress-track {
+    width: 100%;
+    max-width: 1400px;
+    height: 28px;
+    background-color: #161c26;
+    border-width: 2px;
+    border-color: #8c6d32;
+    border-radius: 4px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.valk-loading-progress-fill {
+    width: 0%;
+    height: 100%;
+    background-color: #d4af37;
+}

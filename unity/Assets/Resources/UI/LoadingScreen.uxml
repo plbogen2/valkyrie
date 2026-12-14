@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="screen-root" class="valk-screen valk-loading-screen">
+        <ui:Image name="logo-image" class="valk-loading-logo" />
+        <ui:Label name="message-label" text="" class="valk-loading-message" />
+        <ui:ScrollView name="log-scroll" class="valk-scroll-view valk-loading-scroll" style="display: none;" />
+        <ui:VisualElement name="progress-track" class="valk-loading-progress-track" style="display: none;">
+            <ui:VisualElement name="progress-fill" class="valk-loading-progress-fill" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
