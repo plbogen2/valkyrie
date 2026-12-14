@@ -1,5 +1,7 @@
 using UnityEngine;
+using UnityEngine.UIElements;
 using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
 using System.Collections.Generic;
 
 namespace Assets.Scripts.UI
@@ -87,69 +89,71 @@ namespace Assets.Scripts.UI
         {
             Destroyer.Dialog();
 
-            UIThemePalette theme = UITheme.Current;
-            float panelW = 25.6f;
-            float panelH = 25.8f;
-            float panelX = (UIScaler.GetWidthUnits() - panelW) * 0.5f;
-            float panelY = 1.1f;
+            VisualElement root = UIDocumentHost.MountScreen("UI/SelectionList");
+            if (root == null) return;
 
-            Assets.Scripts.UI.Widgets.UIWidgets.Panel(panelX, panelY, panelW, panelH, string.IsNullOrEmpty(_title) ? null : _title);
-
-            // Sort Buttons
-            UIElement ui = null;
-            if (_showSortButtons)
+            Label titleLabel = root.Q<Label>("title-label");
+            if (titleLabel != null)
             {
-                ui = new UIElement();
-                ui.SetLocation(panelX + panelW - 7.5f, panelY + 1.55f, 2.45f, 1.25f);
-                ui.SetTextPadding(0);
-                if (alphaSort)
-                {
-                    ui.SetText("ID", theme.MutedInk);
-                    ui.SetBGColor(theme.Surface);
-                }
-                else
-                {
-                    ui.SetText(reverseSort ? "ID ↓" : "ID ↑", theme.Accent);
-                    ui.SetBGColor(theme.Elevated);
-                }
-                ui.SetFontSize(UIScaler.GetSmallerFont());
-                ui.SetButton(SortNumerical);
-                new UIElementBorder(ui, alphaSort ? theme.BorderDefault : theme.BorderActive);
-
-                ui = new UIElement();
-                ui.SetLocation(panelX + panelW - 4.75f, panelY + 1.55f, 2.45f, 1.25f);
-                ui.SetTextPadding(0);
-                if (alphaSort)
-                {
-                    ui.SetText(reverseSort ? "Z-A" : "A-Z", theme.Accent);
-                    ui.SetBGColor(theme.Elevated);
-                }
-                else
-                {
-                    ui.SetText("A-Z", theme.MutedInk);
-                    ui.SetBGColor(theme.Surface);
-                }
-                ui.SetFontSize(UIScaler.GetSmallerFont());
-                ui.SetButton(SortAlpha);
-                new UIElementBorder(ui, alphaSort ? theme.BorderActive : theme.BorderDefault);
+                titleLabel.text = string.IsNullOrEmpty(_title) ? "" : _title;
+                titleLabel.style.display = string.IsNullOrEmpty(_title) ? DisplayStyle.None : DisplayStyle.Flex;
             }
 
-            float listTop = _showSortButtons ? 4.1f : 2.9f;
-            if (items.Count > 6)
+            VisualElement sortBar = root.Q<VisualElement>("sort-bar");
+            Button sortIdBtn = root.Q<Button>("sort-id-btn");
+            Button sortAlphaBtn = root.Q<Button>("sort-alpha-btn");
+            if (sortBar != null)
             {
-                var searchBox = new UIElementEditable();
-                searchBox.SetLocation(UIScaler.GetHCenter(-10.5f), listTop, 21f, 1.45f);
-                searchBox.SetText(filterText);
-                searchBox.SetSingleLine();
-                searchBox.SetButton(delegate { filterText = searchBox.GetText(); Update(); });
-                new UIElementBorder(searchBox, theme.BorderDefault);
-                listTop += 1.75f;
+                sortBar.style.display = _showSortButtons ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            if (_showSortButtons && sortIdBtn != null && sortAlphaBtn != null)
+            {
+                sortIdBtn.text = alphaSort ? "ID" : (reverseSort ? "ID ↓" : "ID ↑");
+                sortIdBtn.EnableInClassList("valk-sort-btn--active", !alphaSort);
+                sortIdBtn.clicked += SortNumerical;
+
+                sortAlphaBtn.text = alphaSort ? (reverseSort ? "Z-A" : "A-Z") : "A-Z";
+                sortAlphaBtn.EnableInClassList("valk-sort-btn--active", alphaSort);
+                sortAlphaBtn.clicked += SortAlpha;
             }
 
-            UIElementScrollVertical scrollArea = new UIElementScrollVertical();
-            scrollArea.SetLocation(UIScaler.GetHCenter(-10.5f), listTop, 21f, 23.1f - listTop);
-            scrollArea.SetBGColor(theme.Surface);
-            new UIElementBorder(scrollArea, theme.BorderDefault);
+            TextField searchField = root.Q<TextField>("search-field");
+            if (searchField != null)
+            {
+                bool showSearch = items.Count > 6;
+                searchField.style.display = showSearch ? DisplayStyle.Flex : DisplayStyle.None;
+                if (showSearch)
+                {
+                    searchField.SetValueWithoutNotify(filterText);
+                    searchField.RegisterValueChangedCallback(evt =>
+                    {
+                        filterText = evt.newValue ?? "";
+                        PopulateListRows(root.Q<ScrollView>("items-scroll"));
+                    });
+                }
+            }
+
+            PopulateListRows(root.Q<ScrollView>("items-scroll"));
+
+            Button cancelBtn = root.Q<Button>("cancel-btn");
+            if (cancelBtn != null)
+            {
+                cancelBtn.text = CommonStringKeys.CANCEL.Translate();
+                cancelBtn.clicked += () =>
+                {
+                    Destroyer.Dialog();
+                    if (callAfterCancel)
+                    {
+                        _call(null);
+                    }
+                };
+            }
+        }
+
+        private void PopulateListRows(ScrollView scrollView)
+        {
+            if (scrollView == null) return;
+            scrollView.Clear();
 
             List<SelectionItem> toDisplay = new List<SelectionItem>(items.Values);
             if (alphaSort)
@@ -171,46 +175,36 @@ namespace Assets.Scripts.UI
             }
 
             int lineNum = 0;
-            float rowH = 1.35f;
-            float rowStride = 1.45f;
             foreach (SelectionItem item in toDisplay)
             {
                 string key = item.GetKey();
-                ui = new UIElement(scrollArea.GetScrollTransform());
-                ui.SetLocation(0.15f, lineNum * rowStride, 19.5f, rowH);
+                Button rowBtn = new Button();
+                rowBtn.AddToClassList("valk-list-row");
+                if (lineNum % 2 == 1)
+                {
+                    rowBtn.AddToClassList("valk-list-row--alt");
+                }
+                rowBtn.text = item.GetDisplay();
+
                 Color itemCol = item.GetColor();
-                bool isDefault = itemCol == Color.white;
-                Color rowBg = isDefault
-                    ? (lineNum % 2 == 0 ? new Color(0.08f, 0.10f, 0.14f, 0.95f) : new Color(0.06f, 0.08f, 0.11f, 0.95f))
-                    : new Color(itemCol.r * 0.28f, itemCol.g * 0.28f, itemCol.b * 0.28f, 0.95f);
-                Color txtCol = isDefault ? Color.white : itemCol;
-                ui.SetBGColor(rowBg);
-                ui.SetText(item.GetDisplay(), txtCol);
+                if (itemCol != Color.white)
+                {
+                    rowBtn.style.backgroundColor = new StyleColor(new Color(itemCol.r * 0.28f, itemCol.g * 0.28f, itemCol.b * 0.28f, 0.95f));
+                    rowBtn.style.color = new StyleColor(itemCol);
+                }
+
                 if (key != null)
                 {
-                    ui.SetButton(delegate { SelectItem(key); });
+                    rowBtn.clicked += () => SelectItem(key);
                 }
+                else
+                {
+                    rowBtn.SetEnabled(false);
+                }
+
+                scrollView.Add(rowBtn);
                 lineNum++;
             }
-
-            scrollArea.SetScrollSize(toDisplay.Count * rowStride);
-
-            // Cancel button inside panel bottom frame
-            Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                UIScaler.GetHCenter(-5f),
-                23.6f,
-                10f,
-                1.9f,
-                CommonStringKeys.CANCEL.Translate(),
-                delegate
-                {
-                    Destroyer.Dialog();
-                    if (callAfterCancel)
-                    {
-                        _call(null);
-                    }
-                },
-                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Destructive);
         }
 
         protected void SortNumerical()

@@ -81,6 +81,12 @@ namespace Assets.Scripts.UI.Toolkit
             modalLayer?.Clear();
         }
 
+        public static VisualElement GetModalLayer()
+        {
+            EnsureInitialized();
+            return modalLayer;
+        }
+
         public static void ApplyThemeClasses(VisualElement root)
         {
             if (root == null) return;

@@ -259,3 +259,112 @@
 .scale-large .valk-toggle {
     font-size: 20px;
 }
+
+.valk-toast {
+    position: absolute;
+    top: 36px;
+    align-self: center;
+    padding: 10px 24px 10px 24px;
+    background-color: rgba(13, 36, 26, 0.95);
+    border-width: 2px;
+    border-color: rgba(89, 217, 153, 0.85);
+    border-radius: 5px;
+    color: rgb(184, 245, 199);
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.valk-list-panel {
+    width: 780px;
+    height: 820px;
+    max-height: 90%;
+}
+
+.valk-list-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+}
+
+.valk-list-title {
+    margin-bottom: 0;
+    flex-grow: 1;
+}
+
+.valk-sort-bar {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.valk-sort-btn {
+    min-width: 72px;
+    height: 36px;
+    margin-left: 8px;
+    font-size: 15px;
+    -unity-text-align: middle-center;
+    color: #c8c2b4;
+    background-color: #181c24;
+    border-width: 1px;
+    border-color: #5a5243;
+    border-radius: 4px;
+}
+
+.valk-sort-btn--active {
+    color: #ffd700;
+    background-color: #262c38;
+    border-color: #d4af37;
+}
+
+.theme-descent .valk-sort-btn--active {
+    color: #8cb8e8;
+    border-color: #6ea8e5;
+}
+
+.valk-search-field {
+    height: 38px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.valk-search-field .unity-text-field__input {
+    background-color: #101319;
+    border-width: 1px;
+    border-color: #5a5243;
+    border-radius: 4px;
+    color: #f0ece1;
+    font-size: 16px;
+    padding: 4px 10px 4px 10px;
+}
+
+.valk-scroll-view {
+    flex-grow: 1;
+    background-color: #101319;
+    border-width: 1px;
+    border-color: #5a5243;
+    border-radius: 4px;
+    padding: 6px;
+    margin-bottom: 14px;
+}
+
+.valk-list-row {
+    height: 40px;
+    margin-bottom: 4px;
+    padding: 0 12px 0 12px;
+    font-size: 16px;
+    -unity-text-align: middle-left;
+    color: #ffffff;
+    background-color: rgba(20, 26, 36, 0.95);
+    border-width: 0;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.valk-list-row--alt {
+    background-color: rgba(15, 20, 28, 0.95);
+}
+
+.valk-list-row:hover {
+    background-color: rgba(45, 56, 76, 0.98);
+}

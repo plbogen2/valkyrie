@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="screen-root" class="valk-screen">
+        <ui:VisualElement name="panel" class="valk-panel valk-list-panel">
+            <ui:VisualElement class="valk-list-header">
+                <ui:Label name="title-label" text="" class="valk-panel-title valk-list-title" />
+                <ui:VisualElement name="sort-bar" class="valk-sort-bar">
+                    <ui:Button name="sort-id-btn" text="ID ↑" class="valk-sort-btn" />
+                    <ui:Button name="sort-alpha-btn" text="A-Z" class="valk-sort-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:TextField name="search-field" class="valk-search-field" />
+            <ui:ScrollView name="items-scroll" class="valk-scroll-view" />
+            <ui:VisualElement class="valk-footer">
+                <ui:Button name="cancel-btn" text="Cancel" class="valk-btn valk-btn-destructive" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
