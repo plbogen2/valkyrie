@@ -1,6 +1,8 @@
 ﻿using UnityEngine;
+using UnityEngine.UIElements;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using System.Security.Cryptography;
 using System.IO;
 using Ionic.Zip;
@@ -17,40 +19,51 @@ public class EditorTools
 
     public static void Create()
     {
-
-        Game game = Game.Get();
         if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null)
         {
             return;
         }
 
-        float panelW = 24.0f;
-        float panelH = 20.6f;
-        float panelX = (UIScaler.GetWidthUnits() - panelW) * 0.5f;
-        float panelY = 4.2f;
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null || modalLayer.childCount > 0)
+        {
+            return;
+        }
 
-        Assets.Scripts.UI.Widgets.UIWidgets.Panel(panelX, panelY, panelW, panelH, "Tools");
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        var grid = new Assets.Scripts.UI.Widgets.UIWidgetGrid(panelX, panelY, panelW, panelH, columns: 1, rowGap: 0.55f);
-        float footerY = grid.CenterContentAndFooter(contentHeight: 12.2f, footerHeight: 2.1f, footerGap: 1.0f);
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-gamemenu-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
-        var c1 = grid.NextCell(0, 2.0f);
-        Assets.Scripts.UI.Widgets.UIWidgets.Button(c1.X, c1.Y, c1.W, c1.H, VALIDATE_SCENARIO.Translate(), Validate_Scenario, Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
+        Label title = new Label("Tools");
+        title.AddToClassList("valk-panel-title");
+        panel.Add(title);
 
-        var c2 = grid.NextCell(0, 2.0f);
-        Assets.Scripts.UI.Widgets.UIWidgets.Button(c2.X, c2.Y, c2.W, c2.H, OPTIMIZE_LOCALIZATION.Translate(), Optimize_Localization, Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
+        AddToolButton(panel, VALIDATE_SCENARIO.Translate(), Validate_Scenario, false);
+        AddToolButton(panel, OPTIMIZE_LOCALIZATION.Translate(), Optimize_Localization, false);
+        AddToolButton(panel, CREATE_PACKAGE.Translate(), CreatePackage, false);
+        AddToolButton(panel, REORDER_COMPONENTS.Translate(), delegate { new ReorderComponents(); }, false);
+        AddToolButton(panel, "Node Graph", delegate { new EditorGraphWindow(); }, false);
+        AddToolButton(panel, CommonStringKeys.CANCEL.Translate(), Destroyer.Dialog, true, isDestructive: true);
+    }
 
-        var c3 = grid.NextCell(0, 2.0f);
-        Assets.Scripts.UI.Widgets.UIWidgets.Button(c3.X, c3.Y, c3.W, c3.H, CREATE_PACKAGE.Translate(), delegate { CreatePackage(); }, Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
-
-        var c4 = grid.NextCell(0, 2.0f);
-        Assets.Scripts.UI.Widgets.UIWidgets.Button(c4.X, c4.Y, c4.W, c4.H, REORDER_COMPONENTS.Translate(), delegate { new ReorderComponents(); }, Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
-
-        var c5 = grid.NextCell(0, 2.0f, customGap: 0f);
-        Assets.Scripts.UI.Widgets.UIWidgets.Button(c5.X, c5.Y, c5.W, c5.H, "Node Graph", delegate { new EditorGraphWindow(); }, Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
-
-        float cancelW = 10.0f;
-        Assets.Scripts.UI.Widgets.UIWidgets.Button(panelX + (panelW - cancelW) * 0.5f, footerY, cancelW, 2.1f, CommonStringKeys.CANCEL.Translate(), Destroyer.Dialog, Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Destructive);
+    private static void AddToolButton(VisualElement parent, string text, System.Action onClick, bool isLast, bool isDestructive = false)
+    {
+        Button btn = new Button(() => onClick?.Invoke());
+        btn.text = text;
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList(isDestructive ? "valk-btn-destructive" : "valk-btn-secondary");
+        btn.AddToClassList("valk-gamemenu-btn");
+        if (isLast)
+        {
+            btn.AddToClassList("valk-gamemenu-btn-last");
+        }
+        parent.Add(btn);
     }
 
     /// <summary>
@@ -74,38 +87,62 @@ public class EditorTools
             ValkyrieDebug.Log("Validation warning: " + w);
         }
 
-        UIElement ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 26) / 2, 4, 26, 20);
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        UIElementScrollVertical scroll = new UIElementScrollVertical();
-        scroll.SetLocation((UIScaler.GetWidthUnits() - 24) / 2, 5, 24, 15);
-        new UIElementBorder(scroll);
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
+
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.style.width = 760;
+        panel.style.maxHeight = new Length(82, LengthUnit.Percent);
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
+
+        Label title = new Label(VALIDATE_SCENARIO.Translate());
+        title.AddToClassList("valk-panel-title");
+        panel.Add(title);
+
+        ScrollView scroll = new ScrollView(ScrollViewMode.Vertical);
+        scroll.AddToClassList("valk-scroll-view");
+        scroll.style.height = 420;
+        scroll.style.marginBottom = 18;
+        scroll.style.paddingLeft = 8;
+        scroll.style.paddingRight = 8;
+        panel.Add(scroll);
 
         if (warnings.Count == 0)
         {
-            ui = new UIElement(Game.DIALOG, scroll.GetScrollTransform());
-            ui.SetLocation(0.5f, 0.5f, 22, 1.5f);
-            ui.SetText("No validation issues found.", Color.green);
+            Label okLabel = new Label("No validation issues found.");
+            okLabel.style.color = new Color(0.38f, 0.86f, 0.45f);
+            okLabel.style.fontSize = 16;
+            okLabel.style.marginTop = 8;
+            scroll.Add(okLabel);
         }
         else
         {
-            float y = 0.2f;
             foreach (string w in warnings)
             {
-                ui = new UIElement(Game.DIALOG, scroll.GetScrollTransform());
-                ui.SetLocation(0.2f, y, 22, 1.5f);
-                ui.SetText(w, Color.yellow);
-                y += 1.6f;
+                Label warnLabel = new Label(w);
+                warnLabel.style.color = new Color(0.98f, 0.84f, 0.28f);
+                warnLabel.style.fontSize = 15;
+                warnLabel.style.whiteSpace = WhiteSpace.Normal;
+                warnLabel.style.marginBottom = 8;
+                scroll.Add(warnLabel);
             }
-            scroll.SetScrollSize(y);
         }
 
-        ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 21, 10, 2);
-        ui.SetText(CommonStringKeys.CLOSE);
-        ui.SetButton(Destroyer.Dialog);
-        new UIElementBorder(ui);
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
+
+        Button closeBtn = new Button(Destroyer.Dialog);
+        closeBtn.text = CommonStringKeys.CLOSE.Translate();
+        closeBtn.AddToClassList("valk-btn");
+        closeBtn.AddToClassList("valk-btn-destructive");
+        footer.Add(closeBtn);
     }
 
     /// <summary>

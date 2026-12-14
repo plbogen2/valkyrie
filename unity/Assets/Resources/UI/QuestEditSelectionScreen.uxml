@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="QuestEditSelectionRoot" class="valk-screen">
+        <ui:Image name="BgImage" class="valk-fullscreen-bg" picking-mode="Ignore" />
+        <ui:VisualElement class="valk-fullscreen-scrim" picking-mode="Ignore" />
+
+        <ui:VisualElement class="valk-panel valk-content-panel">
+            <ui:Label name="TitleLabel" text="" class="valk-title" />
+            <ui:TextField name="SearchField" class="valk-qsel-search" style="align-self: center; width: 420px; margin-bottom: 14px;" />
+            <ui:ScrollView name="QuestsScroll" class="valk-scroll-view valk-packs-scroll" />
+            <ui:VisualElement name="Footer" class="valk-footer" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

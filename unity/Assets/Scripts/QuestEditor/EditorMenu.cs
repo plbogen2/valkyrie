@@ -1,6 +1,8 @@
 ﻿using Assets.Scripts.Content;
 using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 // Menu popup when in editor
 public class EditorMenu
@@ -18,54 +20,40 @@ public class EditorMenu
             return;
         }
 
-        // Menu border
-        UIElement ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 12) / 2, 9, 12, 16);
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null || modalLayer.childCount > 0)
+        {
+            return;
+        }
 
-        ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 10, 10, 2);
-        ui.SetText(SAVE);
-        ui.SetFont(game.gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetButton(QuestEditor.Save);
-        new UIElementBorder(ui);
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 13, 10, 2);
-        ui.SetText(RELOAD);
-        ui.SetFont(game.gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetButton(delegate { QuestEditor.Reload(game.CurrentQuest.originalPath); });
-        new UIElementBorder(ui);
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-gamemenu-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
-        ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 16, 10, 2);
-        ui.SetText(OPEN_IN_FILE_MANAGER);
-        ui.SetFont(game.gameType.GetHeaderFont());
-        ui.SetFontSize(OPEN_IN_FILE_MANAGER.Translate().Length > 15 ? UIScaler.GetSmallFont() : UIScaler.GetMediumFont());
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetButton(delegate { Application.OpenURL(game.CurrentQuest.originalPath); });
-        new UIElementBorder(ui);
+        AddMenuButton(panel, SAVE.Translate(), QuestEditor.Save, false);
+        AddMenuButton(panel, RELOAD.Translate(), delegate { QuestEditor.Reload(game.CurrentQuest.originalPath); }, false);
+        AddMenuButton(panel, OPEN_IN_FILE_MANAGER.Translate(), delegate { Application.OpenURL(game.CurrentQuest.originalPath); }, false);
+        AddMenuButton(panel, MAIN_MENU.Translate(), GameStateManager.MainMenu, false);
+        AddMenuButton(panel, CommonStringKeys.CANCEL.Translate(), Destroyer.Dialog, true, isDestructive: true);
+    }
 
-        ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 19, 10, 2);
-        ui.SetText(MAIN_MENU);
-        ui.SetFont(game.gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetButton(GameStateManager.MainMenu);
-        new UIElementBorder(ui);
-
-        ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 22, 10, 2);
-        ui.SetText(CommonStringKeys.CANCEL);
-        ui.SetFont(game.gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetButton(Destroyer.Dialog);
-        new UIElementBorder(ui);
+    private static void AddMenuButton(VisualElement parent, string text, System.Action onClick, bool isLast, bool isDestructive = false)
+    {
+        Button btn = new Button(() => onClick?.Invoke());
+        btn.text = text;
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList(isDestructive ? "valk-btn-destructive" : "valk-btn-secondary");
+        btn.AddToClassList("valk-gamemenu-btn");
+        if (isLast)
+        {
+            btn.AddToClassList("valk-gamemenu-btn-last");
+        }
+        parent.Add(btn);
     }
 }

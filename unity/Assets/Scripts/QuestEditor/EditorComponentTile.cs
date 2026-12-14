@@ -307,8 +307,8 @@ public class EditorComponentTile : EditorComponent
                  float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out tileComponent.top); 
                  Update(); 
             });
+        db.SetDecimalOnly(true);
         db.EditText();
-        db.iField.characterValidation = UnityEngine.UI.InputField.CharacterValidation.Decimal;
     }
 
     public void SetLeft()
@@ -325,7 +325,7 @@ public class EditorComponentTile : EditorComponent
                  float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out tileComponent.left); 
                  Update(); 
             });
+        db.SetDecimalOnly(true);
         db.EditText();
-        db.iField.characterValidation = UnityEngine.UI.InputField.CharacterValidation.Decimal;
     }
 }

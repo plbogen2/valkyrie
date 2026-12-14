@@ -1,23 +1,32 @@
 ﻿using UnityEngine;
+using UnityEngine.UIElements;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine.Events;
 
 // Editable text box for use in quest editor
-public class QuestEditorTextEdit {
-
+public class QuestEditorTextEdit
+{
     public string value = "";
     public StringKey title;
-    public UnityEngine.Events.UnityAction<string> returnCall;
-    public UnityEngine.Events.UnityAction cancelCall;
-    public PanCancelInputField iField;
-    
+    public UnityAction<string> returnCall;
+    public UnityAction cancelCall;
+
+    private TextField textField;
+    private bool decimalOnly = false;
+
     // Create a new text box with title, initial value and call back
     public QuestEditorTextEdit(StringKey t, string initial, UnityAction<string> call)
     {
-        value = initial;
+        value = initial ?? "";
         title = t;
         returnCall = call;
+    }
+
+    public void SetDecimalOnly(bool enabled)
+    {
+        decimalOnly = enabled;
     }
 
     // Create window, remove if cancelled
@@ -27,78 +36,98 @@ public class QuestEditorTextEdit {
     }
 
     // Create window, call event on cancel
-    public void EditText(UnityEngine.Events.UnityAction call)
+    public void EditText(UnityAction call)
     {
         Destroyer.Dialog();
         cancelCall = call;
 
-        // Border
-        UIElement ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-10), 1, 20, 6);
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        // Heading
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-9.5f), 1, 19, 1);
-        ui.SetText(title);
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        // Text background
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-9f), 2.9f, 18, 1);
-        ui.SetBGColor(new Color(0.3f,0.3f,0.3f));
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.style.width = 620;
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
-        Game game = Game.Get();
-        GameObject textObj = new GameObject("textEdit");
-        GameObject inputObj = new GameObject("textInput");
-        textObj.tag = Game.DIALOG;
-        inputObj.tag = Game.DIALOG;
+        Label titleLabel = new Label(title != null ? title.Translate() : "");
+        titleLabel.AddToClassList("valk-panel-title");
+        titleLabel.style.fontSize = 24;
+        titleLabel.style.marginBottom = 16;
+        panel.Add(titleLabel);
 
-        inputObj.transform.SetParent(game.uICanvas.transform);
-        textObj.transform.SetParent(inputObj.transform);
+        textField = new TextField();
+        textField.value = value ?? "";
+        textField.AddToClassList("valk-search-field");
+        textField.style.width = new Length(100, LengthUnit.Percent);
+        textField.style.height = 42;
+        textField.style.marginBottom = 20;
+        if (decimalOnly)
+        {
+            textField.RegisterValueChangedCallback(evt =>
+            {
+                string filtered = FilterDecimal(evt.newValue);
+                if (filtered != evt.newValue)
+                {
+                    textField.SetValueWithoutNotify(filtered);
+                }
+            });
+        }
+        panel.Add(textField);
 
-        RectTransform transBg = inputObj.AddComponent<RectTransform>();
-        transBg.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, 3 * UIScaler.GetPixelsPerUnit(), UIScaler.GetPixelsPerUnit());
-        transBg.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, UIScaler.GetHCenter(-9) * UIScaler.GetPixelsPerUnit(), 18 * UIScaler.GetPixelsPerUnit());
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
 
-        RectTransform transTx = textObj.AddComponent<RectTransform>();
-        transTx.SetParent(transBg);
-        transTx.localScale = transBg.localScale;
-        transTx.sizeDelta = transBg.sizeDelta;
+        Button okBtn = new Button(OKButton);
+        okBtn.text = CommonStringKeys.OK.Translate();
+        okBtn.AddToClassList("valk-btn");
+        okBtn.AddToClassList("valk-btn-start");
+        okBtn.style.marginRight = 16;
+        footer.Add(okBtn);
 
-        inputObj.AddComponent<CanvasRenderer>();
-        textObj.AddComponent<CanvasRenderer>();
+        Button cancelBtn = new Button(() => cancelCall?.Invoke());
+        cancelBtn.text = CommonStringKeys.CANCEL.Translate();
+        cancelBtn.AddToClassList("valk-btn");
+        cancelBtn.AddToClassList("valk-btn-destructive");
+        footer.Add(cancelBtn);
 
-        UnityEngine.UI.Text uiText = textObj.AddComponent<UnityEngine.UI.Text>();
-
-        uiText.color = Color.white;
-        uiText.font = game.gameType.GetFont();
-        uiText.material = uiText.font.material; 
-        uiText.fontSize = UIScaler.GetSmallFont();
-
-        iField = inputObj.AddComponent<PanCancelInputField>();
-        iField.textComponent = uiText;
-        iField.text = value;
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-8), 5, 6, 1);
-        ui.SetText(CommonStringKeys.OK);
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetButton(OKButton);
-        new UIElementBorder(ui);
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(2), 5, 6, 1);
-        ui.SetText(CommonStringKeys.CANCEL);
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetButton(cancelCall);
-        new UIElementBorder(ui);
+        textField.schedule.Execute(() => textField.Focus());
     }
-
 
     public void OKButton()
     {
-        value = iField.text;
+        value = textField != null ? textField.value : value;
         Destroyer.Dialog();
-        returnCall(value);
+        returnCall?.Invoke(value);
+    }
+
+    private static string FilterDecimal(string raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return "";
+        System.Text.StringBuilder sb = new System.Text.StringBuilder(raw.Length);
+        bool seenDot = false;
+        for (int i = 0; i < raw.Length; i++)
+        {
+            char c = raw[i];
+            if (char.IsDigit(c))
+            {
+                sb.Append(c);
+            }
+            else if (c == '-' && sb.Length == 0)
+            {
+                sb.Append(c);
+            }
+            else if ((c == '.' || c == ',') && !seenDot)
+            {
+                sb.Append('.');
+                seenDot = true;
+            }
+        }
+        return sb.ToString();
     }
 }

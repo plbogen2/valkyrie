@@ -1,13 +1,14 @@
 using UnityEngine;
+using UnityEngine.UIElements;
 using Assets.Scripts.Content;
-using System.IO;
 using System.Collections.Generic;
 using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 
 public class ReorderComponents
 {
     string source = "";
-    List<UIElement> names;
+    List<Label> names;
 
     public ReorderComponents()
     {
@@ -38,64 +39,77 @@ public class ReorderComponents
         Game game = Game.Get();
         Destroyer.Dialog();
 
-        // Border
-        UIElement ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-12.5f), 0, 25, 30);
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        // Title
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-12), 0, 24, 1);
-        ui.SetText(source);
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        // Scroll BG
-        UIElementScrollVertical scrollArea = new UIElementScrollVertical();
-        scrollArea.SetLocation(UIScaler.GetHCenter(-11.5f), 2, 23, 25);
-        new UIElementBorder(scrollArea);
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.style.width = 720;
+        panel.style.maxHeight = new Length(86, LengthUnit.Percent);
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
-        bool first = true;
-        float offset = 0;
-        names = new List<UIElement>();
+        Label title = new Label(source);
+        title.AddToClassList("valk-panel-title");
+        panel.Add(title);
+
+        ScrollView scroll = new ScrollView(ScrollViewMode.Vertical);
+        scroll.AddToClassList("valk-scroll-view");
+        scroll.style.height = 460;
+        scroll.style.marginBottom = 18;
+        panel.Add(scroll);
+
+        names = new List<Label>();
         int index = 0;
         foreach (QuestData.QuestComponent c in game.CurrentQuest.qd.components.Values)
         {
             if (!c.source.Equals(source)) continue;
 
             int tmp = index++;
-            if (!first)
-            {
-                ui = new UIElement(scrollArea.GetScrollTransform());
-                ui.SetLocation(21f, offset, 1, 1);
-                ui.SetBGColor(Color.green);
-                ui.SetText("▽", Color.black);
-                ui.SetButton(delegate { IncComponent(tmp); });
-                offset += 1.05f;
+            VisualElement row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.marginBottom = 4;
+            scroll.Add(row);
 
-                ui = new UIElement(scrollArea.GetScrollTransform());
-                ui.SetLocation(0, offset, 1, 1);
-                ui.SetBGColor(Color.green);
-                ui.SetText("△", Color.black);
-                ui.SetButton(delegate { IncComponent(tmp); });
-            }
-            ui = new UIElement(scrollArea.GetScrollTransform());
-            ui.SetLocation(1.05f, offset, 19.9f, 1);
-            ui.SetBGColor(Color.white);
-            ui.SetText(c.sectionName, Color.black);
-            names.Add(ui);
-            first = false;
+            Button moveBtn = new Button(delegate { IncComponent(tmp); });
+            moveBtn.text = tmp > 0 ? "△" : " ";
+            moveBtn.SetEnabled(tmp > 0);
+            moveBtn.AddToClassList("valk-btn");
+            moveBtn.AddToClassList("valk-btn-secondary");
+            moveBtn.style.width = 38;
+            moveBtn.style.height = 30;
+            moveBtn.style.marginRight = 8;
+            moveBtn.style.paddingLeft = 0;
+            moveBtn.style.paddingRight = 0;
+            row.Add(moveBtn);
+
+            Label nameLabel = new Label(c.sectionName);
+            nameLabel.style.flexGrow = 1;
+            nameLabel.style.fontSize = 15;
+            nameLabel.style.color = new Color(0.92f, 0.92f, 0.92f);
+            nameLabel.style.backgroundColor = new Color(0.14f, 0.16f, 0.21f, 0.95f);
+            nameLabel.style.paddingTop = 5;
+            nameLabel.style.paddingBottom = 5;
+            nameLabel.style.paddingLeft = 10;
+            nameLabel.style.paddingRight = 10;
+            row.Add(nameLabel);
+            names.Add(nameLabel);
         }
-        offset += 1.05f;
 
-        if (offset < 25) offset = 25;
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
 
-        scrollArea.SetScrollSize(offset);
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-4.5f), 28, 9, 1);
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetText(CommonStringKeys.FINISHED);
-        ui.SetButton(delegate { Destroyer.Dialog(); });
-        new UIElementBorder(ui);
+        Button finishBtn = new Button(delegate { Destroyer.Dialog(); });
+        finishBtn.text = CommonStringKeys.FINISHED.Translate();
+        finishBtn.AddToClassList("valk-btn");
+        finishBtn.AddToClassList("valk-btn-start");
+        footer.Add(finishBtn);
     }
 
     public void Update()
@@ -105,14 +119,14 @@ public class ReorderComponents
         {
             if (c.source.Equals(source))
             {
-                names[i++].SetText(c.sectionName, Color.black);
+                names[i++].text = c.sectionName;
             }
         }
     }
 
     public void IncComponent(int index)
     {
-        string name = names[index].GetText();
+        string name = names[index].text;
         Game game = Game.Get();
         Dictionary<string, QuestData.QuestComponent> preDict = new Dictionary<string, QuestData.QuestComponent>();
         List<QuestData.QuestComponent> postList = new List<QuestData.QuestComponent>();
