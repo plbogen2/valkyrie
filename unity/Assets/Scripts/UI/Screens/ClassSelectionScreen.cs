@@ -1,15 +1,16 @@
 ﻿using System.Collections.Generic;
 using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UIElements;
 
 namespace Assets.Scripts.UI.Screens
 {
     class ClassSelectionScreen
     {
-        private const int LARGE_FONT_LIMIT = 24;
         protected List<float> scrollOffset = new List<float>();
-        protected List<UIElementScrollVertical> scrollArea = new List<UIElementScrollVertical>();
+        protected List<ScrollView> scrollViews = new List<ScrollView>();
 
         public ClassSelectionScreen()
         {
@@ -18,54 +19,57 @@ namespace Assets.Scripts.UI.Screens
 
         public void Draw()
         {
-            // Clean up
+            for (int i = 0; i < scrollViews.Count; i++)
+            {
+                if (scrollViews[i] != null && i < scrollOffset.Count)
+                {
+                    scrollOffset[i] = scrollViews[i].scrollOffset.y;
+                }
+            }
+
             Destroyer.Dialog();
             foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.HEROSELECT))
                 Object.Destroy(go);
 
             Game game = Game.Get();
+            VisualElement root = UIDocumentHost.MountScreen("UI/ClassSelectionScreen");
+            if (root == null) return;
 
-            // Add a title to the page
-            UIElement ui = new UIElement(Game.HEROSELECT);
-            ui.SetLocation(8, 1, UIScaler.GetWidthUnits() - 16, 3);
-            ui.SetText(new StringKey("val","SELECT_CLASS"));
-            ui.SetFont(Game.Get().gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetLargeFont());
+            Label title = root.Q<Label>("title-label");
+            if (title != null) title.text = new StringKey("val", "SELECT_CLASS").Translate().ToUpperInvariant();
 
-            // Get all heros
+            VisualElement heroesRow = root.Q<VisualElement>("heroes-row");
+            scrollViews.Clear();
+
             int heroCount = 0;
-            // Count number of selected heroes
             foreach (Quest.Hero h in game.CurrentQuest.heroes)
             {
                 if (h.heroData != null) heroCount++;
             }
 
-            float xOffset = UIScaler.GetHCenter(-18);
-            if (heroCount < 4) xOffset += 4.5f;
-            if (heroCount < 3) xOffset += 4.5f;
-
-            for (int i = 0; i < heroCount; i++)
+            if (heroesRow != null)
             {
-                DrawHero(xOffset, i);
-                xOffset += 9f;
+                heroesRow.Clear();
+                for (int i = 0; i < heroCount; i++)
+                {
+                    heroesRow.Add(BuildHeroColumn(i));
+                }
             }
 
-            // Add a finished button to start the quest
-            ui = new UIElement(Game.HEROSELECT);
-            ui.SetLocation(UIScaler.GetRight(-8.5f), UIScaler.GetBottom(-2.5f), 8, 2);
-            ui.SetText(CommonStringKeys.FINISHED, Color.green);
-            ui.SetFont(Game.Get().gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(Finished);
-            new UIElementBorder(ui, Color.green);
+            Button backBtn = root.Q<Button>("back-btn");
+            if (backBtn != null)
+            {
+                backBtn.text = CommonStringKeys.BACK.Translate();
+                UnityAction backAct = BackButtonAction();
+                backBtn.clicked += () => backAct?.Invoke();
+            }
 
-            ui = new UIElement(Game.HEROSELECT);
-            ui.SetLocation(0.5f, UIScaler.GetBottom(-2.5f), 8, 2);
-            ui.SetText(CommonStringKeys.BACK, Color.red);
-            ui.SetFont(Game.Get().gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(BackButtonAction());
-            new UIElementBorder(ui, Color.red);
+            Button finishedBtn = root.Q<Button>("finished-btn");
+            if (finishedBtn != null)
+            {
+                finishedBtn.text = CommonStringKeys.FINISHED.Translate();
+                finishedBtn.clicked += Finished;
+            }
         }
 
         private static UnityAction BackButtonAction()
@@ -78,55 +82,40 @@ namespace Assets.Scripts.UI.Screens
             return GameStateManager.Quest.RestartFromHeroSelection;
         }
 
-        public void DrawHero(float xOffset, int hero)
+        private VisualElement BuildHeroColumn(int hero)
         {
             Game game = Game.Get();
+            VisualElement col = new VisualElement();
+            col.AddToClassList("valk-class-col");
 
-            if (scrollOffset.Count > hero)
+            Texture2D heroTex = ContentData.FileToTexture(game.CurrentQuest.heroes[hero].heroData.image);
+            if (heroTex != null)
             {
-                scrollOffset[hero] = scrollArea[hero].GetScrollPosition();
+                Image portrait = new Image();
+                portrait.AddToClassList("valk-class-portrait");
+                portrait.image = heroTex;
+                portrait.scaleMode = ScaleMode.ScaleToFit;
+                col.Add(portrait);
             }
 
             string archetype = game.CurrentQuest.heroes[hero].heroData.archetype;
             string hybridClass = game.CurrentQuest.heroes[hero].hybridClass;
-            float yStart = 7f;
-
-            UIElement ui = null;
             if (hybridClass.Length > 0)
             {
                 ClassData classData = game.cd.Get<ClassData>(hybridClass);
                 archetype = classData.hybridArchetype;
-                ui = new UIElement(Game.HEROSELECT);
-                ui.SetLocation(xOffset + 0.25f, yStart, 8.5f, 5);
-                new UIElementBorder(ui);
-
-                ui = new UIElement(Game.HEROSELECT);
-                ui.SetLocation(xOffset + 1, yStart + 0.5f, 7, 4);
-                ui.SetText(classData.name, Color.black);
-                if (ui.GetText().Length > LARGE_FONT_LIMIT)
-                {
-                    ui.SetFontSize(UIScaler.GetSmallFont());
-                }
-                else
-                {
-                    ui.SetFontSize(UIScaler.GetMediumFont());
-                }
-                ui.SetButton(delegate { Select(hero, hybridClass); });
-                ui.SetBGColor(new Color(0, 0.7f, 0));
-                new UIElementBorder(ui, Color.black);
-
-                yStart += 5;
+                Button hybridBtn = new Button();
+                hybridBtn.AddToClassList("valk-class-btn");
+                hybridBtn.AddToClassList("valk-class-btn--picked");
+                hybridBtn.AddToClassList("valk-class-hybrid-btn");
+                hybridBtn.text = classData.name.Translate();
+                hybridBtn.clicked += () => Select(hero, hybridClass);
+                col.Add(hybridBtn);
             }
 
-            while (scrollArea.Count <= hero)
-            {
-                scrollArea.Add(null);
-            }
-            scrollArea[hero] = new UIElementScrollVertical(Game.HEROSELECT);
-            scrollArea[hero].SetLocation(xOffset + 0.25f, yStart, 8.5f, 27 - yStart);
-            new UIElementBorder(scrollArea[hero]);
-
-            float yOffset = 1;
+            ScrollView sv = new ScrollView();
+            sv.AddToClassList("valk-scroll-view");
+            sv.AddToClassList("valk-class-scroll");
 
             foreach (ClassData cd in game.cd.Values<ClassData>())
             {
@@ -142,10 +131,7 @@ namespace Assets.Scripts.UI.Screens
                     if (game.CurrentQuest.heroes[i].className.Equals(className))
                     {
                         available = false;
-                        if (hero == i)
-                        {
-                            pick = true;
-                        }
+                        if (hero == i) pick = true;
                     }
                     if (game.CurrentQuest.heroes[i].hybridClass.Equals(className))
                     {
@@ -153,49 +139,31 @@ namespace Assets.Scripts.UI.Screens
                     }
                 }
 
-                ui = new UIElement(Game.HEROSELECT, scrollArea[hero].GetScrollTransform());
-                ui.SetLocation(0.25f, yOffset, 7, 4);
+                Button btn = new Button();
+                btn.AddToClassList("valk-class-btn");
+                btn.text = cd.name.Translate();
                 if (available)
                 {
-                    ui.SetBGColor(Color.white);
-                    ui.SetButton(delegate { Select(hero, className); });
+                    btn.clicked += () => Select(hero, className);
                 }
                 else
                 {
-                    ui.SetBGColor(new Color(0.2f, 0.2f, 0.2f));
-                    if (pick)
-                    {
-                        ui.SetBGColor(new Color(0, 0.7f, 0));
-                    }
+                    btn.AddToClassList(pick ? "valk-class-btn--picked" : "valk-class-btn--taken");
+                    btn.SetEnabled(false);
                 }
-                ui.SetText(cd.name, Color.black);
-                if (ui.GetText().Length > LARGE_FONT_LIMIT)
-                {
-                    ui.SetFontSize(UIScaler.GetSmallFont());
-                }
-                else
-                {
-                    ui.SetFontSize(UIScaler.GetMediumFont());
-                }
-
-                yOffset += 5f;
+                sv.Add(btn);
             }
 
-            scrollArea[hero].SetScrollSize(yOffset);
-            if (scrollOffset.Count > hero)
+            while (scrollOffset.Count <= hero) scrollOffset.Add(0f);
+            float savedY = scrollOffset[hero];
+            if (savedY > 0f)
             {
-                scrollArea[hero].SetScrollPosition(scrollOffset[hero]);
-            }
-            else
-            {
-                scrollOffset.Add(0);
+                sv.schedule.Execute(() => sv.scrollOffset = new Vector2(0f, savedY));
             }
 
-            Texture2D heroTex = ContentData.FileToTexture(game.CurrentQuest.heroes[hero].heroData.image);
-            Sprite heroSprite = Sprite.Create(heroTex, new Rect(0, 0, heroTex.width, heroTex.height), Vector2.zero, 1);
-            ui = new UIElement(Game.HEROSELECT);
-            ui.SetLocation(xOffset + 2.5f, 3.5f, 4, 4);
-            ui.SetImage(heroSprite);
+            scrollViews.Add(sv);
+            col.Add(sv);
+            return col;
         }
 
         public void Select(int hero, string className)
@@ -245,6 +213,7 @@ namespace Assets.Scripts.UI.Screens
             }
             game.CurrentQuest.items.UnionWith(items);
 
+            Destroyer.Dialog();
             foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.HEROSELECT))
                 Object.Destroy(go);
             game.moraleDisplay = new MoraleDisplay();

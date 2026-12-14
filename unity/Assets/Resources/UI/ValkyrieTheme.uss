@@ -1117,3 +1117,75 @@
     height: 100%;
     background-color: #d4af37;
 }
+
+.valk-class-panel {
+    width: 1380px;
+    height: 860px;
+    max-width: 96%;
+    max-height: 92%;
+}
+
+.valk-class-heroes-row {
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 0;
+    justify-content: center;
+    margin-bottom: 16px;
+}
+
+.valk-class-col {
+    width: 300px;
+    margin-left: 10px;
+    margin-right: 10px;
+    flex-direction: column;
+    align-items: center;
+    min-height: 0;
+}
+
+.valk-class-portrait {
+    width: 120px;
+    height: 120px;
+    margin-bottom: 10px;
+    border-width: 2px;
+    border-color: #4f6f8f;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.valk-class-scroll {
+    width: 100%;
+    flex-grow: 1;
+    margin-bottom: 0;
+}
+
+.valk-class-btn {
+    min-height: 68px;
+    margin-bottom: 8px;
+    padding: 6px 10px 6px 10px;
+    font-size: 17px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: #111111;
+    background-color: #eceae2;
+    border-width: 2px;
+    border-color: #4f6f8f;
+    border-radius: 5px;
+    flex-shrink: 0;
+}
+
+.valk-class-btn--picked {
+    background-color: #24a848;
+    color: #000000;
+    border-color: #82f0a0;
+}
+
+.valk-class-btn--taken {
+    background-color: #36363c;
+    color: #999999;
+    border-color: #555555;
+}
+
+.valk-class-hybrid-btn {
+    width: 100%;
+    margin-bottom: 8px;
+}

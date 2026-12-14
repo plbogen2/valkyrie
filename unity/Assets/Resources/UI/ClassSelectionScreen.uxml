@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="screen-root" class="valk-screen">
+        <ui:VisualElement name="panel" class="valk-panel valk-class-panel">
+            <ui:Label name="title-label" text="SELECT CLASS" class="valk-panel-title" />
+            <ui:VisualElement name="heroes-row" class="valk-class-heroes-row" />
+            <ui:VisualElement class="valk-footer">
+                <ui:Button name="back-btn" text="Back" class="valk-btn valk-btn-destructive" />
+                <ui:Button name="finished-btn" text="Finished" class="valk-btn valk-btn-start" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
