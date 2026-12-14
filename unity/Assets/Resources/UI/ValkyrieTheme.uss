@@ -32,7 +32,8 @@
     border-color: #ffd700;
 }
 
-.valk-panel-title {
+.valk-panel-title,
+.valk-title {
     font-size: 32px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
@@ -42,7 +43,8 @@
     flex-shrink: 0;
 }
 
-.theme-descent .valk-panel-title {
+.theme-descent .valk-panel-title,
+.theme-descent .valk-title {
     color: #d6e4f0;
 }
 
@@ -1673,4 +1675,301 @@
     font-size: 15px;
     color: #f0ece1;
     white-space: normal;
+}
+
+.valk-qsel-screen {
+    padding: 16px 24px 16px 24px;
+}
+
+.valk-qsel-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.valk-qsel-header-btn {
+    min-width: 170px;
+    height: 44px;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.valk-qsel-title {
+    flex-grow: 1;
+    margin-bottom: 0;
+}
+
+.valk-qsel-toolbar {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    padding: 8px 14px 8px 14px;
+    margin-bottom: 10px;
+    background-color: rgba(16, 20, 28, 0.92);
+    border-width: 1px;
+    border-color: #6b5835;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.theme-descent .valk-qsel-toolbar {
+    border-color: #4f6f8f;
+}
+
+.valk-qsel-count {
+    flex-grow: 1;
+    font-size: 16px;
+    color: #c4bfb5;
+    -unity-text-align: middle-left;
+}
+
+.valk-qsel-search {
+    width: 240px;
+    height: 36px;
+    margin-right: 8px;
+    flex-shrink: 0;
+}
+
+.valk-qsel-search .unity-text-field__input {
+    background-color: #0e1218;
+    border-width: 1px;
+    border-color: #5a5243;
+    border-radius: 4px;
+    color: #f0ece1;
+    font-size: 15px;
+    padding: 4px 8px 4px 8px;
+}
+
+.valk-qsel-icon-btn {
+    width: 40px;
+    height: 38px;
+    min-width: 0;
+    padding: 5px;
+    margin-left: 6px;
+    margin-right: 0;
+    flex-shrink: 0;
+}
+
+.valk-qsel-icon-img {
+    width: 100%;
+    height: 100%;
+}
+
+.valk-qsel-loading {
+    font-size: 20px;
+    color: #f0ece1;
+    -unity-text-align: middle-center;
+    margin-top: 24px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.valk-qsel-scroll {
+    width: 100%;
+    flex-grow: 1;
+    margin-bottom: 0;
+}
+
+.valk-qsel-group-header {
+    font-size: 17px;
+    -unity-font-style: bold;
+    color: #e6c67c;
+    background-color: rgba(28, 34, 46, 0.96);
+    border-width: 1px;
+    border-color: #8c6d32;
+    border-radius: 5px;
+    padding: 8px 14px 8px 14px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+}
+
+.theme-descent .valk-qsel-group-header {
+    color: #6ea8e5;
+    border-color: #4f6f8f;
+}
+
+.valk-qsel-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 162px;
+    padding: 12px 16px 12px 14px;
+    margin-bottom: 10px;
+    background-color: rgba(22, 26, 36, 0.94);
+    border-width: 2px;
+    border-color: #5a5243;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.theme-descent .valk-qsel-row {
+    border-color: #4f6f8f;
+}
+
+.valk-qsel-info {
+    flex-grow: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-right: 14px;
+    min-width: 0;
+}
+
+.valk-qsel-top-line {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.valk-qsel-name {
+    font-size: 21px;
+    -unity-font-style: bold;
+    color: #f0ece1;
+    flex-grow: 1;
+    white-space: normal;
+    margin-right: 10px;
+}
+
+.valk-qsel-flags {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.valk-qsel-flag {
+    width: 22px;
+    height: 22px;
+    margin-left: 4px;
+}
+
+.valk-qsel-meta-line {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.valk-qsel-packs-btn {
+    flex-direction: row;
+    align-items: center;
+    background-color: transparent;
+    border-width: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.valk-qsel-pack-symbols {
+    font-size: 16px;
+    color: #e6c67c;
+    margin-right: 6px;
+}
+
+.valk-qsel-pack-missing {
+    font-size: 15px;
+    color: #ff7070;
+    margin-right: 6px;
+}
+
+.valk-qsel-pack-icon {
+    width: 22px;
+    height: 22px;
+    margin-right: 4px;
+}
+
+.valk-qsel-heroes {
+    font-size: 15px;
+    color: #b8b4aa;
+    -unity-text-align: middle-right;
+    flex-shrink: 0;
+}
+
+.valk-qsel-synopsis {
+    font-size: 15px;
+    -unity-font-style: italic;
+    color: #d8d4ca;
+    white-space: normal;
+    margin-bottom: 6px;
+}
+
+.valk-qsel-stats-line {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.valk-qsel-stat {
+    font-size: 14px;
+    color: #b8b4aa;
+    margin-right: 14px;
+}
+
+.valk-qsel-rating {
+    font-size: 16px;
+    color: #e6c67c;
+}
+
+.valk-qsel-action-btn {
+    width: 150px;
+    height: 50px;
+    margin-left: 0;
+    margin-right: 0;
+    flex-shrink: 0;
+}
+
+.valk-qsel-popup {
+    width: 820px;
+    max-width: 92%;
+}
+
+.valk-qsel-popup-section {
+    font-size: 18px;
+    color: #f0ece1;
+    -unity-text-align: middle-center;
+    margin-top: 8px;
+    margin-bottom: 10px;
+}
+
+.valk-qsel-popup-flags {
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.valk-qsel-popup-flag-btn {
+    width: 48px;
+    height: 48px;
+    padding: 3px;
+    margin: 4px;
+    background-color: #161c26;
+    border-width: 2px;
+    border-color: #d4af37;
+    border-radius: 5px;
+}
+
+.valk-qsel-popup-flag-btn--off {
+    opacity: 0.3;
+    border-color: #444444;
+}
+
+.valk-qsel-sort-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.valk-qsel-sort-btn {
+    min-width: 170px;
+    height: 42px;
+    margin: 5px;
+}
+
+.valk-qsel-sort-btn--active {
+    border-width: 2px;
+    border-color: #d4af37;
+    background-color: #243044;
 }

@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="QuestSelectionScreenRoot" class="valk-screen valk-qsel-screen">
+        <ui:Image name="BgImage" class="valk-fullscreen-bg" picking-mode="Ignore" />
+        <ui:VisualElement class="valk-fullscreen-scrim" picking-mode="Ignore" />
+
+        <ui:VisualElement class="valk-qsel-header">
+            <ui:Button name="BackBtn" text="Back" class="valk-btn valk-qsel-header-btn" />
+            <ui:Label name="TitleLabel" text="" class="valk-title valk-qsel-title" />
+            <ui:Button name="OnlineModeBtn" text="" class="valk-btn valk-qsel-header-btn" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="valk-qsel-toolbar">
+            <ui:Label name="FilteredCountLabel" text="" class="valk-qsel-count" />
+            <ui:TextField name="SearchField" class="valk-qsel-search" />
+            <ui:Button name="ReloadBtn" class="valk-btn valk-qsel-icon-btn" />
+            <ui:Button name="FilterBtn" class="valk-btn valk-qsel-icon-btn" />
+            <ui:Button name="SortBtn" class="valk-btn valk-qsel-icon-btn" />
+        </ui:VisualElement>
+
+        <ui:Label name="LoadingLabel" text="" class="valk-qsel-loading" />
+        <ui:ScrollView name="QuestsScroll" class="valk-scroll-view valk-qsel-scroll" />
+    </ui:VisualElement>
+</ui:UXML>
