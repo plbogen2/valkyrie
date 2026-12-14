@@ -1,10 +1,11 @@
 ﻿using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 // Window with Monster activation
-public class ActivateDialog {
-    // The monster that raises this dialog
+public class ActivateDialog
+{
     public Quest.Monster monster;
     public bool master;
     private readonly StringKey ACTIONS = new StringKey("val", "ACTIONS");
@@ -12,7 +13,6 @@ public class ActivateDialog {
     private readonly StringKey MONSTER_MINION = new StringKey("val", "MONSTER_MINION");
     private readonly StringKey ACTIVATED = new StringKey("val", "ACTIVATED");
 
-    // Create an activation window, if master is false then it is for minions
     public ActivateDialog(Quest.Monster m, bool masterIn, bool singleStep = false)
     {
         monster = m;
@@ -22,103 +22,74 @@ public class ActivateDialog {
 
     virtual public void CreateWindow(bool singleStep = false)
     {
-        // If a dialog window is open we force it closed (this shouldn't happen)
         Destroyer.Dialog();
 
-        // ability box - name header
-        UIElement ui = new UIElement(Game.ACTIVATION);
-        ui.SetLocation(15, 0.5f, UIScaler.GetWidthUnits() - 30, 2);
-        ui.SetText(monster.monsterData.name);
-        ui.SetButton(delegate { new InfoDialog(monster); });
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        float offset = 2.5f;
+        VisualElement overlay = new VisualElement();
+        overlay.name = "valk-activation";
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
+
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-activate-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
+
+        Button nameBtn = new Button(() => new InfoDialog(monster));
+        nameBtn.text = monster.monsterData.name.Translate();
+        nameBtn.AddToClassList("valk-btn");
+        nameBtn.AddToClassList("valk-setwindow-btn");
+        panel.Add(nameBtn);
+
         if (monster.currentActivation.effect.Length > 0)
         {
-            string effect = monster.currentActivation.effect.Replace("\\n", "\n");
-            // ability text
-            ui = new UIElement(Game.ACTIVATION);
-            ui.SetLocation(10, offset, UIScaler.GetWidthUnits() - 20, 4);
-            ui.SetText(effect);
-            new UIElementBorder(ui);
-            offset += 4.5f;
+            VisualElement effectBox = new VisualElement();
+            effectBox.AddToClassList("valk-activate-box");
+            Label effectLbl = new Label(monster.currentActivation.effect.Replace("\\n", "\n"));
+            effectLbl.AddToClassList("valk-about-body");
+            effectBox.Add(effectLbl);
+            panel.Add(effectBox);
         }
 
-        // Activation box  header
-        ui = new UIElement(Game.ACTIVATION);
-        ui.SetLocation(15, offset, UIScaler.GetWidthUnits() - 30, 2);
-        if (singleStep)
+        Label hdr = new Label(
+            singleStep ? ACTIONS.Translate()
+            : (master ? MONSTER_MASTER.Translate() : MONSTER_MINION.Translate()));
+        hdr.AddToClassList("valk-title");
+        if (!singleStep && master)
         {
-            ui.SetText(ACTIONS);
-            new UIElementBorder(ui);
+            hdr.style.color = new Color(1f, 0.42f, 0.42f, 1f);
         }
-        else if (master)
-        {
-            ui.SetText(MONSTER_MASTER, Color.red);
-            new UIElementBorder(ui, Color.red);
-        }
-        else
-        {
-            ui.SetText(MONSTER_MINION);
-            new UIElementBorder(ui);
-        }
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        offset += 2;
+        panel.Add(hdr);
 
-        // Activation box
-        string activationText = "";
-        if (master)
-        {
-            activationText = monster.currentActivation.masterActions;
-        }
-        else
-        {
-            activationText = monster.currentActivation.minionActions;
-        }
+        string activationText = master ? monster.currentActivation.masterActions : monster.currentActivation.minionActions;
+        VisualElement actBox = new VisualElement();
+        actBox.AddToClassList("valk-activate-box");
+        if (master && !singleStep) actBox.AddToClassList("valk-activate-box--master");
+        Label actLbl = new Label(activationText);
+        actLbl.AddToClassList("valk-about-body");
+        actBox.Add(actLbl);
+        panel.Add(actBox);
 
-        // Create activation text box
-        ui = new UIElement(Game.ACTIVATION);
-        ui.SetLocation(10, offset, UIScaler.GetWidthUnits() - 20, 7);
-        ui.SetText(activationText);
-        if (master && !singleStep)
-        {
-            new UIElementBorder(ui, Color.red);
-        }
-        else
-        {
-            new UIElementBorder(ui);
-        }
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
 
-        offset += 7.5f;
-
-        // Create finished button
-        ui = new UIElement(Game.ACTIVATION);
-        ui.SetLocation(15, offset, UIScaler.GetWidthUnits() - 30, 2);
-        ui.SetButton(activated);
-        if (singleStep)
-        {
-            ui.SetText(ACTIVATED);
-            new UIElementBorder(ui);
-        }
-        else if (master)
-        {
-            ui.SetText(new StringKey("val", "X_ACTIVATED", MONSTER_MASTER), Color.red);
-            new UIElementBorder(ui, Color.red);
-        }
-        else
-        {
-            ui.SetText(new StringKey("val", "X_ACTIVATED", MONSTER_MINION));
-            new UIElementBorder(ui);
-        }
-        ui.SetFontSize(UIScaler.GetMediumFont());
+        Button doneBtn = new Button(activated);
+        doneBtn.text = singleStep
+            ? ACTIVATED.Translate()
+            : new StringKey("val", "X_ACTIVATED", master ? MONSTER_MASTER : MONSTER_MINION).Translate();
+        doneBtn.AddToClassList("valk-btn");
+        doneBtn.AddToClassList(master && !singleStep ? "valk-btn-danger" : "valk-btn-primary");
+        footer.Add(doneBtn);
     }
 
     virtual public void activated()
     {
-        // Disable if there is a menu open
         if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null) return;
-
+        UIDocumentHost.GetModalLayer()?.Q<VisualElement>("valk-activation")?.RemoveFromHierarchy();
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.ACTIVATION))
             Object.Destroy(go);
         Game.Get().roundControl.MonsterActivated();

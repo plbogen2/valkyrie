@@ -1,12 +1,11 @@
 ﻿using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
-using System.Collections.Generic;
+using UnityEngine.UIElements;
 
-// Next stage button is used by MoM to move between investigators and monsters
+// Inventory window (D2E)
 public class InventoryWindow
 {
-    // Construct and display
     public InventoryWindow()
     {
         Update();
@@ -17,61 +16,69 @@ public class InventoryWindow
         Destroyer.Dialog();
         Game game = Game.Get();
 
-        UIElement ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-18), 1, 36, 23);
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        // Add a title to the page
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-6), 1, 12, 3);
-        ui.SetText(new StringKey("val", "ITEMS"));
-        ui.SetFont(game.gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetLargeFont());
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        UIElementScrollHorizontal scrollArea = new UIElementScrollHorizontal();
-        scrollArea.SetLocation(UIScaler.GetHCenter(-17), 5, 34, 13);
-        new UIElementBorder(scrollArea);
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-inventory-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
-        float xOffset = 1;
+        Label title = new Label(new StringKey("val", "ITEMS").Translate());
+        title.AddToClassList("valk-title");
+        panel.Add(title);
+
+        ScrollView scroll = new ScrollView(ScrollViewMode.Horizontal);
+        scroll.AddToClassList("valk-scroll-view");
+        scroll.AddToClassList("valk-inventory-scroll");
+        panel.Add(scroll);
 
         foreach (string s in game.CurrentQuest.items)
         {
             var itemData = game.cd.Get<ItemData>(s);
-            ui = new UIElement(scrollArea.GetScrollTransform());
-            ui.SetLocation(xOffset, 9, 8, 2);
-            ui.SetText(itemData.name, Color.black);
-            ui.SetBGColor(Color.white);
+            VisualElement card = new VisualElement();
+            card.AddToClassList("valk-inventory-card");
 
             Texture2D itemTex = ContentData.FileToTexture(itemData.image);
-            Sprite itemSprite = Sprite.Create(itemTex, new Rect(0, 0, itemTex.width, itemTex.height), Vector2.zero, 1, 0, SpriteMeshType.FullRect);
+            if (itemTex != null)
+            {
+                Image img = new Image();
+                img.image = itemTex;
+                img.scaleMode = ScaleMode.ScaleToFit;
+                img.AddToClassList("valk-inventory-img");
+                card.Add(img);
+            }
 
-            ui = new UIElement(scrollArea.GetScrollTransform());
-            ui.SetLocation(xOffset, 1, 8, 8);
-            ui.SetImage(itemSprite);
+            Label nameLbl = new Label(itemData.name.Translate());
+            nameLbl.AddToClassList("valk-inventory-name");
+            card.Add(nameLbl);
 
-            xOffset += 9;
+            scroll.Add(card);
         }
-        scrollArea.SetScrollSize(xOffset);
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-5), 19, 10, 4);
-        new UIElementBorder(ui);
+        VisualElement goldPill = new VisualElement();
+        goldPill.AddToClassList("valk-gold-pill");
+        Label goldLbl = new Label(new StringKey("val", "GOLD").Translate());
+        goldLbl.AddToClassList("valk-gold-label");
+        goldPill.Add(goldLbl);
+        Label goldVal = new Label(Mathf.RoundToInt(game.CurrentQuest.vars.GetValue("$%gold")).ToString());
+        goldVal.AddToClassList("valk-gold-val");
+        goldPill.Add(goldVal);
+        panel.Add(goldPill);
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-4), 20, 5, 2);
-        ui.SetText(new StringKey("val", "GOLD"));
-        ui.SetFontSize(UIScaler.GetMediumFont());
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(1), 20, 3, 2);
-        ui.SetText(Mathf.RoundToInt(game.CurrentQuest.vars.GetValue("$%gold")).ToString());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-4f), 24.5f, 8, 2);
-        ui.SetText(CommonStringKeys.CLOSE);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(Destroyer.Dialog);
-        new UIElementBorder(ui);
+        Button closeBtn = new Button(Destroyer.Dialog);
+        closeBtn.text = CommonStringKeys.CLOSE.Translate();
+        closeBtn.AddToClassList("valk-btn");
+        closeBtn.AddToClassList("valk-btn-danger");
+        footer.Add(closeBtn);
     }
 }

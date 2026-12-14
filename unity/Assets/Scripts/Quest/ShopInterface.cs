@@ -1,18 +1,15 @@
-using Assets.Scripts.Content;
-using Assets.Scripts.UI;
-using UnityEngine;
 using System.Collections.Generic;
+using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
-
-// Tokens are events that are tied to a token placed on the board
+// Shop interface (D2E)
 public class ShopInterface : Quest.BoardComponent
 {
-    private const int LARGE_FONT_LIMIT = 36;
-
-    GameObject panel;
     QuestData.Event eventData;
+    private VisualElement shopPanel;
 
-    // Construct with quest info and reference to Game
     public ShopInterface(List<string> items, Game gameObject, string eventName) : base(gameObject)
     {
         game = gameObject;
@@ -38,9 +35,10 @@ public class ShopInterface : Quest.BoardComponent
         return null;
     }
 
-    // Clean up
     public override void Remove()
     {
+        shopPanel?.RemoveFromHierarchy();
+        shopPanel = null;
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.SHOP))
             Object.Destroy(go);
         game.CurrentQuest.activeShop = "";
@@ -50,231 +48,179 @@ public class ShopInterface : Quest.BoardComponent
     {
         Remove();
         game.CurrentQuest.activeShop = eventData.sectionName;
+
+        VisualElement hud = UIDocumentHost.GetHudLayer();
+        if (hud == null) return;
+
+        shopPanel = new VisualElement();
+        shopPanel.name = "valk-shop";
+        shopPanel.AddToClassList("valk-shop-panel");
+        UIDocumentHost.ApplyThemeClasses(shopPanel);
+        hud.Add(shopPanel);
+
         DrawButtons();
         DrawShopItems();
         DrawPartyItems();
-        DrawGold();
     }
 
-    public void DrawButtons()
+    private void DrawButtons()
     {
-        float offset = 3;
+        VisualElement col = new VisualElement();
+        col.AddToClassList("valk-shop-actions-col");
+        shopPanel.Add(col);
+
+        VisualElement btnGroup = new VisualElement();
+        col.Add(btnGroup);
 
         for (int i = 0; i < eventData.buttons.Count; i++)
         {
             StringKey label = new StringKey(null, EventManager.OutputSymbolReplace(eventData.buttons[i].Label.Translate()), false);
-            Color colour = Color.white;
+            Color32 colour = Color.white;
             string colorRGB = ColorUtil.FromName(eventData.buttons[i].Color);
-            // Check format is valid
             if ((colorRGB.Length != 7 && colorRGB.Length != 9) || (colorRGB[0] != '#'))
             {
                 Game.Get().CurrentQuest.log.Add(new Quest.LogEntry("Warning: Button color must be in #RRGGBB format or a known name", true));
             }
 
-            // Hexadecimal to float convert (0x00-0xFF -> 0.0-1.0)
-            colour.r = (byte)System.Convert.ToByte(colorRGB.Substring(1, 2), 16);
-            colour.g = (byte)System.Convert.ToByte(colorRGB.Substring(3, 2), 16);
-            colour.b = (byte)System.Convert.ToByte(colorRGB.Substring(5, 2), 16);
-
-            if (colorRGB.Length == 9)
-                colour.a = (byte)System.Convert.ToByte(colorRGB.Substring(7, 2), 16);
-            else
-                colour.a = 255; // opaque by default
+            colour.r = System.Convert.ToByte(colorRGB.Substring(1, 2), 16);
+            colour.g = System.Convert.ToByte(colorRGB.Substring(3, 2), 16);
+            colour.b = System.Convert.ToByte(colorRGB.Substring(5, 2), 16);
+            colour.a = colorRGB.Length == 9 ? System.Convert.ToByte(colorRGB.Substring(7, 2), 16) : (byte)255;
 
             int tmp = i;
-            UIElement ui = new UIElement(Game.SHOP);
-            ui.SetLocation(UIScaler.GetHCenter(-17), offset, 10, 2);
-            ui.SetText(label, colour);
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(delegate { OnButton(tmp); });
-            new UIElementBorder(ui, colour);
-
-            offset += 3;
+            Button btn = new Button(() => OnButton(tmp));
+            btn.text = label.Translate();
+            btn.AddToClassList("valk-btn");
+            btn.AddToClassList("valk-setwindow-btn");
+            Color c = colour;
+            btn.style.color = c;
+            btn.style.borderTopColor = c;
+            btn.style.borderBottomColor = c;
+            btn.style.borderLeftColor = c;
+            btn.style.borderRightColor = c;
+            btnGroup.Add(btn);
         }
+
+        VisualElement goldPill = new VisualElement();
+        goldPill.AddToClassList("valk-gold-pill");
+        Label goldLbl = new Label(new StringKey("val", "GOLD").Translate());
+        goldLbl.AddToClassList("valk-gold-label");
+        goldPill.Add(goldLbl);
+        Label goldVal = new Label(Mathf.RoundToInt(game.CurrentQuest.vars.GetValue("$%gold")).ToString());
+        goldVal.AddToClassList("valk-gold-val");
+        goldPill.Add(goldVal);
+        col.Add(goldPill);
     }
 
     public void OnButton(int i)
     {
-        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null) return;
+        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null || UIDocumentHost.GetModalLayer().childCount > 0) return;
         game.CurrentQuest.Save();
         game.CurrentQuest.eManager.EndEvent(eventData, i);
     }
 
-    public void DrawShopItems()
+    private void DrawShopItems()
     {
-        UIElement ui = new UIElement(Game.SHOP);
-        ui.SetLocation(UIScaler.GetHCenter(-5), 0.5f, 10, 2);
-        ui.SetText(new StringKey("val", "BUY"));
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetFont(game.gameType.GetHeaderFont());
-        new UIElementBorder(ui);
+        VisualElement col = new VisualElement();
+        col.AddToClassList("valk-shop-list-col");
+        shopPanel.Add(col);
 
-        UIElementScrollVertical scrollArea = new UIElementScrollVertical(Game.SHOP);
-        scrollArea.SetLocation(UIScaler.GetHCenter(-5), 2.5f, 10, 24.5f);
-        new UIElementBorder(scrollArea);
+        Label hdr = new Label(new StringKey("val", "BUY").Translate());
+        hdr.AddToClassList("valk-title");
+        col.Add(hdr);
 
-        float vOffset = 0.5f;
+        ScrollView scroll = new ScrollView();
+        scroll.AddToClassList("valk-scroll-view");
+        scroll.style.flexGrow = 1;
+        col.Add(scroll);
 
         foreach (string itemName in game.CurrentQuest.shops[eventData.sectionName])
         {
-            var itemData = game.cd.Get<ItemData>(itemName);
-            ui = new UIElement(Game.SHOP, scrollArea.GetScrollTransform());
-            ui.SetLocation(0.5f, vOffset + 4.5f, 8, 2);
-            ui.SetText(itemData.name, Color.black);
-            ui.SetFontSize(ui.GetText().Length > LARGE_FONT_LIMIT ? UIScaler.GetSmallerFont() : UIScaler.GetSmallFont());
-            ui.SetButton(delegate { Buy(itemName); });
-            ui.SetBGColor(Color.white);
-
-            ui = new UIElement(Game.SHOP, scrollArea.GetScrollTransform());
-            ui.SetLocation(2.5f, vOffset + 0.5f, 4, 4);
-            ui.SetButton(delegate { Buy(itemName); });
-            Texture2D itemTex = ContentData.FileToTexture(itemData.image);
-            Sprite itemSprite = Sprite.Create(itemTex, new Rect(0, 0, itemTex.width, itemTex.height), Vector2.zero, 1, 0, SpriteMeshType.FullRect);
-            ui.SetImage(itemSprite);
-
-            StringKey act = new StringKey(null, "-", false);
-            if (itemData.ContainsTrait("class"))
-            {
-                act = new StringKey("val", "CLASS");
-            }
-            if (itemData.ContainsTrait("act1"))
-            {
-                act = new StringKey("val", "ACT_1");
-            }
-            if (itemData.ContainsTrait("act2"))
-            {
-                act = new StringKey("val", "ACT_2");
-            }
-            ui = new UIElement(Game.SHOP, scrollArea.GetScrollTransform());
-            ui.SetLocation(3, vOffset + 3.9f, 3, 0.7f);
-            ui.SetText(act);
-            ui.SetFontSize(UIScaler.GetSmallerFont());
-            ui.SetButton(delegate { Buy(itemName); });
-            ui.SetBGColor(Color.grey);
-            new UIElementBorder(ui, Color.black);
-
-            ui = new UIElement(Game.SHOP, scrollArea.GetScrollTransform());
-            ui.SetLocation(3, vOffset, 3, 1);
-            ui.SetText(GetPurchasePrice(itemData).ToString());
-            ui.SetButton(delegate { Buy(itemName); });
-            ui.SetBGColor(new Color32(178, 154, 0, 255)); // dark gold
-            new UIElementBorder(ui, Color.black);
-
-            vOffset += 7;
+            string captured = itemName;
+            ItemData itemData = game.cd.Get<ItemData>(itemName);
+            scroll.Add(BuildShopItemRow(itemData, GetPurchasePrice(itemData), () => Buy(captured)));
         }
-        scrollArea.SetScrollSize(vOffset - 0.5f);
     }
 
-
-    public void DrawPartyItems()
+    private void DrawPartyItems()
     {
-        UIElement ui = new UIElement(Game.SHOP);
-        ui.SetLocation(UIScaler.GetHCenter(7), 0.5f, 10, 2);
-        ui.SetText(new StringKey("val", "SELL"));
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetFont(game.gameType.GetHeaderFont());
-        new UIElementBorder(ui);
+        VisualElement col = new VisualElement();
+        col.AddToClassList("valk-shop-list-col");
+        shopPanel.Add(col);
 
-        UIElementScrollVertical scrollArea = new UIElementScrollVertical(Game.SHOP);
-        scrollArea.SetLocation(UIScaler.GetHCenter(7), 2.5f, 10, 24.5f);
-        new UIElementBorder(scrollArea);
+        Label hdr = new Label(new StringKey("val", "SELL").Translate());
+        hdr.AddToClassList("valk-title");
+        col.Add(hdr);
 
-        float vOffset = 0.5f;
+        ScrollView scroll = new ScrollView();
+        scroll.AddToClassList("valk-scroll-view");
+        scroll.style.flexGrow = 1;
+        col.Add(scroll);
 
         foreach (string itemName in game.CurrentQuest.items)
         {
-            var itemData = game.cd.Get<ItemData>(itemName);
+            ItemData itemData = game.cd.Get<ItemData>(itemName);
             if (itemData.ContainsTrait("relic")) continue;
-
-            ui = new UIElement(Game.SHOP, scrollArea.GetScrollTransform());
-            ui.SetLocation(0.5f, vOffset + 4.5f, 8, 2);
-            ui.SetText(itemData.name, Color.black);
-            ui.SetFontSize(ui.GetText().Length > LARGE_FONT_LIMIT ? UIScaler.GetSmallerFont() : UIScaler.GetSmallFont());
-            ui.SetButton(delegate { Sell(itemName); });
-            ui.SetBGColor(Color.white);
-
-            ui = new UIElement(Game.SHOP, scrollArea.GetScrollTransform());
-            ui.SetLocation(2.5f, vOffset + 0.5f, 4, 4);
-            ui.SetButton(delegate { Sell(itemName); });
-            Texture2D itemTex = ContentData.FileToTexture(itemData.image);
-            Sprite itemSprite = Sprite.Create(itemTex, new Rect(0, 0, itemTex.width, itemTex.height), Vector2.zero, 1, 0, SpriteMeshType.FullRect);
-            ui.SetImage(itemSprite);
-
-            StringKey act = new StringKey(null, "-", false);
-            if (itemData.ContainsTrait("class"))
-            {
-                act = new StringKey("val", "CLASS");
-            }
-            if (itemData.ContainsTrait("act1"))
-            {
-                act = new StringKey("val", "ACT_1");
-            }
-            if (itemData.ContainsTrait("act2"))
-            {
-                act = new StringKey("val", "ACT_2");
-            }
-            ui = new UIElement(Game.SHOP, scrollArea.GetScrollTransform());
-            ui.SetLocation(3, vOffset + 3.9f, 3, 0.7f);
-            ui.SetText(act);
-            ui.SetFontSize(UIScaler.GetSmallerFont());
-            ui.SetButton(delegate { Sell(itemName); });
-            ui.SetBGColor(Color.grey);
-            new UIElementBorder(ui, Color.black);
-
-            ui = new UIElement(Game.SHOP, scrollArea.GetScrollTransform());
-            ui.SetLocation(3, vOffset, 3, 1);
-            ui.SetText(GetSellPrice(itemData).ToString());
-            ui.SetButton(delegate { Sell(itemName); });
-            ui.SetBGColor(new Color32(178, 154, 0, 255)); // dark gold
-            new UIElementBorder(ui, Color.black);
-
-            vOffset += 7;
+            string captured = itemName;
+            scroll.Add(BuildShopItemRow(itemData, GetSellPrice(itemData), () => Sell(captured)));
         }
-        scrollArea.SetScrollSize(vOffset - 0.5f);
+    }
+
+    private static VisualElement BuildShopItemRow(ItemData itemData, int price, System.Action onClick)
+    {
+        Button row = new Button(onClick);
+        row.AddToClassList("valk-shop-item-card");
+
+        Texture2D itemTex = ContentData.FileToTexture(itemData.image);
+        if (itemTex != null)
+        {
+            Image img = new Image();
+            img.pickingMode = PickingMode.Ignore;
+            img.image = itemTex;
+            img.scaleMode = ScaleMode.ScaleToFit;
+            img.AddToClassList("valk-shop-item-img");
+            row.Add(img);
+        }
+
+        VisualElement meta = new VisualElement();
+        meta.pickingMode = PickingMode.Ignore;
+        meta.AddToClassList("valk-shop-item-meta");
+
+        Label nameLbl = new Label(itemData.name.Translate());
+        nameLbl.pickingMode = PickingMode.Ignore;
+        nameLbl.AddToClassList("valk-heroselect-name");
+        meta.Add(nameLbl);
+
+        StringKey act = new StringKey(null, "-", false);
+        if (itemData.ContainsTrait("class")) act = new StringKey("val", "CLASS");
+        if (itemData.ContainsTrait("act1")) act = new StringKey("val", "ACT_1");
+        if (itemData.ContainsTrait("act2")) act = new StringKey("val", "ACT_2");
+
+        Label actLbl = new Label($"{act.Translate()}  •  {price}");
+        actLbl.pickingMode = PickingMode.Ignore;
+        actLbl.AddToClassList("valk-shop-price");
+        meta.Add(actLbl);
+
+        row.Add(meta);
+        return row;
     }
 
     public int GetPurchasePrice(ItemData item)
     {
-        if (item.ContainsTrait("class"))
-        {
-            return 25;
-        }
+        if (item.ContainsTrait("class")) return 25;
         return item.price;
     }
 
     public int GetSellPrice(ItemData item)
     {
-        if (item.ContainsTrait("class"))
-        {
-            return 25;
-        }
-
-        if (game.CurrentQuest.vars.GetValue("$%sellratio") == 0)
-        {
-            return GetPurchasePrice(item);
-        }
+        if (item.ContainsTrait("class")) return 25;
+        if (game.CurrentQuest.vars.GetValue("$%sellratio") == 0) return GetPurchasePrice(item);
         return Mathf.RoundToInt(GetPurchasePrice(item) * game.CurrentQuest.vars.GetValue("$%sellratio"));
-    }
-
-    public void DrawGold()
-    {
-        UIElement ui = new UIElement(Game.SHOP);
-        ui.SetLocation(UIScaler.GetHCenter(-16), 24, 5, 2);
-        ui.SetText(new StringKey("val", "GOLD"));
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetFont(game.gameType.GetHeaderFont());
-        new UIElementBorder(ui);
-
-        ui = new UIElement(Game.SHOP);
-        ui.SetLocation(UIScaler.GetHCenter(-11), 24, 3, 2);
-        ui.SetText(Mathf.RoundToInt(game.CurrentQuest.vars.GetValue("$%gold")).ToString());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        new UIElementBorder(ui);
     }
 
     public void Buy(string item)
     {
-        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null) return;
+        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null || UIDocumentHost.GetModalLayer().childCount > 0) return;
 
         ItemData itemData = game.cd.Get<ItemData>(item);
         if (game.CurrentQuest.vars.GetValue("$%gold") < GetPurchasePrice(itemData)) return;
@@ -287,7 +233,7 @@ public class ShopInterface : Quest.BoardComponent
 
     public void Sell(string item)
     {
-        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null) return;
+        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null || UIDocumentHost.GetModalLayer().childCount > 0) return;
 
         ItemData itemData = game.cd.Get<ItemData>(item);
         game.CurrentQuest.vars.SetValue("$%gold", game.CurrentQuest.vars.GetValue("$%gold") + GetSellPrice(itemData));

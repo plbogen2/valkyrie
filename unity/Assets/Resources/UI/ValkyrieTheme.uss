@@ -2366,3 +2366,656 @@
     margin-left: 8px;
     margin-right: 8px;
 }
+
+.valk-hud-heroes {
+    position: absolute;
+    left: 14px;
+    top: 124px;
+    width: 120px;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.valk-hero-slot {
+    width: 112px;
+    height: 112px;
+    margin-bottom: 12px;
+    padding: 0;
+    background-color: transparent;
+    border-width: 0;
+}
+
+.valk-hero-slot-portrait {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    right: 10px;
+    bottom: 10px;
+}
+
+.valk-hero-slot-frame {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.valk-heroselect-panel {
+    position: absolute;
+    left: 146px;
+    top: 124px;
+    right: 24px;
+    bottom: 92px;
+    padding: 18px;
+    background-color: rgba(14, 18, 26, 0.92);
+    border-width: 2px;
+    border-color: #8c6d32;
+    border-radius: 6px;
+}
+
+.theme-descent .valk-heroselect-panel {
+    border-color: #4f6f8f;
+}
+
+.valk-heroselect-scroll {
+    flex-grow: 1;
+}
+
+.valk-heroselect-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+}
+
+.valk-heroselect-card {
+    width: 390px;
+    height: 108px;
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 14px 10px 10px;
+    margin: 6px;
+    background-color: #161c26;
+    border-width: 2px;
+    border-color: #6b5835;
+    border-radius: 6px;
+}
+
+.theme-descent .valk-heroselect-card {
+    border-color: #4f6f8f;
+}
+
+.valk-heroselect-card:hover {
+    background-color: #202836;
+    border-color: #d4af37;
+}
+
+.valk-heroselect-card--selected {
+    opacity: 0.45;
+    border-color: #555555;
+}
+
+.valk-heroselect-portrait {
+    width: 84px;
+    height: 84px;
+    margin-right: 14px;
+    border-width: 1px;
+    border-color: #5a5243;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.valk-heroselect-name {
+    font-size: 18px;
+    color: #f0ece1;
+    white-space: normal;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    -unity-text-align: middle-left;
+}
+
+.valk-hud-monsters {
+    position: absolute;
+    right: 14px;
+    top: 86px;
+    width: 120px;
+    flex-direction: column;
+    align-items: center;
+}
+
+.valk-monster-scroll-btn {
+    width: 112px;
+    height: 32px;
+    min-width: 0;
+    font-size: 18px;
+    margin: 4px 0 4px 0;
+    padding: 0;
+}
+
+.valk-monster-slot {
+    width: 112px;
+    height: 112px;
+    margin-bottom: 10px;
+    padding: 0;
+    background-color: transparent;
+    border-width: 0;
+}
+
+.valk-monster-badge {
+    position: absolute;
+    right: 2px;
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    background-color: rgba(10, 12, 18, 0.90);
+    border-width: 2px;
+    border-radius: 4px;
+}
+
+.valk-monster-badge--top {
+    top: 2px;
+}
+
+.valk-monster-badge--bottom {
+    bottom: 2px;
+}
+
+.valk-monster-dupe {
+    position: absolute;
+    left: 2px;
+    bottom: 2px;
+    width: 48px;
+    height: 48px;
+}
+
+.valk-monster-modal-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+}
+
+.valk-monster-card {
+    flex-direction: column;
+    align-items: center;
+    margin-right: 24px;
+}
+
+.valk-monster-card-img-wrap {
+    width: 180px;
+    height: 180px;
+    margin-bottom: 10px;
+}
+
+.valk-monster-card-img {
+    width: 100%;
+    height: 100%;
+}
+
+.valk-monster-card-hp {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: 42px;
+    height: 42px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: #ff5555;
+    background-color: rgba(10, 12, 18, 0.92);
+    border-width: 2px;
+    border-color: #d94c4c;
+    border-radius: 4px;
+    -unity-text-align: middle-center;
+}
+
+.valk-monster-card-dupe {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 72px;
+    height: 72px;
+}
+
+.valk-monster-dmg-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+}
+
+.valk-monster-dmg-val {
+    min-width: 48px;
+    height: 38px;
+    font-size: 20px;
+    color: #ff5555;
+    border-width: 1px;
+    border-color: #d94c4c;
+    border-radius: 4px;
+    -unity-text-align: middle-center;
+    margin: 0 8px 0 8px;
+}
+
+.valk-activate-panel {
+    width: 820px;
+    max-width: 92%;
+}
+
+.valk-activate-box {
+    background-color: #12161f;
+    border-width: 1px;
+    border-color: #6b5835;
+    border-radius: 5px;
+    padding: 12px 16px 12px 16px;
+    margin-bottom: 12px;
+}
+
+.valk-activate-box--master {
+    border-color: #d94c4c;
+}
+
+.valk-inventory-panel {
+    width: 1180px;
+    height: 760px;
+    max-width: 94%;
+    max-height: 90%;
+}
+
+.valk-inventory-scroll {
+    flex-grow: 1;
+    margin-bottom: 16px;
+}
+
+.valk-inventory-card {
+    width: 220px;
+    margin-right: 14px;
+    padding: 10px;
+    background-color: #161c26;
+    border-width: 2px;
+    border-color: #6b5835;
+    border-radius: 6px;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.theme-descent .valk-inventory-card {
+    border-color: #4f6f8f;
+}
+
+.valk-inventory-img {
+    width: 180px;
+    height: 240px;
+    margin-bottom: 10px;
+}
+
+.valk-inventory-name {
+    font-size: 16px;
+    color: #f0ece1;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.valk-gold-pill {
+    align-self: center;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 20px 8px 20px;
+    margin-bottom: 14px;
+    background-color: #141923;
+    border-width: 2px;
+    border-color: #b29a00;
+    border-radius: 6px;
+}
+
+.valk-gold-label {
+    font-size: 18px;
+    color: #e6c67c;
+    margin-right: 12px;
+}
+
+.valk-gold-val {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: #ffd700;
+}
+
+.valk-shop-panel {
+    position: absolute;
+    left: 160px;
+    right: 160px;
+    top: 28px;
+    bottom: 92px;
+    flex-direction: row;
+    padding: 20px;
+    background-color: rgba(14, 18, 26, 0.94);
+    border-width: 2px;
+    border-color: #4f6f8f;
+    border-radius: 8px;
+}
+
+.valk-shop-actions-col {
+    width: 260px;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-right: 18px;
+    flex-shrink: 0;
+}
+
+.valk-shop-list-col {
+    flex-grow: 1;
+    flex-direction: column;
+    margin-left: 10px;
+    min-width: 0;
+}
+
+.valk-shop-item-card {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px;
+    margin-bottom: 8px;
+    background-color: #18202c;
+    border-width: 1px;
+    border-color: #4f6f8f;
+    border-radius: 5px;
+}
+
+.valk-shop-item-img {
+    width: 72px;
+    height: 72px;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.valk-shop-item-meta {
+    flex-grow: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.valk-shop-price {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: #ffd700;
+}
+
+.valk-skill-panel {
+    width: 1200px;
+    height: 820px;
+    max-width: 95%;
+    max-height: 92%;
+}
+
+.valk-skill-heroes-row {
+    flex-direction: row;
+    justify-content: center;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+}
+
+.valk-skill-hero-btn {
+    width: 104px;
+    height: 104px;
+    margin: 0 10px 0 10px;
+    padding: 4px;
+    background-color: #161c26;
+    border-width: 2px;
+    border-color: #4f6f8f;
+    border-radius: 6px;
+}
+
+.valk-skill-hero-btn--active {
+    border-color: #ffd700;
+}
+
+.valk-skill-xp-badge {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    min-width: 30px;
+    height: 28px;
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: #5ce1e6;
+    background-color: rgba(10, 12, 18, 0.92);
+    border-width: 1px;
+    border-color: #5ce1e6;
+    border-radius: 4px;
+    -unity-text-align: middle-center;
+}
+
+.valk-skill-tier-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 8px;
+    background-color: #141923;
+    border-width: 1px;
+    border-color: #4f6f8f;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.valk-skill-tier-num {
+    width: 48px;
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: #8cb8e8;
+    -unity-text-align: middle-center;
+    flex-shrink: 0;
+}
+
+.valk-skill-btn {
+    min-width: 180px;
+    height: 76px;
+    margin: 0 8px 0 8px;
+    white-space: normal;
+}
+
+.valk-startitems-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.valk-startitems-card {
+    width: 190px;
+    margin: 8px;
+    flex-direction: column;
+    align-items: center;
+}
+
+.valk-startitems-img {
+    width: 160px;
+    height: 160px;
+    border-width: 1px;
+    border-color: #6b5835;
+    border-radius: 5px;
+    margin-bottom: 6px;
+}
+
+.valk-minimap {
+    position: absolute;
+    right: 16px;
+    top: 78px;
+    width: 340px;
+    height: 270px;
+    background-color: rgba(12, 14, 20, 0.88);
+    border-width: 1px;
+    border-color: #888888;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.valk-puzzle-panel {
+    width: 1080px;
+    max-width: 94%;
+    max-height: 92%;
+    padding: 24px 30px 22px 30px;
+}
+
+.valk-puzzle-hint {
+    font-size: 16px;
+    color: #c4bfb5;
+    -unity-text-align: middle-center;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+}
+
+.valk-puzzle-hint--solved {
+    color: #66e082;
+}
+
+.valk-puzzle-stats-row {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    margin-top: 12px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.valk-puzzle-stat {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 14px 0 14px;
+}
+
+.valk-puzzle-stat-lbl {
+    font-size: 16px;
+    color: #b8b4aa;
+    margin-right: 8px;
+}
+
+.valk-puzzle-stat-val {
+    min-width: 48px;
+    height: 36px;
+    font-size: 18px;
+    color: #f0ece1;
+    background-color: #141923;
+    border-width: 1px;
+    border-color: #6b5835;
+    border-radius: 4px;
+    -unity-text-align: middle-center;
+    padding: 0 8px 0 8px;
+}
+
+.valk-puzzle-code-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.valk-puzzle-sym-grid {
+    flex-direction: column;
+}
+
+.valk-puzzle-sym-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.valk-puzzle-sym-btn {
+    width: 56px;
+    height: 56px;
+    min-width: 0;
+    margin-right: 8px;
+    padding: 4px;
+    background-color: #e0d1ad;
+    border-width: 2px;
+    border-color: #d4af37;
+    border-radius: 5px;
+    font-size: 20px;
+    color: #111111;
+}
+
+.valk-puzzle-slot-empty {
+    width: 56px;
+    height: 56px;
+    margin-right: 8px;
+    background-color: #141923;
+    border-width: 2px;
+    border-color: #5a5243;
+    border-radius: 5px;
+}
+
+.valk-puzzle-code-scroll {
+    height: 330px;
+    background-color: #12161f;
+    border-width: 1px;
+    border-color: #6b5835;
+    border-radius: 5px;
+    padding: 10px;
+}
+
+.valk-puzzle-guess-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+}
+
+.valk-puzzle-feedback-badge {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    -unity-text-align: middle-center;
+    background-color: #1c222e;
+    border-width: 2px;
+    border-radius: 5px;
+    margin-right: 6px;
+}
+
+.valk-puzzle-center-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.valk-puzzle-sidebar {
+    flex-direction: column;
+    align-items: center;
+    margin-left: 28px;
+}
+
+.valk-puzzle-badge {
+    padding: 6px 12px 6px 12px;
+    font-size: 16px;
+    -unity-font-style: bold;
+    background-color: #1c222e;
+    border-width: 2px;
+    border-color: #d4af37;
+    border-radius: 5px;
+    color: #e6c67c;
+    -unity-text-align: middle-center;
+}
+
+.valk-puzzle-tower-col {
+    width: 260px;
+    height: 420px;
+    margin: 0 8px 0 8px;
+    flex-direction: column-reverse;
+    align-items: center;
+    padding-bottom: 14px;
+    border-width: 2px;
+    border-color: #6b5835;
+    border-radius: 6px;
+    background-color: #141923;
+}
+
+.valk-puzzle-tower-col--active {
+    border-color: #d4af37;
+}
+
+.valk-puzzle-tower-disk {
+    height: 44px;
+    margin-bottom: 8px;
+    border-width: 2px;
+    border-color: #d4af37;
+    border-radius: 5px;
+}

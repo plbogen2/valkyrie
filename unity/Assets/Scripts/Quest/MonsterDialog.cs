@@ -1,7 +1,7 @@
-﻿using UnityEngine;
-using System.Collections;
-using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+﻿using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 // Class for creation of monster selection options
 public class MonsterDialog
@@ -13,150 +13,109 @@ public class MonsterDialog
     private readonly StringKey INFORMATION = new StringKey("val", "INFORMATION");
     private readonly StringKey UNIQUE_DEFEATED = new StringKey("val", "UNIQUE_DEFEATED");
 
-    // Constuct the button list
     public MonsterDialog(Quest.Monster m)
     {
         monster = m;
         CreateWindow();
     }
 
-    // Draw items
     public virtual void CreateWindow()
     {
-        Game game = Game.Get();
-        // Count the monster number
-        int index = 0;
-        for (int i = 0; i < game.CurrentQuest.monsters.Count; i++)
-        {
-            if (game.CurrentQuest.monsters[i] == monster)
-            {
-                index = i;
-            }
-        }
+        UIDocumentHost.ClearModals();
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        // Work out where on the screen to display
-        float offset = (index + 0.1f - game.monsterCanvas.offset) * (MonsterCanvas.monsterSize + 0.5f);
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        if (GameObject.FindGameObjectWithTag(Game.ACTIVATION) != null)
-        {
-            offset += 2.8f;
-        }
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-setwindow-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
-        UIElement ui = new UIElement();
-        ui.SetLocation(UIScaler.GetRight(-10.5f - MonsterCanvas.monsterSize), offset, 10, 2);
-        ui.SetText(INFORMATION);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(Info);
-        new UIElementBorder(ui);
-        offset += 2.5f;
+        panel.Add(BuildBtn(INFORMATION.Translate(), Info));
+
         if (GameObject.FindGameObjectWithTag(Game.ACTIVATION) == null)
         {
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetRight(-10.5f - MonsterCanvas.monsterSize), offset, 10, 2);
-            ui.SetText(FORCE_ACTIVATE);
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(Activate);
-            new UIElementBorder(ui);
-            offset += 2.5f;
-
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetRight(-10.5f - MonsterCanvas.monsterSize), offset, 10, 2);
-            ui.SetText(DEFEATED);
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(Defeated);
-            new UIElementBorder(ui);
-            offset += 2.5f;
+            panel.Add(BuildBtn(FORCE_ACTIVATE.Translate(), Activate));
+            panel.Add(BuildBtn(DEFEATED.Translate(), Defeated));
             if (monster.unique)
             {
-                // If there is a unique option the offset needs to be increased
-                ui = new UIElement();
-                ui.SetLocation(UIScaler.GetRight(-10.5f - MonsterCanvas.monsterSize), offset, 10, 3);
-                ui.SetText(UNIQUE_DEFEATED);
-                ui.SetFontSize(UIScaler.GetMediumFont());
-                ui.SetButton(UniqueDefeated);
-                new UIElementBorder(ui);
-                offset += 3.5f;
+                panel.Add(BuildBtn(UNIQUE_DEFEATED.Translate(), UniqueDefeated));
             }
         }
-        // FIXME: This doesn't fit if there is a unique monster in the last space
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetRight(-10.5f - MonsterCanvas.monsterSize), offset, 10, 2);
-        ui.SetText(CommonStringKeys.CANCEL);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(OnCancel);
-        new UIElementBorder(ui);
+
+        Button cancelBtn = BuildBtn(CommonStringKeys.CANCEL.Translate(), OnCancel);
+        cancelBtn.AddToClassList("valk-btn-danger");
+        cancelBtn.AddToClassList("valk-gamemenu-btn-last");
+        panel.Add(cancelBtn);
     }
 
-    // Monster Information
+    private static Button BuildBtn(string text, System.Action onClick)
+    {
+        Button btn = new Button(onClick);
+        btn.text = text;
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList("valk-setwindow-btn");
+        return btn;
+    }
+
     public void Info()
     {
         Destroyer.Dialog();
         new InfoDialog(monster);
     }
 
-    // Force Activation
     public void Activate()
     {
         Game game = Game.Get();
-        // Save to undo stack
+        Destroyer.Dialog();
         game.CurrentQuest.Save();
         game.roundControl.ActivateMonster(monster);
     }
 
-    // Defeated monsters
     public void Defeated()
     {
         Destroyer.Dialog();
         Game game = Game.Get();
-        // Save to undo stack
         game.CurrentQuest.Save();
-        // Remove this monster group
         game.CurrentQuest.monsters.Remove(monster);
         updateDisplay();
 
         game.CurrentQuest.vars.SetValue("#monsters", game.CurrentQuest.monsters.Count);
-
         game.audioControl.PlayTrait("defeated");
-        
-        TriggerDefeatedEvents(game, "Defeated");
 
-        // If unique trigger defeated unique event
+        TriggerDefeatedEvents(game, "Defeated");
         if (monster.unique)
         {
             TriggerDefeatedEvents(game, "DefeatedUnique");
         }
     }
 
-    // Unique Defeated (others still around)
     public void UniqueDefeated()
     {
         Game game = Game.Get();
         Destroyer.Dialog();
-        // Add to undo stack
         game.CurrentQuest.Save();
-        // Monster is no longer unique
         monster.unique = false;
         monster.healthMod = 0;
         game.monsterCanvas.UpdateList();
-        // Trigger unique defeated event
         TriggerDefeatedEvents(game, "DefeatedUnique");
     }
 
     private void TriggerDefeatedEvents(Game game, string eventType)
     {
-        // Trigger defeated event by monster type
         game.CurrentQuest.eManager.EventTriggerType(eventType + monster.monsterData.sectionName);
-        // Trigger defeated event by spawn name
         game.CurrentQuest.eManager.EventTriggerType(eventType + monster.spawnEventName);
     }
 
-    // Cancel cleans up
     public void OnCancel()
     {
         Destroyer.Dialog();
     }
 
-    // Update the list of monsters
     public void updateDisplay()
     {
         Game game = Game.Get();

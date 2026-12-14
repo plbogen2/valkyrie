@@ -1,10 +1,9 @@
-﻿using UnityEngine;
-using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+﻿using Assets.Scripts.Content;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 public class PuzzleSlideWindow
 {
-
     public EventManager.Event eventData;
     QuestData.Puzzle questPuzzle;
     public PuzzleSlide puzzle;
@@ -33,81 +32,198 @@ public class PuzzleSlideWindow
     public void CreateWindow()
     {
         Destroyer.Dialog();
-        UIThemePalette theme = UITheme.Current;
-        Assets.Scripts.UI.Widgets.UIWidgets.Panel(UIScaler.GetHCenter(-15.5f), 0.5f, 31f, 26.8f, "Sliding Block");
-        UIElement ui;
+        PuzzleWindowShell.Mount("Sliding Block", out VisualElement body, out VisualElement footer);
+        if (body == null) return;
 
-        // Puzzle goes here
-        GameObject background = new GameObject("puzzleContent");
-        background.tag = Game.DIALOG;
-        RectTransform transBg = background.AddComponent<RectTransform>();
-        background.transform.SetParent(Game.Get().uICanvas.transform);
-        transBg.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, UIScaler.GetPixelsPerUnit() * 2.5f, 18f * UIScaler.GetPixelsPerUnit());
-        transBg.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, UIScaler.GetHCenter(-12f) * UIScaler.GetPixelsPerUnit(), 24f * UIScaler.GetPixelsPerUnit());
+        Game game = Game.Get();
+        Font iconFont = game.gameType is MoMGameType ? game.gameType.GetFont() : null;
 
-        DrawSlideFrame(background.transform);
+        VisualElement centerRow = new VisualElement();
+        centerRow.AddToClassList("valk-puzzle-center-row");
+        body.Add(centerRow);
+
+        const float cell = 84f;
+        const float boardSize = cell * 6f;
+
+        VisualElement board = new VisualElement();
+        board.style.width = boardSize;
+        board.style.height = boardSize;
+        board.style.backgroundColor = new Color(0.08f, 0.10f, 0.14f, 1f);
+        DrawSlideFrame(board, cell);
+        centerRow.Add(board);
 
         foreach (PuzzleSlide.Block b in puzzle.puzzle)
         {
-            CreateBlock(b, transBg, b.target);
+            CreateBlock(b, board, cell);
         }
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(6.5f), 3, 7, 2);
-        ui.SetText(new StringKey("val","X_COLON",CommonStringKeys.SKILL), theme.MutedInk);
-        ui.SetBGColor(Color.clear);
-        ui.SetFontSize(UIScaler.GetSmallFont());
+        VisualElement sidebar = new VisualElement();
+        sidebar.AddToClassList("valk-puzzle-sidebar");
+        centerRow.Add(sidebar);
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(8.5f), 5, 3, 2);
-        ui.SetText(EventManager.OutputSymbolReplace(questPuzzle.skill), theme.Accent);
-        ui.SetBGColor(theme.Surface);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        new UIElementBorder(ui, theme.BorderDefault);
+        sidebar.Add(PuzzleWindowShell.BuildStatBadge(
+            new StringKey("val", "X_COLON", CommonStringKeys.SKILL).Translate(),
+            EventManager.OutputSymbolReplace(questPuzzle.skill),
+            iconFont));
+        sidebar.Add(PuzzleWindowShell.BuildStatBadge(
+            new StringKey("val", "X_COLON", CommonStringKeys.MOVES).Translate(),
+            (puzzle.moves - lastMoves).ToString()));
+        sidebar.Add(PuzzleWindowShell.BuildStatBadge(
+            new StringKey("val", "X_COLON", CommonStringKeys.TOTAL_MOVES).Translate(),
+            puzzle.moves.ToString()));
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(6.5f), 12.5f, 7, 2);
-        ui.SetText(new StringKey("val","X_COLON",CommonStringKeys.MOVES), theme.MutedInk);
-        ui.SetBGColor(Color.clear);
-        ui.SetFontSize(UIScaler.GetSmallFont());
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(8.5f), 14.5f, 3, 2);
-        ui.SetText((puzzle.moves - lastMoves).ToString(), theme.PrimaryInk);
-        ui.SetBGColor(theme.Surface);
-        ui.SetFontSize(UIScaler.GetSmallFont());
-        new UIElementBorder(ui, theme.BorderDefault);
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(6.5f), 17, 7, 2);
-        ui.SetText(new StringKey("val","X_COLON",CommonStringKeys.TOTAL_MOVES), theme.MutedInk);
-        ui.SetBGColor(Color.clear);
-        ui.SetFontSize(UIScaler.GetSmallFont());
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(8.5f), 19, 3, 2);
-        ui.SetText(puzzle.moves.ToString(), theme.PrimaryInk);
-        ui.SetBGColor(theme.Surface);
-        ui.SetFontSize(UIScaler.GetSmallFont());
-        new UIElementBorder(ui, theme.BorderDefault);
-
-        Assets.Scripts.UI.Widgets.UIWidgets.Button(
-            UIScaler.GetHCenter(-13f),
-            23.5f,
-            8f,
-            2.0f,
-            CommonStringKeys.CLOSE.Translate(),
-            puzzle.Solved() ? null : (UnityEngine.Events.UnityAction)Close,
-            Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Destructive);
-
-        Assets.Scripts.UI.Widgets.UIWidgets.Button(
-            UIScaler.GetHCenter(5f),
-            23.5f,
-            8f,
-            2.0f,
+        footer.Add(PuzzleWindowShell.BuildFooterButton(CommonStringKeys.CLOSE.Translate(), !puzzle.Solved(), false, true, Close));
+        footer.Add(PuzzleWindowShell.BuildFooterButton(
             eventData.GetButtons()[0].GetLabel().Translate(),
-            puzzle.Solved() ? (UnityEngine.Events.UnityAction)Finished : null,
-            puzzle.Solved() ? Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Primary : Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
+            puzzle.Solved(),
+            puzzle.Solved(),
+            false,
+            Finished));
+    }
+
+    private static void DrawSlideFrame(VisualElement board, float cell)
+    {
+        Color borderCol = new Color(0.55f, 0.43f, 0.20f, 1f);
+        const float thick = 3f;
+
+        AddFrameLine(board, -thick, -thick, cell * 6f + thick * 2f, thick, borderCol); // top
+        AddFrameLine(board, -thick, cell * 6f, cell * 6f + thick * 2f, thick, borderCol); // bottom
+        AddFrameLine(board, -thick, -thick, thick, cell * 6f + thick * 2f, borderCol); // left
+        // Right side with exit gap at row 2..3
+        AddFrameLine(board, cell * 6f, -thick, thick, cell * 2f + thick, borderCol);
+        AddFrameLine(board, cell * 6f, cell * 3f, thick, cell * 3f + thick, borderCol);
+    }
+
+    private static void AddFrameLine(VisualElement parent, float x, float y, float w, float h, Color col)
+    {
+        VisualElement line = new VisualElement();
+        line.pickingMode = PickingMode.Ignore;
+        line.style.position = Position.Absolute;
+        line.style.left = x;
+        line.style.top = y;
+        line.style.width = w;
+        line.style.height = h;
+        line.style.backgroundColor = col;
+        parent.Add(line);
+    }
+
+    private void CreateBlock(PuzzleSlide.Block block, VisualElement board, float cell)
+    {
+        VisualElement el = new VisualElement();
+        el.style.position = Position.Absolute;
+        el.style.left = block.xpos * cell + 2f;
+        el.style.top = block.ypos * cell + 2f;
+        el.style.width = (block.xlen + 1) * cell - 4f;
+        el.style.height = (block.ylen + 1) * cell - 4f;
+
+        Color borderCol = block.target ? new Color(0.90f, 0.35f, 0.35f, 1f) : new Color(0.83f, 0.69f, 0.22f, 1f);
+        el.style.borderTopWidth = 2;
+        el.style.borderBottomWidth = 2;
+        el.style.borderLeftWidth = 2;
+        el.style.borderRightWidth = 2;
+        el.style.borderTopColor = borderCol;
+        el.style.borderBottomColor = borderCol;
+        el.style.borderLeftColor = borderCol;
+        el.style.borderRightColor = borderCol;
+
+        Sprite woodSprite = PuzzleTextures.GetWoodBlockSprite(block.target);
+        if (woodSprite != null)
+        {
+            el.style.backgroundImage = new StyleBackground(woodSprite);
+        }
+        else
+        {
+            el.style.backgroundColor = block.target ? new Color(0.55f, 0.16f, 0.16f, 1f) : new Color(0.32f, 0.24f, 0.16f, 1f);
+        }
+
+        if (!puzzle.Solved())
+        {
+            bool dragging = false;
+            Vector2 pointerStart = Vector2.zero;
+            float baseLeft = block.xpos * cell + 2f;
+            float baseTop = block.ypos * cell + 2f;
+
+            el.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                if (evt.button != 0) return;
+                dragging = true;
+                pointerStart = evt.position;
+                el.CapturePointer(evt.pointerId);
+                evt.StopPropagation();
+            });
+
+            el.RegisterCallback<PointerMoveEvent>(evt =>
+            {
+                if (!dragging) return;
+                if (block.rotation)
+                {
+                    float minY = GetNegativeLimit(block) * cell + 2f;
+                    float maxY = GetPositiveLimit(block) * cell + 2f;
+                    float nextY = Mathf.Clamp(baseTop + (evt.position.y - pointerStart.y), minY, maxY);
+                    el.style.top = nextY;
+                }
+                else
+                {
+                    float minX = GetNegativeLimit(block) * cell + 2f;
+                    float maxX = GetPositiveLimit(block) * cell + 2f;
+                    float nextX = Mathf.Clamp(baseLeft + (evt.position.x - pointerStart.x), minX, maxX);
+                    el.style.left = nextX;
+                }
+            });
+
+            el.RegisterCallback<PointerUpEvent>(evt =>
+            {
+                if (!dragging) return;
+                dragging = false;
+                if (el.HasPointerCapture(evt.pointerId)) el.ReleasePointer(evt.pointerId);
+
+                int newX = Mathf.RoundToInt((el.resolvedStyle.left - 2f) / cell);
+                int newY = Mathf.RoundToInt((el.resolvedStyle.top - 2f) / cell);
+                if (newX != block.xpos || newY != block.ypos)
+                {
+                    puzzle.moves++;
+                    block.xpos = newX;
+                    block.ypos = newY;
+                }
+                CreateWindow();
+            });
+        }
+
+        board.Add(el);
+    }
+
+    private int GetNegativeLimit(PuzzleSlide.Block block)
+    {
+        int posx = block.xpos;
+        int posy = block.ypos;
+
+        do
+        {
+            if (block.rotation) posy--;
+            else posx--;
+        } while (PuzzleSlide.Empty(puzzle.puzzle, posx, posy));
+
+        if (block.rotation) return posy + 1;
+        if (block.target && posx == 4) return 6;
+        return posx + 1;
+    }
+
+    private int GetPositiveLimit(PuzzleSlide.Block block)
+    {
+        int posx = block.xpos;
+        int posy = block.ypos;
+
+        if (block.rotation) posy += block.ylen + 1;
+        else posx += block.xlen + 1;
+
+        while (PuzzleSlide.Empty(puzzle.puzzle, posx, posy))
+        {
+            if (block.rotation) posy++;
+            else posx++;
+        }
+
+        if (block.rotation) return posy - (1 + block.ylen);
+        return posx - (1 + block.xlen);
     }
 
     public void Close()
@@ -120,7 +236,6 @@ public class PuzzleSlideWindow
         }
         game.CurrentQuest.puzzle.Add(questPuzzle.sectionName, puzzle);
 
-        game.CurrentQuest.eManager.currentEvent = null;
         game.CurrentQuest.eManager.currentEvent = null;
         game.CurrentQuest.eManager.TriggerEvent();
     }
@@ -135,250 +250,5 @@ public class PuzzleSlideWindow
         }
 
         game.CurrentQuest.eManager.EndEvent();
-    }
-
-    public void DrawSlideFrame(Transform trans, float scale = 3f)
-    {
-        GameObject[] bLine = new GameObject[8];
-        // create 4 lines
-        for (int i = 0; i < 8; i++)
-        {
-            bLine[i] = new GameObject("PuzzleFrame" + i);
-            bLine[i].tag = Game.DIALOG;
-            bLine[i].AddComponent<RectTransform>();
-            bLine[i].AddComponent<CanvasRenderer>();
-            bLine[i].transform.SetParent(trans);
-            UnityEngine.UI.Image blImage = bLine[i].AddComponent<UnityEngine.UI.Image>();
-            blImage.color = UITheme.Current.BorderDefault;
-        }
-
-        // Set the thickness of the lines
-        float thick = 0.05f * UIScaler.GetPixelsPerUnit();
-
-        bLine[0].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Bottom, -thick, thick);
-        bLine[0].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, -thick, (scale * 6f * UIScaler.GetPixelsPerUnit()) + (2 * thick));
-
-        bLine[1].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, -thick, thick);
-        bLine[1].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, -thick, (scale * 6f * UIScaler.GetPixelsPerUnit()) + (2 * thick));
-
-        bLine[2].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, -thick, thick);
-        bLine[2].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, -thick, (scale * 6f * UIScaler.GetPixelsPerUnit()) + (2 * thick));
-
-        bLine[3].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Right, (scale * 2f * UIScaler.GetPixelsPerUnit()) - thick, thick);
-        bLine[3].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, -thick, (scale * 2f * UIScaler.GetPixelsPerUnit()) + thick);
-
-        bLine[4].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Right, (scale * 2f * UIScaler.GetPixelsPerUnit()) - thick, thick);
-        bLine[4].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Bottom, -thick, (scale * 3f * UIScaler.GetPixelsPerUnit()) + thick);
-
-        bLine[5].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Right, -thick, thick);
-        bLine[5].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, (scale * 2f * UIScaler.GetPixelsPerUnit()) - thick, (scale * UIScaler.GetPixelsPerUnit()) + (2 * thick));
-
-        bLine[6].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, (scale * 2f * UIScaler.GetPixelsPerUnit()) - thick, thick);
-        bLine[6].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Right, -thick, (scale * 2f * UIScaler.GetPixelsPerUnit()) + thick);
-
-        bLine[7].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Bottom, (scale * 3f * UIScaler.GetPixelsPerUnit()) - thick, thick);
-        bLine[7].GetComponent<RectTransform>().SetInsetAndSizeFromParentEdge(RectTransform.Edge.Right, -thick, (scale * 2f * UIScaler.GetPixelsPerUnit()) + thick);
-    }
-
-    public void CreateBlock(PuzzleSlide.Block block, RectTransform pos, bool target = false)
-    {
-        UIThemePalette theme = UITheme.Current;
-        Color borderColour = theme.BorderActive;
-        Color bgColour = theme.Elevated;
-
-        // Create object
-        GameObject blockGO = new GameObject("puzzleBlock");
-        if (block.target)
-        {
-            borderColour = theme.DestructiveInk;
-            bgColour = theme.DestructiveBg;
-        }
-        blockGO.tag = Game.DIALOG;
-
-        //Game game = Game.Get();
-        blockGO.transform.SetParent(pos);
-
-        RectTransform transBg = blockGO.AddComponent<RectTransform>();
-        transBg.pivot = Vector2.up;
-        transBg.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, (block.ypos * 3f * UIScaler.GetPixelsPerUnit()) + 0.1f, ((block.ylen + 1) * 3f * UIScaler.GetPixelsPerUnit()) - 0.2f);
-        transBg.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, (block.xpos * 3f * UIScaler.GetPixelsPerUnit()) + 0.1f, ((block.xlen + 1) * 3f * UIScaler.GetPixelsPerUnit()) - 0.2f);
-        blockGO.AddComponent<CanvasRenderer>();
-
-        new UIElementBorder(blockGO.transform, transBg, Game.DIALOG, borderColour);
-
-        UnityEngine.UI.Image uiImage = blockGO.AddComponent<UnityEngine.UI.Image>();
-        uiImage.sprite = PuzzleTextures.GetWoodBlockSprite(block.target);
-        uiImage.type = UnityEngine.UI.Image.Type.Sliced;
-        uiImage.color = Color.white;
-
-        BlockSlider slider = blockGO.AddComponent<BlockSlider>();
-        slider.block = block;
-        slider.win = this;
-    }
-}
-
-public class BlockSlider : MonoBehaviour
-{
-    public bool sliding = false;
-    public Vector2 mouseStart;
-    public Vector2 transStart;
-    public PuzzleSlide.Block block;
-    public PuzzleSlideWindow win;
-    RectTransform trans;
-
-    // Use this for initialization (called at creation)
-    void Start ()
-    {
-        trans = gameObject.GetComponent<RectTransform>();
-        // Get the image attached to this game object
-    }
-	
-	// Update is called once per frame
-	void Update ()
-    {
-        if (!sliding && !Input.GetMouseButtonDown(0))
-        {
-            return;
-        }
-        if (Input.GetMouseButtonDown(0))
-        {
-            if (Input.mousePosition.x < trans.position.x) return;
-            if (Input.mousePosition.y < trans.position.y - trans.rect.height) return;
-            if (Input.mousePosition.x > trans.position.x + trans.rect.width) return;
-            if (Input.mousePosition.y > trans.position.y) return;
-            sliding = true;
-            mouseStart = Input.mousePosition;
-            transStart = trans.anchoredPosition;
-        }
-
-        if (!sliding)
-        {
-            return;
-        }
-
-        if (block.rotation)
-        {
-            float yTarget = -transStart.y + mouseStart.y - Input.mousePosition.y;
-            float yTargetSq = yTarget / (3f * UIScaler.GetPixelsPerUnit());
-            int yLimit = GetNegativeLimit();
-            if (yTargetSq < yLimit)
-            {
-                yTargetSq = yLimit;
-            }
-            yLimit = GetPositiveLimit();
-            if (yTargetSq > yLimit)
-            {
-                yTargetSq = yLimit;
-            }
-            yTarget = (yTargetSq * 3f * UIScaler.GetPixelsPerUnit());
-            float nearestFit = (yTargetSq * 3f * UIScaler.GetPixelsPerUnit());
-            if (Mathf.Abs(yTarget - nearestFit) < (UIScaler.GetPixelsPerUnit() * 1f))
-            {
-                yTarget = nearestFit;
-            }
-            Vector3 pos = trans.anchoredPosition;
-            pos.y = -yTarget;
-            trans.anchoredPosition = pos;
-        }
-        else
-        {
-            float xTarget = transStart.x + Input.mousePosition.x - mouseStart.x;
-            float xTargetSq = xTarget / (3f * UIScaler.GetPixelsPerUnit());
-            int xLimit = GetNegativeLimit();
-            if (xTargetSq < xLimit)
-            {
-                xTargetSq = xLimit;
-            }
-            xLimit = GetPositiveLimit();
-            if (xTargetSq > xLimit)
-            {
-                xTargetSq = xLimit;
-            }
-            xTarget = xTargetSq * 3f * UIScaler.GetPixelsPerUnit();
-            float nearestFit = Mathf.Round(xTargetSq) * 3f * UIScaler.GetPixelsPerUnit();
-            if (Mathf.Abs(xTarget - nearestFit) < (UIScaler.GetPixelsPerUnit() * 1f))
-            {
-                xTarget = nearestFit;
-            }
-            Vector3 pos = trans.anchoredPosition;
-            pos.x = xTarget;
-            trans.anchoredPosition = pos;
-        }
-
-        if (!Input.GetMouseButton(0))
-        {
-            sliding = false;
-            int newXPos = Mathf.RoundToInt(trans.anchoredPosition.x / (3f * UIScaler.GetPixelsPerUnit()));
-            int newYPos = Mathf.RoundToInt(-trans.anchoredPosition.y / (3f * UIScaler.GetPixelsPerUnit()));
-            if (newXPos != block.xpos || newYPos != block.ypos)
-            {
-                win.puzzle.moves++;
-                block.xpos = newXPos;
-                block.ypos = newYPos;
-            }
-            // Update
-            win.CreateWindow();
-        }
-    }
-
-    public int GetNegativeLimit()
-    {
-        int posx = block.xpos;
-        int posy = block.ypos;
-
-        do
-        {
-            if (block.rotation)
-            {
-                posy--;
-            }
-            else
-            {
-                posx--;
-            }
-        } while (PuzzleSlide.Empty(win.puzzle.puzzle, posx, posy));
-
-        if (block.rotation)
-        {
-            return posy + 1;
-        }
-        if (block.target && posx == 4)
-        {
-            return 6;
-        }
-        return posx + 1;
-    }
-
-    public int GetPositiveLimit()
-    {
-        int posx = block.xpos;
-        int posy = block.ypos;
-
-        if (block.rotation)
-        {
-            posy += block.ylen + 1;
-        }
-        else
-        {
-            posx += block.xlen + 1;
-        }
-        
-        while (PuzzleSlide.Empty(win.puzzle.puzzle, posx, posy))
-        {
-            if (block.rotation)
-            {
-                posy++;
-            }
-            else
-            {
-                posx++;
-            }
-        }
-
-        if (block.rotation)
-        {
-            return posy - (1 + block.ylen);
-        }
-        return posx - (1 + block.xlen);
     }
 }

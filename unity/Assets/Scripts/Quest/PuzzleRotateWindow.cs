@@ -1,6 +1,6 @@
-using UnityEngine;
 using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 /// <summary>Interactive dialog window for PuzzleRotate.</summary>
 public class PuzzleRotateWindow
@@ -31,8 +31,8 @@ public class PuzzleRotateWindow
     public void CreateWindow()
     {
         Destroyer.Dialog();
-        UIThemePalette theme = UITheme.Current;
-        Assets.Scripts.UI.Widgets.UIWidgets.Panel(UIScaler.GetHCenter(-15.5f), 0.5f, 31f, 26.5f, "Dial Lock");
+        PuzzleWindowShell.Mount("Dial Lock", out VisualElement body, out VisualElement footer);
+        if (body == null) return;
 
         bool solved = puzzle.Solved();
         int alignedCount = 0;
@@ -47,28 +47,41 @@ public class PuzzleRotateWindow
                 ? "Align all notches to ▲ at top — linked gears also turn the next ring (" + alignedCount + "/" + puzzle.dialCount + ")"
                 : "Align all notches to ▲ at top (" + alignedCount + "/" + puzzle.dialCount + " aligned)");
 
-        UIElement hint = new UIElement();
-        hint.SetLocation(UIScaler.GetHCenter(-13.5f), 2.1f, 27f, 1.4f);
-        hint.SetText(hintText, solved ? theme.PositiveInk : theme.MutedInk);
-        hint.SetBGColor(Color.clear);
-        hint.SetFontSize(UIScaler.GetSmallFont());
+        Label hint = new Label(hintText);
+        hint.AddToClassList("valk-puzzle-hint");
+        if (solved) hint.AddToClassList("valk-puzzle-hint--solved");
+        body.Add(hint);
 
-        // Left side: concentric rotating rings + top alignment marker
-        float dialSize = 15.2f;
-        float dialX = UIScaler.GetHCenter(-13.8f);
-        float dialY = 5.2f;
+        VisualElement centerRow = new VisualElement();
+        centerRow.AddToClassList("valk-puzzle-center-row");
+        body.Add(centerRow);
 
-        UIElement topMarker = new UIElement();
-        topMarker.SetLocation(dialX + dialSize * 0.5f - 2.2f, dialY - 1.35f, 4.4f, 1.25f);
-        topMarker.SetText(solved ? "▼ LOCKED" : "▼ ALIGN", solved ? theme.PositiveInk : theme.Accent);
-        topMarker.SetBGColor(theme.Elevated);
-        topMarker.SetFontSize(UIScaler.GetSmallFont());
-        new UIElementBorder(topMarker, solved ? theme.PositiveInk : theme.BorderActive);
+        // Left: Dial
+        VisualElement dialCol = new VisualElement();
+        dialCol.style.flexDirection = FlexDirection.Column;
+        dialCol.style.alignItems = Align.Center;
+        centerRow.Add(dialCol);
+
+        Label topMarker = new Label(solved ? "▼ LOCKED" : "▼ ALIGN");
+        topMarker.AddToClassList("valk-puzzle-badge");
+        topMarker.style.marginBottom = 8;
+        if (solved) topMarker.style.color = new Color(0.28f, 0.85f, 0.42f, 1f);
+        dialCol.Add(topMarker);
+
+        const float dialSize = 400f;
+        VisualElement dialBox = new VisualElement();
+        dialBox.style.width = dialSize;
+        dialBox.style.height = dialSize;
+        dialBox.style.justifyContent = Justify.Center;
+        dialBox.style.alignItems = Align.Center;
+        dialCol.Add(dialBox);
 
         int count = Mathf.Max(1, puzzle.dialCount);
         float outerNorm = 0.48f;
         float innerMinNorm = 0.14f;
         float band = (outerNorm - innerMinNorm) / count;
+        Color positiveInk = new Color(0.28f, 0.85f, 0.42f, 1f);
+        Color accentInk = new Color(0.90f, 0.78f, 0.48f, 1f);
 
         for (int i = 0; i < puzzle.dialCount; i++)
         {
@@ -76,69 +89,67 @@ public class PuzzleRotateWindow
             float rOut = outerNorm - i * band;
             float rIn = rOut - band * 0.86f;
             Color fill = aligned ? new Color(0.16f, 0.28f, 0.20f, 0.98f) : new Color(0.18f, 0.16f, 0.14f, 0.98f);
-            Color rim = aligned ? theme.PositiveInk : new Color(0.58f, 0.48f, 0.28f, 1f);
-            Color notch = solved ? theme.PositiveInk : (aligned ? theme.PositiveInk : theme.Accent);
+            Color rim = aligned ? positiveInk : new Color(0.58f, 0.48f, 0.28f, 1f);
+            Color notch = solved ? positiveInk : (aligned ? positiveInk : accentInk);
 
             Texture2D ringTex = BuildRingTexture(384, rOut, rIn, puzzle.segments, puzzle.positions[i], fill, rim, notch);
-            UIElement ringUi = new UIElement();
-            ringUi.SetLocation(dialX, dialY, dialSize, dialSize);
-            ringUi.SetImage(ringTex);
+            Image ringImg = new Image();
+            ringImg.image = ringTex;
+            ringImg.scaleMode = ScaleMode.ScaleToFit;
+            ringImg.style.position = Position.Absolute;
+            ringImg.style.left = 0;
+            ringImg.style.top = 0;
+            ringImg.style.width = dialSize;
+            ringImg.style.height = dialSize;
+            dialBox.Add(ringImg);
         }
 
-        // Center solution hub
-        float hubSize = 2.6f;
-        UIElement hub = new UIElement();
-        hub.SetLocation(dialX + (dialSize - hubSize) * 0.5f, dialY + (dialSize - hubSize) * 0.5f, hubSize, hubSize);
-        hub.SetText(solved ? "★" : "◆", solved ? theme.PositiveInk : theme.Accent);
-        hub.SetBGColor(Color.clear);
-        hub.SetFontSize(UIScaler.GetMediumFont());
+        Label hub = new Label(solved ? "★" : "◆");
+        hub.style.fontSize = 36;
+        hub.style.color = solved ? positiveInk : accentInk;
+        hub.style.unityTextAlign = TextAnchor.MiddleCenter;
+        dialBox.Add(hub);
 
-        // Right side: ring control stack
-        float ctrlX = UIScaler.GetHCenter(2.8f);
-        float ctrlW = 10.8f;
-        float rowGap = 0.35f;
-        float rowH = Mathf.Min(2.7f, (15.2f - rowGap * (count - 1)) / count);
+        // Right: ring buttons
+        VisualElement ctrlCol = new VisualElement();
+        ctrlCol.AddToClassList("valk-puzzle-sidebar");
+        ctrlCol.style.minWidth = 280;
+        centerRow.Add(ctrlCol);
+
         for (int i = 0; i < puzzle.dialCount; i++)
         {
             int idx = i;
             bool aligned = puzzle.positions[i] == 0;
-            float ry = dialY + i * (rowH + rowGap);
             string ringName = GetRingName(i, puzzle.dialCount);
-
-            Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                ctrlX,
-                ry,
-                ctrlW,
-                rowH,
-                ringName + "  (" + puzzle.positions[i] + "/" + puzzle.segments + ")",
-                solved ? null : (UnityEngine.Events.UnityAction)delegate { puzzle.RotateDial(idx); CreateWindow(); },
-                aligned ? Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.ActiveTab : Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
+            Button btn = new Button(() =>
+            {
+                if (solved) return;
+                puzzle.RotateDial(idx);
+                CreateWindow();
+            });
+            btn.text = $"{ringName}  ({puzzle.positions[i]}/{puzzle.segments})";
+            btn.AddToClassList("valk-btn");
+            btn.AddToClassList("valk-setwindow-btn");
+            if (aligned) btn.AddToClassList("valk-qsel-sort-btn--active");
+            btn.SetEnabled(!solved);
+            ctrlCol.Add(btn);
         }
 
         if (!solved)
         {
-            Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                UIScaler.GetHCenter(-9.0f),
-                22.8f,
-                8.0f,
-                2.0f,
-                CommonStringKeys.RESET.Translate(),
-                delegate
-                {
-                    Game.Get().CurrentQuest.puzzle[questPuzzle.sectionName] = new PuzzleRotate(questPuzzle.puzzleLevel, questPuzzle.puzzleAltLevel);
-                    new PuzzleRotateWindow(eventData);
-                },
-                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
+            footer.Add(PuzzleWindowShell.BuildFooterButton(CommonStringKeys.RESET.Translate(), true, false, false, () =>
+            {
+                Game.Get().CurrentQuest.puzzle[questPuzzle.sectionName] = new PuzzleRotate(questPuzzle.puzzleLevel, questPuzzle.puzzleAltLevel);
+                new PuzzleRotateWindow(eventData);
+            }));
         }
 
-        Assets.Scripts.UI.Widgets.UIWidgets.Button(
-            solved ? UIScaler.GetHCenter(-4.5f) : UIScaler.GetHCenter(0.5f),
-            22.8f,
-            8.5f,
-            2.0f,
+        footer.Add(PuzzleWindowShell.BuildFooterButton(
             solved ? CommonStringKeys.FINISHED.Translate() : CommonStringKeys.CLOSE.Translate(),
-            delegate { Finish(solved); },
-            solved ? Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Primary : Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Destructive);
+            true,
+            solved,
+            !solved,
+            () => Finish(solved)));
     }
 
     private static string GetRingName(int index, int total)
@@ -181,7 +192,6 @@ public class PuzzleRotateWindow
                     continue;
                 }
 
-                // Angle in degrees clockwise from 12 o'clock (top)
                 float deg = Mathf.Atan2(dx, dy) * Mathf.Rad2Deg;
                 if (deg < 0f) deg += 360f;
 

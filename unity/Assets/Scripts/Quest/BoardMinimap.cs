@@ -1,6 +1,7 @@
 using System.Collections.Generic;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
-using Assets.Scripts.UI;
+using UnityEngine.UIElements;
 
 /// <summary>Toggleable corner minimap showing revealed tiles and tokens.</summary>
 public static class BoardMinimap
@@ -11,7 +12,7 @@ public static class BoardMinimap
     }
 
     private static bool isOpen;
-    private static GameObject minimapRoot;
+    private static VisualElement minimapRoot;
 
     public static void Toggle()
     {
@@ -29,7 +30,7 @@ public static class BoardMinimap
     {
         if (minimapRoot != null)
         {
-            Object.Destroy(minimapRoot);
+            minimapRoot.RemoveFromHierarchy();
             minimapRoot = null;
         }
         isOpen = false;
@@ -56,7 +57,7 @@ public static class BoardMinimap
     {
         Close();
         Game game = Game.Get();
-        if (game == null || game.uICanvas == null || game.CurrentQuest == null || game.CurrentQuest.boardItems == null)
+        if (game == null || game.CurrentQuest == null || game.CurrentQuest.boardItems == null)
         {
             return;
         }
@@ -79,47 +80,66 @@ public static class BoardMinimap
             return;
         }
 
-        minimapRoot = new GameObject("BoardMinimap", typeof(RectTransform));
-        minimapRoot.tag = Game.UIPHASE;
-        ConfigureRootRectTransform(minimapRoot.GetComponent<RectTransform>(), game.uICanvas.transform);
+        VisualElement hud = UIDocumentHost.GetHudLayer();
+        if (hud == null) return;
+
+        minimapRoot = new VisualElement();
+        minimapRoot.name = "valk-minimap";
+        minimapRoot.AddToClassList("valk-minimap");
+        UIDocumentHost.ApplyThemeClasses(minimapRoot);
+        hud.Add(minimapRoot);
 
         Rect worldBounds = ComputeWorldBounds(tiles);
-        float panelW = 10f;
-        float panelH = 8f;
-        float panelX = UIScaler.GetRight(-panelW - 0.5f);
-        float panelY = 2.5f;
+        const float miniW = 320f;
+        const float miniH = 250f;
+        Rect miniRect = new Rect(10f, 10f, miniW, miniH);
 
-        UIElement bg = new UIElement(Game.UIPHASE, minimapRoot.transform);
-        bg.SetLocation(panelX, panelY, panelW, panelH);
-        bg.SetBGColor(new Color(0.05f, 0.05f, 0.08f, 0.88f));
-        new UIElementBorder(bg, Color.gray);
-
-        Rect miniRect = new Rect(panelX + 0.5f, panelY + 0.5f, panelW - 1f, panelH - 1f);
         foreach (Quest.Tile t in tiles)
         {
             Vector2 pos = WorldToMinimap(t.qTile.location, worldBounds, miniRect);
             float w = (7f / worldBounds.width) * miniRect.width;
             float h = (7f / worldBounds.height) * miniRect.height;
-            UIElement tileBox = new UIElement(Game.UIPHASE, minimapRoot.transform);
-            tileBox.SetLocation(pos.x, pos.y, Mathf.Max(0.4f, w), Mathf.Max(0.4f, h));
-            tileBox.SetBGColor(new Color(0.25f, 0.35f, 0.45f, 0.85f));
+
             Vector2 center = t.qTile.location + new Vector2(3.5f, -3.5f);
-            tileBox.SetButton(delegate { CameraController.SetCamera(center); });
-            new UIElementBorder(tileBox, Color.white);
+            Button tileBox = new Button(() => CameraController.SetCamera(center));
+            tileBox.style.position = Position.Absolute;
+            tileBox.style.left = pos.x;
+            tileBox.style.top = pos.y;
+            tileBox.style.width = Mathf.Max(12f, w);
+            tileBox.style.height = Mathf.Max(12f, h);
+            tileBox.style.backgroundColor = new Color(0.25f, 0.35f, 0.45f, 0.85f);
+            tileBox.style.borderTopWidth = 1;
+            tileBox.style.borderBottomWidth = 1;
+            tileBox.style.borderLeftWidth = 1;
+            tileBox.style.borderRightWidth = 1;
+            tileBox.style.borderTopColor = Color.white;
+            tileBox.style.borderBottomColor = Color.white;
+            tileBox.style.borderLeftColor = Color.white;
+            tileBox.style.borderRightColor = Color.white;
+            tileBox.style.paddingLeft = 0;
+            tileBox.style.paddingRight = 0;
+            tileBox.style.paddingTop = 0;
+            tileBox.style.paddingBottom = 0;
+            minimapRoot.Add(tileBox);
         }
 
         foreach (Quest.Token tok in tokens)
         {
             Vector2 pos = WorldToMinimap(tok.qToken.location, worldBounds, miniRect);
-            UIElement dot = new UIElement(Game.UIPHASE, minimapRoot.transform);
-            dot.SetLocation(pos.x - 0.15f, pos.y - 0.15f, 0.3f, 0.3f);
             bool isInvestigator = tok.qToken.tokenName != null && tok.qToken.tokenName.Contains("Investigator");
-            dot.SetBGColor(isInvestigator ? Color.cyan : Color.yellow);
-            UnityEngine.UI.Image dotImg = dot.GetRectTransform().GetComponent<UnityEngine.UI.Image>();
-            if (dotImg != null)
-            {
-                dotImg.raycastTarget = false;
-            }
+            VisualElement dot = new VisualElement();
+            dot.pickingMode = PickingMode.Ignore;
+            dot.style.position = Position.Absolute;
+            dot.style.left = pos.x - 4f;
+            dot.style.top = pos.y - 4f;
+            dot.style.width = 8f;
+            dot.style.height = 8f;
+            dot.style.borderTopLeftRadius = 4f;
+            dot.style.borderTopRightRadius = 4f;
+            dot.style.borderBottomLeftRadius = 4f;
+            dot.style.borderBottomRightRadius = 4f;
+            dot.style.backgroundColor = isInvestigator ? Color.cyan : Color.yellow;
+            minimapRoot.Add(dot);
         }
 
         isOpen = true;

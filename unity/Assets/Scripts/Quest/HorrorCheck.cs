@@ -1,11 +1,12 @@
-using UnityEngine;
-using System.Collections;
 using System.Collections.Generic;
 using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
-// Window with Investigator evade information
-public class HorrorCheck {
+// Window with Investigator horror check information
+public class HorrorCheck
+{
     public HorrorCheck(Quest.Monster m)
     {
         Game game = Game.Get();
@@ -52,25 +53,46 @@ public class HorrorCheck {
     protected void Draw(HorrorData horror, Quest.Monster m)
     {
         Game game = Game.Get();
-        // If a dialog window is open we force it closed (this shouldn't happen)
-        foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.DIALOG))
-            Object.Destroy(go);
+        Destroyer.Dialog();
 
         string text = horror.text.Translate().Replace("{0}", m.monsterData.name.Translate());
-        UIElement ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-14), 0.5f, 28, 8);
-        ui.SetText(text);
-        new UIElementBorder(ui);
-
         game.CurrentQuest.log.Add(new Quest.LogEntry(text.Replace("\n", "\\n")));
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-6f), 9, 12, 2);
-        ui.SetText(CommonStringKeys.FINISHED);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(Destroyer.Dialog);
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        MonsterDialogMoM.DrawMonster(m, true);
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
+
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-activate-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
+
+        VisualElement row = new VisualElement();
+        row.AddToClassList("valk-monster-modal-row");
+        panel.Add(row);
+
+        row.Add(MonsterDialogMoM.BuildMonsterCard(m, true, () => Draw(horror, m)));
+
+        VisualElement rightCol = new VisualElement();
+        rightCol.style.flexGrow = 1;
+        rightCol.style.flexDirection = FlexDirection.Column;
+        row.Add(rightCol);
+
+        VisualElement box = new VisualElement();
+        box.AddToClassList("valk-activate-box");
+        Label boxLbl = new Label(text);
+        boxLbl.AddToClassList("valk-about-body");
+        box.Add(boxLbl);
+        rightCol.Add(box);
+
+        Button doneBtn = new Button(Destroyer.Dialog);
+        doneBtn.text = CommonStringKeys.FINISHED.Translate();
+        doneBtn.AddToClassList("valk-btn");
+        doneBtn.AddToClassList("valk-btn-primary");
+        rightCol.Add(doneBtn);
     }
 }

@@ -1,12 +1,13 @@
-using UnityEngine;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 // Window with Investigator evade information
-public class InvestigatorEvade {
+public class InvestigatorEvade
+{
     Quest.Monster m;
     string text;
 
@@ -45,9 +46,7 @@ public class InvestigatorEvade {
         if (evades.Count > 0)
         {
             text = evades[Random.Range(0, evades.Count)].text.Translate().Replace("{0}", m.monsterData.name.Translate());
-
             game.CurrentQuest.log.Add(new Quest.LogEntry(text.Replace("\n", "\\n")));
-
             Draw();
         }
     }
@@ -55,26 +54,43 @@ public class InvestigatorEvade {
     public void Draw()
     {
         Destroyer.Dialog();
-        UIElement ui = new UIElement();
-        ui.SetLocation(10, 0.5f, UIScaler.GetWidthUnits() - 20, 8);
-        ui.SetText(text);
-        new UIElementBorder(ui);
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-6f), 9, 12, 2);
-        if (m.damage == m.GetHealth())
-        {
-            ui.SetText(CommonStringKeys.FINISHED, Color.grey);
-            new UIElementBorder(ui, Color.grey);
-        }
-        else
-        {
-            ui.SetText(CommonStringKeys.FINISHED);
-            ui.SetButton(Destroyer.Dialog);
-            new UIElementBorder(ui);
-        }
-        ui.SetFontSize(UIScaler.GetMediumFont());
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        MonsterDialogMoM.DrawMonster(m, true);
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
+
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-activate-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
+
+        VisualElement row = new VisualElement();
+        row.AddToClassList("valk-monster-modal-row");
+        panel.Add(row);
+
+        row.Add(MonsterDialogMoM.BuildMonsterCard(m, true, Draw));
+
+        VisualElement rightCol = new VisualElement();
+        rightCol.style.flexGrow = 1;
+        rightCol.style.flexDirection = FlexDirection.Column;
+        row.Add(rightCol);
+
+        VisualElement box = new VisualElement();
+        box.AddToClassList("valk-activate-box");
+        Label boxLbl = new Label(text);
+        boxLbl.AddToClassList("valk-about-body");
+        box.Add(boxLbl);
+        rightCol.Add(box);
+
+        Button doneBtn = new Button(Destroyer.Dialog);
+        doneBtn.text = CommonStringKeys.FINISHED.Translate();
+        doneBtn.AddToClassList("valk-btn");
+        doneBtn.AddToClassList("valk-btn-primary");
+        doneBtn.SetEnabled(m.damage != m.GetHealth());
+        rightCol.Add(doneBtn);
     }
 }

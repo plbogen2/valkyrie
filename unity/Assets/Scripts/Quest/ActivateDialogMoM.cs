@@ -1,94 +1,79 @@
-﻿using UnityEngine;
-using System.Collections;
-using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+﻿using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
-// Window with Monster activation
+// Window with Monster activation (MoM)
 public class ActivateDialogMoM : ActivateDialog
 {
     private readonly StringKey MONSTER_ATTACKS = new StringKey("val", "MONSTER_ATTACKS");
 
-    // Create an activation window, if master is false then it is for minions
     public ActivateDialogMoM(Quest.Monster m) : base(m, true)
     {
     }
 
     override public void CreateWindow(bool singleStep = false)
     {
-        // If a dialog window is open we force it closed (this shouldn't happen)
-        foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.DIALOG))
-            Object.Destroy(go);
+        Destroyer.Dialog();
 
-        // ability box - name header
-        UIElement ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-9f), 0.5f, 18, 2);
-        ui.SetText(monster.monsterData.name);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        float offset = 2.5f;
+        VisualElement overlay = new VisualElement();
+        overlay.name = "valk-activation";
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
+
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-activate-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
+
+        VisualElement row = new VisualElement();
+        row.AddToClassList("valk-monster-modal-row");
+        panel.Add(row);
+
+        row.Add(MonsterDialogMoM.BuildMonsterCard(monster, true, () => CreateWindow(singleStep)));
+
+        VisualElement rightCol = new VisualElement();
+        rightCol.style.flexGrow = 1;
+        rightCol.style.flexDirection = FlexDirection.Column;
+        row.Add(rightCol);
+
+        Label titleLbl = new Label(monster.monsterData.name.Translate());
+        titleLbl.AddToClassList("valk-title");
+        rightCol.Add(titleLbl);
+
         if (monster.currentActivation.effect.Length > 0)
         {
-            // ability text
             string textKey = monster.currentActivation.effect.Replace("\\n", "\n");
-            // Add this to the log
             Game.Get().CurrentQuest.log.Add(new Quest.LogEntry(textKey.Replace("\n", "\\n")));
-            ui = new UIElement();
-            ui.SetLocation(10, offset, UIScaler.GetWidthUnits() - 20, 4);
-            ui.SetText(textKey);
-            new UIElementBorder(ui);
-            offset += 4.5f;
+
+            VisualElement effectBox = new VisualElement();
+            effectBox.AddToClassList("valk-activate-box");
+            Label effectLbl = new Label(textKey);
+            effectLbl.AddToClassList("valk-about-body");
+            effectBox.Add(effectLbl);
+            rightCol.Add(effectBox);
         }
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-9f), offset, 18, 2);
-        ui.SetText(MONSTER_ATTACKS);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(CreateAttackWindow);
-        new UIElementBorder(ui);
+        Button attackBtn = new Button(CreateAttackWindow);
+        attackBtn.text = MONSTER_ATTACKS.Translate();
+        attackBtn.AddToClassList("valk-btn");
+        attackBtn.AddToClassList("valk-setwindow-btn");
+        rightCol.Add(attackBtn);
 
-        offset += 2.5f;
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-9f), offset, 18, 2);
-        ui.SetText(monster.currentActivation.ad.moveButton);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(CreateMoveWindow);
-        new UIElementBorder(ui);
-
-        MonsterDialogMoM.DrawMonster(monster, true);
+        Button moveBtn = new Button(CreateMoveWindow);
+        moveBtn.text = monster.currentActivation.ad.moveButton.Translate();
+        moveBtn.AddToClassList("valk-btn");
+        moveBtn.AddToClassList("valk-setwindow-btn");
+        rightCol.Add(moveBtn);
     }
 
     public void CreateAttackWindow()
     {
-        Destroyer.Dialog();
-
-        // ability box - name header
-        UIElement ui = new UIElement();
-        ui.SetLocation(15, 0.5f, UIScaler.GetWidthUnits() - 30, 2);
-        ui.SetText(monster.monsterData.name);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        new UIElementBorder(ui);
-
-        float offset = 2.5f;
-        ui = new UIElement();
-        ui.SetLocation(10, offset, UIScaler.GetWidthUnits() - 20, 4);
-        ui.SetText(monster.currentActivation.masterActions.Replace("\\n", "\n"));
-        new UIElementBorder(ui);
-
-        // Add this to the log
-        Game.Get().CurrentQuest.log.Add(new Quest.LogEntry(monster.currentActivation.masterActions.Replace("\n", "\\n")));
-
-        offset += 4.5f;
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-6f), offset, 12, 2);
-        ui.SetText(CommonStringKeys.FINISHED);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(activated);
-        new UIElementBorder(ui);
-
-        MonsterDialogMoM.DrawMonster(monster, true);
+        ShowActionStep(monster.currentActivation.masterActions.Replace("\\n", "\n"), true);
     }
 
     public void CreateMoveWindow()
@@ -99,32 +84,56 @@ public class ActivateDialogMoM : ActivateDialog
             return;
         }
 
+        ShowActionStep(monster.currentActivation.move.Replace("\\n", "\n"), false);
+    }
+
+    private void ShowActionStep(string actionText, bool displayHealth)
+    {
         Destroyer.Dialog();
-        UIElement ui = new UIElement();
-        ui.SetLocation(15, 0.5f, UIScaler.GetWidthUnits() - 30, 2);
-        ui.SetText(monster.monsterData.name);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        new UIElementBorder(ui);
 
-        float offset = 2.5f;
-        ui = new UIElement();
-        ui.SetLocation(10, offset, UIScaler.GetWidthUnits() - 20, 4);
-        ui.SetText(monster.currentActivation.move.Replace("\\n", "\n"));
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        // Add this to the log
-        Game.Get().CurrentQuest.log.Add(new Quest.LogEntry(monster.currentActivation.move.Replace("\n", "\\n")));
+        VisualElement overlay = new VisualElement();
+        overlay.name = "valk-activation";
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        offset += 4.5f;
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-activate-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-6f), offset, 12, 2);
-        ui.SetText(CommonStringKeys.FINISHED);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(activated);
-        new UIElementBorder(ui);
+        VisualElement row = new VisualElement();
+        row.AddToClassList("valk-monster-modal-row");
+        panel.Add(row);
 
-        MonsterDialogMoM.DrawMonster(monster);
+        row.Add(MonsterDialogMoM.BuildMonsterCard(monster, displayHealth, () => ShowActionStep(actionText, displayHealth)));
+
+        VisualElement rightCol = new VisualElement();
+        rightCol.style.flexGrow = 1;
+        rightCol.style.flexDirection = FlexDirection.Column;
+        row.Add(rightCol);
+
+        Label titleLbl = new Label(monster.monsterData.name.Translate());
+        titleLbl.AddToClassList("valk-title");
+        rightCol.Add(titleLbl);
+
+        VisualElement box = new VisualElement();
+        box.AddToClassList("valk-activate-box");
+        Label boxLbl = new Label(actionText);
+        boxLbl.AddToClassList("valk-about-body");
+        box.Add(boxLbl);
+        rightCol.Add(box);
+
+        Game.Get().CurrentQuest.log.Add(new Quest.LogEntry(actionText.Replace("\n", "\\n")));
+
+        Button doneBtn = new Button(activated);
+        doneBtn.text = CommonStringKeys.FINISHED.Translate();
+        doneBtn.AddToClassList("valk-btn");
+        doneBtn.AddToClassList("valk-btn-primary");
+        rightCol.Add(doneBtn);
     }
 
     override public void activated()

@@ -1,12 +1,12 @@
-﻿using UnityEngine;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 public class PuzzleCodeWindow
 {
     private readonly StringKey PUZZLE_GUESS = new StringKey("val", "PUZZLE_GUESS");
-    private readonly StringKey ICON_SUCCESS_RESULT = new StringKey("val","ICON_SUCCESS_RESULT");
+    private readonly StringKey ICON_SUCCESS_RESULT = new StringKey("val", "ICON_SUCCESS_RESULT");
     private readonly StringKey ICON_INVESTIGATION_RESULT = new StringKey("val", "ICON_INVESTIGATION_RESULT");
 
     public EventManager.Event eventData;
@@ -15,7 +15,6 @@ public class PuzzleCodeWindow
     public List<int> guess;
     public int previousMoves = 0;
     public List<ButtonInfo> buttons;
-
 
     public PuzzleCodeWindow(EventManager.Event e)
     {
@@ -28,13 +27,11 @@ public class PuzzleCodeWindow
 
         if (game.CurrentQuest.puzzle.ContainsKey(questPuzzle.sectionName))
         {
-            // This puzzle was played before. Load up the previous moves.
             puzzle = game.CurrentQuest.puzzle[questPuzzle.sectionName] as PuzzleCode;
             previousMoves = puzzle.guess.Count;
         }
         else
         {
-            // Initialize a new puzzle
             puzzle = new PuzzleCode(questPuzzle.puzzleLevel, questPuzzle.puzzleAltLevel, questPuzzle.puzzleSolution);
         }
 
@@ -44,193 +41,163 @@ public class PuzzleCodeWindow
     public void CreateWindow()
     {
         Destroyer.Dialog();
-        UIThemePalette theme = UITheme.Current;
-        Assets.Scripts.UI.Widgets.UIWidgets.Panel(UIScaler.GetHCenter(-15.5f), 0.5f, 31f, 26.5f, "Cipher Lock");
-        UIElement ui;
+        PuzzleWindowShell.Mount("Cipher Lock", out VisualElement body, out VisualElement footer);
+        if (body == null) return;
 
-        // Puzzle goes here
-        float hPos = UIScaler.GetHCenter(-13f);
+        Game game = Game.Get();
+        Font iconFont = game.gameType is MoMGameType ? game.gameType.GetFont() : null;
+
+        VisualElement topRow = new VisualElement();
+        topRow.AddToClassList("valk-puzzle-code-top");
+        body.Add(topRow);
+
+        VisualElement symGrid = new VisualElement();
+        symGrid.AddToClassList("valk-puzzle-sym-grid");
+        topRow.Add(symGrid);
+
         if (!puzzle.Solved())
         {
+            VisualElement availRow = new VisualElement();
+            availRow.AddToClassList("valk-puzzle-sym-row");
+            symGrid.Add(availRow);
+
             for (int i = 1; i <= questPuzzle.puzzleAltLevel; i++)
             {
                 int tmp = i;
-                ui = new UIElement();
-                ui.SetLocation(hPos, 3.0f, 2, 2);
-                ui.SetText(buttons[i].label, theme.PrimaryInk);
-                ui.SetFontSize(UIScaler.GetMediumFont());
-                ui.SetButton(delegate { GuessAdd(tmp); });
-                ui.SetImage(buttons[i].image);
-                ui.SetBGColor(buttons[i].image != null ? new Color(0.88f, 0.82f, 0.68f, 1f) : theme.Elevated);
-                new UIElementBorder(ui, theme.BorderActive);
-                hPos += 2.5f;
+                Button btn = new Button(() => GuessAdd(tmp));
+                btn.AddToClassList("valk-puzzle-sym-btn");
+                ApplyButtonInfo(btn, buttons[i]);
+                availRow.Add(btn);
             }
-            hPos = UIScaler.GetHCenter(-13f);
+
+            VisualElement slotsRow = new VisualElement();
+            slotsRow.AddToClassList("valk-puzzle-sym-row");
+            symGrid.Add(slotsRow);
+
             for (int i = 1; i <= questPuzzle.puzzleLevel; i++)
             {
                 if (guess.Count >= i)
                 {
                     int tmp = i - 1;
-                    ui = new UIElement();
-                    ui.SetLocation(hPos, 5.3f, 2, 2);
-                    ui.SetText(buttons[guess[tmp]].label, theme.PrimaryInk);
-                    ui.SetFontSize(UIScaler.GetMediumFont());
-                    ui.SetButton(delegate { GuessRemove(tmp); });
-                    ui.SetImage(buttons[guess[tmp]].image);
-                    ui.SetBGColor(buttons[guess[tmp]].image != null ? new Color(0.88f, 0.82f, 0.68f, 1f) : theme.Surface);
-                    new UIElementBorder(ui, theme.BorderActive);
+                    Button slotBtn = new Button(() => GuessRemove(tmp));
+                    slotBtn.AddToClassList("valk-puzzle-sym-btn");
+                    ApplyButtonInfo(slotBtn, buttons[guess[tmp]]);
+                    slotsRow.Add(slotBtn);
                 }
                 else
                 {
-                    ui = new UIElement();
-                    ui.SetLocation(hPos, 5.3f, 2, 2);
-                    new UIElementBorder(ui, theme.BorderDefault);
+                    VisualElement emptySlot = new VisualElement();
+                    emptySlot.AddToClassList("valk-puzzle-slot-empty");
+                    slotsRow.Add(emptySlot);
                 }
-                hPos += 2.5f;
             }
         }
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(), 4.1f, 5, 2);
-        ui.SetText(PUZZLE_GUESS, theme.PrimaryInk);
-        ui.SetFontSize(UIScaler.GetSmallFont());
-        ui.SetButton(Guess);
-        new UIElementBorder(ui, theme.BorderActive);
+        Button guessBtn = new Button(Guess);
+        guessBtn.text = PUZZLE_GUESS.Translate();
+        guessBtn.AddToClassList("valk-btn");
+        guessBtn.AddToClassList("valk-btn-primary");
+        guessBtn.SetEnabled(!puzzle.Solved());
+        topRow.Add(guessBtn);
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(6f), 3.0f, 7, 2);
-        ui.SetText(new StringKey("val","X_COLON",CommonStringKeys.SKILL), theme.MutedInk);
-        ui.SetBGColor(Color.clear);
-        ui.SetFontSize(UIScaler.GetSmallFont());
+        topRow.Add(PuzzleWindowShell.BuildStatBadge(
+            new StringKey("val", "X_COLON", CommonStringKeys.SKILL).Translate(),
+            EventManager.OutputSymbolReplace(questPuzzle.skill),
+            iconFont));
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(8), 5.3f, 3, 2);
-        ui.SetText(EventManager.OutputSymbolReplace(questPuzzle.skill), theme.Accent);
-        ui.SetBGColor(theme.Surface);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        new UIElementBorder(ui, theme.BorderDefault);
-
-        // Guesses window
-        UIElementScrollVertical scrollArea = new UIElementScrollVertical();
-        scrollArea.SetLocation(UIScaler.GetHCenter(-13.5f), 8.0f, 27, 11.2f);
-        scrollArea.SetBGColor(theme.Surface);
-        new UIElementBorder(scrollArea, theme.BorderDefault);
-        scrollArea.SetScrollSize(1 + (puzzle.guess.Count * 2.5f));
+        ScrollView scroll = new ScrollView();
+        scroll.AddToClassList("valk-scroll-view");
+        scroll.AddToClassList("valk-puzzle-code-scroll");
+        body.Add(scroll);
 
         if (puzzle.guess.Count == 0)
         {
-            ui = new UIElement(scrollArea.GetScrollTransform());
-            ui.SetLocation(1f, 4.2f, 25f, 2.0f);
-            ui.SetText("Select symbols above to fill the slots, then click Guess", theme.MutedInk);
-            ui.SetBGColor(Color.clear);
-            ui.SetFontSize(UIScaler.GetSmallFont());
+            Label emptyHint = new Label("Select symbols above to fill the slots, then click Guess");
+            emptyHint.AddToClassList("valk-puzzle-hint");
+            emptyHint.style.marginTop = 120;
+            scroll.Add(emptyHint);
         }
 
-        float vPos = 0.5f;
         foreach (PuzzleCode.CodeGuess g in puzzle.guess)
         {
-            hPos = 0.5f;
+            VisualElement row = new VisualElement();
+            row.AddToClassList("valk-puzzle-guess-row");
+
             foreach (int i in g.guess)
             {
-                ui = new UIElement(scrollArea.GetScrollTransform());
-                ui.SetLocation(hPos, vPos, 2, 2);
-                ui.SetText(buttons[i].label, theme.PrimaryInk);
-                ui.SetBGColor(buttons[i].image != null ? new Color(0.88f, 0.82f, 0.68f, 1f) : theme.Surface);
-                ui.SetFontSize(UIScaler.GetMediumFont());
-                ui.SetImage(buttons[i].image);
-                new UIElementBorder(ui, theme.BorderDefault);
-                hPos += 2.5f;
+                VisualElement tile = new VisualElement();
+                tile.AddToClassList("valk-puzzle-sym-btn");
+                ApplyButtonInfo(tile, buttons[i]);
+                row.Add(tile);
             }
 
-            hPos = 13.25f;
+            VisualElement spacer = new VisualElement();
+            spacer.style.width = 24;
+            row.Add(spacer);
+
             for (int i = 0; i < g.CorrectSpot(); i++)
             {
-                ui = new UIElement(scrollArea.GetScrollTransform());
-                ui.SetLocation(hPos, vPos, 2, 2);
-                ui.SetText(ICON_SUCCESS_RESULT, theme.PositiveInk);
-                ui.SetBGColor(theme.Elevated);
-                ui.SetFontSize(UIScaler.GetMediumFont());
-                new UIElementBorder(ui, theme.PositiveInk);
-                hPos += 2.5f;
+                row.Add(BuildFeedbackBadge(ICON_SUCCESS_RESULT.Translate(), new Color(0.28f, 0.85f, 0.42f, 1f), iconFont));
             }
             for (int i = 0; i < g.CorrectType(); i++)
             {
-                ui = new UIElement(scrollArea.GetScrollTransform());
-                ui.SetLocation(hPos, vPos, 2, 2);
-                ui.SetText(ICON_INVESTIGATION_RESULT, theme.Accent);
-                ui.SetBGColor(theme.Elevated);
-                ui.SetFontSize(UIScaler.GetMediumFont());
-                new UIElementBorder(ui, theme.Accent);
-                hPos += 2.5f;
+                row.Add(BuildFeedbackBadge(ICON_INVESTIGATION_RESULT.Translate(), new Color(0.92f, 0.76f, 0.35f, 1f), iconFont));
             }
-            vPos += 2.5f;
+
+            scroll.Add(row);
         }
-        scrollArea.SetScrollPosition(1 + (puzzle.guess.Count * 2.5f) * UIScaler.GetPixelsPerUnit());
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-11f), 20f, 6, 2);
-        ui.SetText(new StringKey("val","X_COLON",CommonStringKeys.MOVES), theme.MutedInk);
-        ui.SetBGColor(Color.clear);
-        ui.SetFontSize(UIScaler.GetSmallFont());
+        VisualElement statsRow = new VisualElement();
+        statsRow.AddToClassList("valk-puzzle-stats-row");
+        statsRow.Add(PuzzleWindowShell.BuildStatBadge(
+            new StringKey("val", "X_COLON", CommonStringKeys.MOVES).Translate(),
+            (puzzle.guess.Count - previousMoves).ToString()));
+        statsRow.Add(PuzzleWindowShell.BuildStatBadge(
+            new StringKey("val", "X_COLON", CommonStringKeys.TOTAL_MOVES).Translate(),
+            puzzle.guess.Count.ToString()));
+        body.Add(statsRow);
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-5), 20, 3, 2);
-        ui.SetText((puzzle.guess.Count - previousMoves).ToString(), theme.PrimaryInk);
-        ui.SetBGColor(theme.Surface);
-        ui.SetFontSize(UIScaler.GetSmallFont());
-        new UIElementBorder(ui, theme.BorderDefault);
+        footer.Add(PuzzleWindowShell.BuildFooterButton(CommonStringKeys.CLOSE.Translate(), !puzzle.Solved(), false, true, Close));
+        footer.Add(PuzzleWindowShell.BuildFooterButton(CommonStringKeys.FINISHED.Translate(), puzzle.Solved(), puzzle.Solved(), false, Finished));
+    }
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-2f), 20f, 10, 2);
-        ui.SetText(new StringKey("val","X_COLON",CommonStringKeys.TOTAL_MOVES), theme.MutedInk);
-        ui.SetBGColor(Color.clear);
-        ui.SetFontSize(UIScaler.GetSmallFont());
+    private static void ApplyButtonInfo(VisualElement el, ButtonInfo info)
+    {
+        if (info.image != null)
+        {
+            el.style.backgroundImage = new StyleBackground(info.image);
+        }
+        else if (el is Button b)
+        {
+            b.text = info.label.Translate();
+        }
+        else
+        {
+            Label lbl = new Label(info.label.Translate());
+            lbl.style.unityTextAlign = TextAnchor.MiddleCenter;
+            lbl.style.color = Color.black;
+            el.Add(lbl);
+        }
+    }
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(8), 20, 3, 2);
-        ui.SetText(puzzle.guess.Count.ToString(), theme.PrimaryInk);
-        ui.SetBGColor(theme.Surface);
-        ui.SetFontSize(UIScaler.GetSmallFont());
-        new UIElementBorder(ui, theme.BorderDefault);
-
-        Assets.Scripts.UI.Widgets.UIWidgets.Button(
-            UIScaler.GetHCenter(-13f),
-            23.2f,
-            8f,
-            2.0f,
-            CommonStringKeys.CLOSE.Translate(),
-            puzzle.Solved() ? null : (UnityEngine.Events.UnityAction)Close,
-            Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Destructive);
-
-        Assets.Scripts.UI.Widgets.UIWidgets.Button(
-            UIScaler.GetHCenter(5f),
-            23.2f,
-            8f,
-            2.0f,
-            CommonStringKeys.FINISHED.Translate(),
-            puzzle.Solved() ? (UnityEngine.Events.UnityAction)Finished : null,
-            puzzle.Solved() ? Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Primary : Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
+    private static Label BuildFeedbackBadge(string glyph, Color color, Font font)
+    {
+        Label lbl = new Label(glyph);
+        lbl.AddToClassList("valk-puzzle-feedback-badge");
+        lbl.style.color = color;
+        lbl.style.borderTopColor = color;
+        lbl.style.borderBottomColor = color;
+        lbl.style.borderLeftColor = color;
+        lbl.style.borderRightColor = color;
+        if (font != null) lbl.style.unityFontDefinition = FontDefinition.FromFont(font);
+        return lbl;
     }
 
     public void GuessAdd(int symbolType)
     {
-        if (guess.Count >= questPuzzle.puzzleLevel)
-        {
-            return;
-        }
-        float hPos = UIScaler.GetHCenter(-13f) + (guess.Count * 2.5f);
+        if (guess.Count >= questPuzzle.puzzleLevel) return;
         guess.Add(symbolType);
-
-        int tmp = guess.Count - 1;
-        UIThemePalette theme = UITheme.Current;
-        UIElement ui = new UIElement();
-        ui.SetLocation(hPos, 5.3f, 2, 2);
-        ui.SetText(buttons[symbolType].label, theme.PrimaryInk);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(delegate { GuessRemove(tmp); });
-        ui.SetImage(buttons[symbolType].image);
-        ui.SetBGColor(buttons[symbolType].image != null ? new Color(0.88f, 0.82f, 0.68f, 1f) : theme.Elevated);
-        new UIElementBorder(ui, theme.BorderActive);
+        CreateWindow();
     }
 
     public void GuessRemove(int symbolPos)
@@ -241,7 +208,7 @@ public class PuzzleCodeWindow
 
     public List<ButtonInfo> GetButtons()
     {
-        List<ButtonInfo> buttons = new List<ButtonInfo>();
+        List<ButtonInfo> list = new List<ButtonInfo>();
         for (int i = 0; i <= questPuzzle.puzzleAltLevel; i++)
         {
             if (questPuzzle.imageType.Equals("symbol"))
@@ -249,11 +216,11 @@ public class PuzzleCodeWindow
                 Texture2D dupeTex = Resources.Load("sprites/monster_duplicate_" + i) as Texture2D;
                 if (dupeTex != null)
                 {
-                    buttons.Add(new ButtonInfo(Sprite.Create(dupeTex, new Rect(0, 0, dupeTex.width, dupeTex.height), Vector2.zero, 1, 0, SpriteMeshType.FullRect)));
+                    list.Add(new ButtonInfo(Sprite.Create(dupeTex, new Rect(0, 0, dupeTex.width, dupeTex.height), Vector2.zero, 1, 0, SpriteMeshType.FullRect)));
                 }
                 else
                 {
-                    buttons.Add(new ButtonInfo(new StringKey(null, i.ToString(), false)));
+                    list.Add(new ButtonInfo(new StringKey(null, i.ToString(), false)));
                 }
             }
             else if (questPuzzle.imageType.Equals("element"))
@@ -261,19 +228,19 @@ public class PuzzleCodeWindow
                 Texture2D dupeTex = Resources.Load("sprites/element" + i) as Texture2D;
                 if (dupeTex != null)
                 {
-                    buttons.Add(new ButtonInfo(Sprite.Create(dupeTex, new Rect(0, 0, dupeTex.width, dupeTex.height), Vector2.zero, 1, 0, SpriteMeshType.FullRect)));
+                    list.Add(new ButtonInfo(Sprite.Create(dupeTex, new Rect(0, 0, dupeTex.width, dupeTex.height), Vector2.zero, 1, 0, SpriteMeshType.FullRect)));
                 }
                 else
                 {
-                    buttons.Add(new ButtonInfo(new StringKey(null, i.ToString(), false)));
+                    list.Add(new ButtonInfo(new StringKey(null, i.ToString(), false)));
                 }
             }
             else
             {
-                buttons.Add(new ButtonInfo(new StringKey(null, i.ToString(), false)));
+                list.Add(new ButtonInfo(new StringKey(null, i.ToString(), false)));
             }
         }
-        return buttons;
+        return list;
     }
 
     public class ButtonInfo
@@ -281,22 +248,13 @@ public class PuzzleCodeWindow
         public Sprite image = null;
         public StringKey label = StringKey.NULL;
 
-        public ButtonInfo(Sprite s)
-        {
-            image = s;
-        }
-        public ButtonInfo(StringKey l)
-        {
-            label = l;
-        }
+        public ButtonInfo(Sprite s) { image = s; }
+        public ButtonInfo(StringKey l) { label = l; }
     }
 
     public void Guess()
     {
-        if (guess.Count < questPuzzle.puzzleLevel)
-        {
-            return;
-        }
+        if (guess.Count < questPuzzle.puzzleLevel) return;
         puzzle.AddGuess(guess);
         guess = new List<int>();
         CreateWindow();
@@ -312,7 +270,6 @@ public class PuzzleCodeWindow
         }
         game.CurrentQuest.puzzle.Add(questPuzzle.sectionName, puzzle);
 
-        game.CurrentQuest.eManager.currentEvent = null;
         game.CurrentQuest.eManager.currentEvent = null;
         game.CurrentQuest.eManager.TriggerEvent();
     }

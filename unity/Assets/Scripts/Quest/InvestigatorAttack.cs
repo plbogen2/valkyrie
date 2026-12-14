@@ -1,15 +1,13 @@
-using UnityEngine;
-using System.Collections;
-using System.Collections.Generic;
 using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 // Window with Investigator attack information
 public class InvestigatorAttack
 {
     private readonly StringKey ATTACK_PROMPT = new StringKey("val", "ATTACK_PROMPT");
 
-    // The monster that raises this dialog
     public Quest.Monster monster;
     public string attackText = "";
 
@@ -21,45 +19,52 @@ public class InvestigatorAttack
 
     public void AttackOptions()
     {
-        // If a dialog window is open we force it closed (this shouldn't happen)
-        foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.DIALOG))
-            Object.Destroy(go);
+        Destroyer.Dialog();
 
-        UIElement ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-10), 0.5f, 20, 2);
-        ui.SetText(ATTACK_PROMPT);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        float offset = 3f;
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
+
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-activate-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
+
+        VisualElement row = new VisualElement();
+        row.AddToClassList("valk-monster-modal-row");
+        panel.Add(row);
+
+        row.Add(MonsterDialogMoM.BuildMonsterCard(monster, true, AttackOptions));
+
+        VisualElement rightCol = new VisualElement();
+        rightCol.style.flexGrow = 1;
+        rightCol.style.flexDirection = FlexDirection.Column;
+        row.Add(rightCol);
+
+        Label titleLbl = new Label(ATTACK_PROMPT.Translate());
+        titleLbl.AddToClassList("valk-title");
+        rightCol.Add(titleLbl);
+
         foreach (string type in monster.monsterData.GetAttackTypes())
         {
             string tmpType = type;
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-6f), offset, 12, 2);
-            ui.SetText(new StringKey("val", tmpType));
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(delegate { Attack(tmpType); });
-            new UIElementBorder(ui);
-            offset += 2.5f;
+            Button btn = new Button(() => Attack(tmpType));
+            btn.text = new StringKey("val", tmpType).Translate();
+            btn.AddToClassList("valk-btn");
+            btn.AddToClassList("valk-setwindow-btn");
+            rightCol.Add(btn);
         }
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-4f), offset, 8, 2);
-        if (monster.damage == monster.GetHealth())
-        {
-            ui.SetText(CommonStringKeys.CANCEL, Color.gray);
-            new UIElementBorder(ui, Color.gray);
-        }
-        else
-        {
-            ui.SetText(CommonStringKeys.CANCEL);
-            ui.SetButton(Destroyer.Dialog);
-            new UIElementBorder(ui);
-        }
-        ui.SetFontSize(UIScaler.GetMediumFont());
-
-        MonsterDialogMoM.DrawMonster(monster, true);
+        Button cancelBtn = new Button(Destroyer.Dialog);
+        cancelBtn.text = CommonStringKeys.CANCEL.Translate();
+        cancelBtn.AddToClassList("valk-btn");
+        cancelBtn.AddToClassList("valk-btn-danger");
+        cancelBtn.SetEnabled(monster.damage != monster.GetHealth());
+        rightCol.Add(cancelBtn);
     }
 
     public void Attack(string type)
@@ -74,26 +79,42 @@ public class InvestigatorAttack
     {
         Destroyer.Dialog();
 
-        UIElement ui = new UIElement();
-        ui.SetLocation(10, 0.5f, UIScaler.GetWidthUnits() - 20, 8);
-        ui.SetText(attackText);
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-6), 9, 12, 2);
-        if (monster.damage == monster.GetHealth())
-        {
-            ui.SetText(CommonStringKeys.FINISHED, Color.gray);
-            new UIElementBorder(ui, Color.gray);
-        }
-        else
-        {
-            ui.SetText(CommonStringKeys.FINISHED);
-            ui.SetButton(Destroyer.Dialog);
-            new UIElementBorder(ui);
-        }
-        ui.SetFontSize(UIScaler.GetMediumFont());
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        MonsterDialogMoM.DrawMonster(monster, true);
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-activate-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
+
+        VisualElement row = new VisualElement();
+        row.AddToClassList("valk-monster-modal-row");
+        panel.Add(row);
+
+        row.Add(MonsterDialogMoM.BuildMonsterCard(monster, true, Attack));
+
+        VisualElement rightCol = new VisualElement();
+        rightCol.style.flexGrow = 1;
+        rightCol.style.flexDirection = FlexDirection.Column;
+        row.Add(rightCol);
+
+        VisualElement box = new VisualElement();
+        box.AddToClassList("valk-activate-box");
+        Label boxLbl = new Label(attackText);
+        boxLbl.AddToClassList("valk-about-body");
+        box.Add(boxLbl);
+        rightCol.Add(box);
+
+        Button doneBtn = new Button(Destroyer.Dialog);
+        doneBtn.text = CommonStringKeys.FINISHED.Translate();
+        doneBtn.AddToClassList("valk-btn");
+        doneBtn.AddToClassList("valk-btn-primary");
+        doneBtn.SetEnabled(monster.damage != monster.GetHealth());
+        rightCol.Add(doneBtn);
     }
 }

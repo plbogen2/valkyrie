@@ -1,12 +1,11 @@
 ﻿using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
-using System.Collections.Generic;
+using UnityEngine.UIElements;
 
-// Next stage button is used by MoM to move between investigators and monsters
+// Inventory window (MoM)
 public class InventoryWindowMoM
 {
-    // Construct and display
     public InventoryWindowMoM()
     {
         Update();
@@ -17,51 +16,64 @@ public class InventoryWindowMoM
         Destroyer.Dialog();
         Game game = Game.Get();
 
-        UIElement ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-18), 1, 36, 23);
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        // Add a title to the page
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-6), 1, 12, 3);
-        ui.SetText(new StringKey("val", "ITEMS"));
-        ui.SetFont(game.gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetLargeFont());
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        UIElementScrollHorizontal scrollArea = new UIElementScrollHorizontal();
-        scrollArea.SetLocation(UIScaler.GetHCenter(-17), 5, 34, 14);
-        new UIElementBorder(scrollArea);
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-inventory-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
-        float xOffset = 1;
+        Label title = new Label(new StringKey("val", "ITEMS").Translate());
+        title.AddToClassList("valk-title");
+        panel.Add(title);
+
+        ScrollView scroll = new ScrollView(ScrollViewMode.Horizontal);
+        scroll.AddToClassList("valk-scroll-view");
+        scroll.AddToClassList("valk-inventory-scroll");
+        panel.Add(scroll);
 
         foreach (string s in game.CurrentQuest.itemInspect.Keys)
         {
             string tmp = s;
             var itemData = game.cd.Get<ItemData>(s);
 
-            ui = new UIElement(scrollArea.GetScrollTransform());
-            ui.SetLocation(xOffset, 9, 8, 3);
-            ui.SetButton(delegate { Inspect(tmp); });
-            ui.SetText(itemData.name, Color.black);
-            ui.SetBGColor(Color.white);
+            Button card = new Button(() => Inspect(tmp));
+            card.AddToClassList("valk-inventory-card");
 
             Texture2D itemTex = ContentData.FileToTexture(itemData.image);
-            Sprite itemSprite = Sprite.Create(itemTex, new Rect(0, 0, itemTex.width, itemTex.height), Vector2.zero, 1, 0, SpriteMeshType.FullRect);
-            ui = new UIElement(scrollArea.GetScrollTransform());
-            ui.SetLocation(xOffset, 1, 8, 8);
-            ui.SetButton(delegate { Inspect(tmp); });
-            ui.SetImage(itemSprite);
+            if (itemTex != null)
+            {
+                Image img = new Image();
+                img.pickingMode = PickingMode.Ignore;
+                img.image = itemTex;
+                img.scaleMode = ScaleMode.ScaleToFit;
+                img.AddToClassList("valk-inventory-img");
+                card.Add(img);
+            }
 
-            xOffset += 9;
+            Label nameLbl = new Label(itemData.name.Translate());
+            nameLbl.pickingMode = PickingMode.Ignore;
+            nameLbl.AddToClassList("valk-inventory-name");
+            card.Add(nameLbl);
+
+            scroll.Add(card);
         }
-        scrollArea.SetScrollSize(xOffset);
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-4f), 24.5f, 8, 2);
-        ui.SetText(CommonStringKeys.CLOSE);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(Destroyer.Dialog);
-        new UIElementBorder(ui);
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
+
+        Button closeBtn = new Button(Destroyer.Dialog);
+        closeBtn.text = CommonStringKeys.CLOSE.Translate();
+        closeBtn.AddToClassList("valk-btn");
+        closeBtn.AddToClassList("valk-btn-danger");
+        footer.Add(closeBtn);
     }
 
     public void Inspect(string item)

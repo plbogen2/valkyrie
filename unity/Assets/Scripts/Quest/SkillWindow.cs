@@ -1,12 +1,12 @@
-using Assets.Scripts.Content;
-using UnityEngine;
 using System.Collections.Generic;
-using Assets.Scripts.UI;
+using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
-// Next stage button is used by MoM to move between investigators and monsters
+// Skill selection window (D2E)
 public class SkillWindow
 {
-    // Construct and display
     public SkillWindow()
     {
         Update();
@@ -17,153 +17,85 @@ public class SkillWindow
         Destroyer.Dialog();
         Game game = Game.Get();
 
-        UIElement ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-15), 1, 30, 6);
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-17), 7, 34, 17);
-        new UIElementBorder(ui);
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        // Add a title to the page
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-14), 1, 28, 3);
-        StringKey title = new StringKey("val", "SELECT_SKILLS");
-        ui.SetText(title);
-        ui.SetFont(game.gameType.GetHeaderFont());
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-skill-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
-        float titleWidth = ui.GetStringWidth(title, UIScaler.GetLargeFont(), game.gameType.GetHeaderFont());
-        if (titleWidth > 27f)
-        {
-            float scale = 27f / titleWidth;
-            ui.SetFontSize(Mathf.RoundToInt(UIScaler.GetLargeFont() * scale));
-        }
-        else
-        {
-            ui.SetFontSize(UIScaler.GetLargeFont());
-        }
+        Label title = new Label(new StringKey("val", "SELECT_SKILLS").Translate());
+        title.AddToClassList("valk-title");
+        panel.Add(title);
 
-        // Get all heros
         int heroCount = 0;
-        // Count number of selected heroes
         foreach (Quest.Hero h in game.CurrentQuest.heroes)
         {
             if (h.heroData != null) heroCount++;
         }
 
-        float xOffset = UIScaler.GetHCenter(-11);
-        if (heroCount < 4) xOffset += 3f;
-        if (heroCount < 3) xOffset += 3f;
+        VisualElement heroesRow = new VisualElement();
+        heroesRow.AddToClassList("valk-skill-heroes-row");
+        panel.Add(heroesRow);
 
-        int availableXP = 0;
         for (int i = 0; i < heroCount; i++)
         {
             int tmp = i;
+            Button heroBtn = new Button(() => Update(tmp));
+            heroBtn.AddToClassList("valk-skill-hero-btn");
+            if (i == hero) heroBtn.AddToClassList("valk-skill-hero-btn--active");
 
-            ui = new UIElement();
-            ui.SetLocation(xOffset, 3.5f, 4, 4);
-            ui.SetButton(delegate { Update(tmp); });
             Texture2D heroTex = ContentData.FileToTexture(game.CurrentQuest.heroes[i].heroData.image);
-            ui.SetImage(heroTex);
-            if (i != hero)
+            if (heroTex != null)
             {
-                ui.SetBGColor(new Color(0.3f, 0.3f, 0.3f));
+                Image img = new Image();
+                img.pickingMode = PickingMode.Ignore;
+                img.image = heroTex;
+                img.scaleMode = ScaleMode.ScaleToFit;
+                img.style.width = Length.Percent(100);
+                img.style.height = Length.Percent(100);
+                if (i != hero) img.tintColor = new Color(0.4f, 0.4f, 0.4f, 1f);
+                heroBtn.Add(img);
             }
 
-            availableXP = game.CurrentQuest.heroes[i].AvailableXP();
-            if (availableXP != 0)
+            int xp = game.CurrentQuest.heroes[i].AvailableXP();
+            if (xp != 0)
             {
-                ui = new UIElement();
-                ui.SetLocation(xOffset + 2, 5.5f, 2, 2);
-                ui.SetText(availableXP.ToString(), Color.cyan);
-                ui.SetFontSize(UIScaler.GetMediumFont());
-                ui.SetButton(delegate { Update(tmp); });
-                new UIElementBorder(ui, Color.cyan);
+                Label xpLbl = new Label(xp.ToString());
+                xpLbl.pickingMode = PickingMode.Ignore;
+                xpLbl.AddToClassList("valk-skill-xp-badge");
+                heroBtn.Add(xpLbl);
             }
 
-            xOffset += 6f;
+            heroesRow.Add(heroBtn);
         }
 
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-16), 8.5f, 32, 5);
-        new UIElementBorder(ui);
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-16), 8.5f, 2, 5);
-        ui.SetText("1");
-        ui.SetFontSize(UIScaler.GetLargeFont());
-        new UIElementBorder(ui);
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-16), 13.5f, 32, 5);
-        new UIElementBorder(ui);
-
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-16), 13.5f, 2, 5);
-        ui.SetText("2");
-        ui.SetFontSize(UIScaler.GetLargeFont());
-        new UIElementBorder(ui);
+        ScrollView skillsScroll = new ScrollView();
+        skillsScroll.AddToClassList("valk-scroll-view");
+        skillsScroll.style.flexGrow = 1;
+        panel.Add(skillsScroll);
 
         string hybridClass = game.CurrentQuest.heroes[hero].hybridClass;
-        if (hybridClass.Length > 0)
-        {
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-16.5f), 18.5f, 11, 5);
-            new UIElementBorder(ui);
+        int availableXP = game.CurrentQuest.heroes[hero].AvailableXP();
 
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-16.5f), 18.5f, 2, 5);
-            ui.SetText("1");
-            ui.SetFontSize(UIScaler.GetLargeFont());
-            new UIElementBorder(ui);
+        VisualElement tier1 = CreateTierRow("1");
+        VisualElement tier2 = CreateTierRow("2");
+        VisualElement tier3 = CreateTierRow("3");
+        skillsScroll.Add(tier1);
+        skillsScroll.Add(tier2);
+        skillsScroll.Add(tier3);
 
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-5.5f), 18.5f, 11, 5);
-            new UIElementBorder(ui);
-
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-5.5f), 18.5f, 2, 5);
-            ui.SetText("2");
-            ui.SetFontSize(UIScaler.GetLargeFont());
-            new UIElementBorder(ui);
-
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(5.5f), 18.5f, 11, 5);
-            new UIElementBorder(ui);
-
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(5.5f), 18.5f, 2, 5);
-            ui.SetText("3");
-            ui.SetFontSize(UIScaler.GetLargeFont());
-            new UIElementBorder(ui);
-        }
-        else
-        {
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-16), 18.5f, 32, 5);
-            new UIElementBorder(ui);
-
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-16), 18.5f, 2, 5);
-            ui.SetText("3");
-            ui.SetFontSize(UIScaler.GetLargeFont());
-            new UIElementBorder(ui);
-        }
-
-        float[] xOffsetArray = new float[4];
-        xOffsetArray[1] = UIScaler.GetHCenter(-13);
-        xOffsetArray[2] = UIScaler.GetHCenter(-13);
-        xOffsetArray[3] = UIScaler.GetHCenter(-8);
-        float yOffset = 4;
-
-        availableXP = game.CurrentQuest.heroes[hero].AvailableXP();
         foreach (SkillData s in game.cd.Values<SkillData>())
         {
-            if (s.xp == 0) continue;
-            if (game.CurrentQuest.heroes[hero].className.Length == 0) continue;
+            if (s.xp == 0 || game.CurrentQuest.heroes[hero].className.Length == 0) continue;
 
-            Color buttonColor = new Color(0.4f, 0.4f, 0.4f);
+            Color buttonColor = new Color(0.55f, 0.55f, 0.55f, 1f);
             if (game.CurrentQuest.heroes[hero].skills.Contains(s.sectionName))
             {
                 buttonColor = Color.green;
@@ -174,37 +106,53 @@ public class SkillWindow
             }
 
             string skill = s.sectionName;
-            if (s.sectionName.IndexOf("Skill" + game.CurrentQuest.heroes[hero].className.Substring("Class".Length)) == 0)
+            bool isMainClass = s.sectionName.IndexOf("Skill" + game.CurrentQuest.heroes[hero].className.Substring("Class".Length)) == 0;
+            bool isHybrid = hybridClass.Length > 0 && s.sectionName.IndexOf("Skill" + hybridClass.Substring("Class".Length)) == 0;
+
+            if (isMainClass && !(hybridClass.Length > 0 && s.xp == 3))
             {
-                if (hybridClass.Length > 0 && s.xp == 3) continue;
-
-                ui = new UIElement();
-                ui.SetLocation(xOffsetArray[s.xp], yOffset + (s.xp * 5), 8, 4);
-                ui.SetText(s.name, buttonColor);
-                ui.SetFontSize(UIScaler.GetMediumFont());
-                ui.SetButton(delegate { SelectSkill(hero, skill); });
-                new UIElementBorder(ui, buttonColor);
-                xOffsetArray[s.xp] += 10;
-                continue;
+                VisualElement targetRow = s.xp == 1 ? tier1 : (s.xp == 2 ? tier2 : tier3);
+                targetRow.Add(BuildSkillButton(s.name.Translate(), buttonColor, () => SelectSkill(hero, skill)));
             }
-
-            if (hybridClass.Length == 0) continue;
-            if (s.sectionName.IndexOf("Skill" + hybridClass.Substring("Class".Length)) != 0) continue;
-            
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-25f) + (s.xp * 11f), yOffset + 15, 8, 4);
-            ui.SetText(s.name, buttonColor);
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(delegate { SelectSkill(hero, skill); });
-            new UIElementBorder(ui, buttonColor);
+            else if (isHybrid)
+            {
+                tier3.Add(BuildSkillButton(s.name.Translate(), buttonColor, () => SelectSkill(hero, skill)));
+            }
         }
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-4f), 24.5f, 8, 2);
-        ui.SetText(CommonStringKeys.CLOSE);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(Destroyer.Dialog);
-        new UIElementBorder(ui);
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
+
+        Button closeBtn = new Button(Destroyer.Dialog);
+        closeBtn.text = CommonStringKeys.CLOSE.Translate();
+        closeBtn.AddToClassList("valk-btn");
+        closeBtn.AddToClassList("valk-btn-danger");
+        footer.Add(closeBtn);
+    }
+
+    private static VisualElement CreateTierRow(string label)
+    {
+        VisualElement row = new VisualElement();
+        row.AddToClassList("valk-skill-tier-row");
+        Label numLbl = new Label(label);
+        numLbl.AddToClassList("valk-skill-tier-num");
+        row.Add(numLbl);
+        return row;
+    }
+
+    private static Button BuildSkillButton(string text, Color color, System.Action onClick)
+    {
+        Button btn = new Button(onClick);
+        btn.text = text;
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList("valk-skill-btn");
+        btn.style.color = color;
+        btn.style.borderTopColor = color;
+        btn.style.borderBottomColor = color;
+        btn.style.borderLeftColor = color;
+        btn.style.borderRightColor = color;
+        return btn;
     }
 
     public void SelectSkill(int hero, string skill)
