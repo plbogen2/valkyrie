@@ -9,8 +9,10 @@ using Assets.Scripts;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
 using Assets.Scripts.UI.Screens;
+using Assets.Scripts.UI.Toolkit;
 using Ionic.Zip;
 using UnityEngine;
+using UnityEngine.UIElements;
 using ValkyrieTools;
 
 // General controller for the game
@@ -385,51 +387,87 @@ public class Game : MonoBehaviour
 
         // Draw the hero icons, which are buttons for selection
         heroCanvas.SetupUI();
-
-        // Add a finished button to start the quest
-        UIElement ui = new UIElement(HEROSELECT);
-        ui.SetLocation(UIScaler.GetRight(-8.5f), UIScaler.GetBottom(-2.5f), 8, 2);
-        ui.SetText(CommonStringKeys.FINISHED, Color.green);
-        ui.SetFont(gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(EndSelection);
-        new UIElementBorder(ui, Color.green);
-
-        // Add a themed title plaque to the page
-        ui = new UIElement(HEROSELECT);
-        ui.SetLocation(UIScaler.GetHCenter(-14f), 0.9f, 28f, 2.3f);
-        string selectTitle = new StringKey("val", "SELECT", gameType.HeroesName()).Translate();
-        UIThemePalette heroTheme = UITheme.Current;
-        if (heroTheme.Name == "MoM")
-        {
-            ui.SetText(selectTitle.ToUpperInvariant(), new Color(0.14f, 0.09f, 0.05f, 1f));
-            var titleImg = ui.GetRectTransform().GetComponent<UnityEngine.UI.Image>();
-            if (titleImg != null)
-            {
-                titleImg.sprite = Assets.Scripts.UI.Widgets.UIWidgetSprites.GetParchmentPlaque(withRivets: true);
-                titleImg.type = UnityEngine.UI.Image.Type.Sliced;
-                titleImg.pixelsPerUnitMultiplier = 1.8f;
-                titleImg.color = Color.white;
-            }
-        }
-        else
-        {
-            ui.SetText(selectTitle.ToUpperInvariant(), heroTheme.PrimaryInk);
-            ui.SetBGColor(heroTheme.Elevated);
-            new UIElementBorder(ui, heroTheme.BorderActive);
-        }
-        ui.SetFont(gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-
         heroCanvas.heroSelection = new HeroSelection();
 
-        ui = new UIElement(HEROSELECT);
-        ui.SetLocation(0.5f, UIScaler.GetBottom(-2.5f), 8, 2);
-        ui.SetText(CommonStringKeys.BACK, Color.red);
-        ui.SetFont(gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(GameStateManager.Quest.Restart);
-        new UIElementBorder(ui, Color.red);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer != null)
+        {
+            modalLayer.Q<VisualElement>("valk-heroselect-hud")?.RemoveFromHierarchy();
+
+            VisualElement overlay = new VisualElement();
+            overlay.name = "valk-heroselect-hud";
+            overlay.pickingMode = PickingMode.Ignore;
+            overlay.style.position = Position.Absolute;
+            overlay.style.left = 0;
+            overlay.style.right = 0;
+            overlay.style.top = 0;
+            overlay.style.bottom = 0;
+            UIDocumentHost.ApplyThemeClasses(overlay);
+            modalLayer.Add(overlay);
+
+            Font headerFont = gameType.GetHeaderFont();
+            UIThemePalette heroTheme = UITheme.Current;
+            string selectTitle = new StringKey("val", "SELECT", gameType.HeroesName()).Translate().ToUpperInvariant();
+
+            VisualElement plaque = new VisualElement();
+            plaque.pickingMode = PickingMode.Ignore;
+            plaque.style.position = Position.Absolute;
+            plaque.style.top = 24;
+            plaque.style.alignSelf = Align.Center;
+            plaque.style.minWidth = 540;
+            plaque.style.paddingTop = 10;
+            plaque.style.paddingBottom = 10;
+            plaque.style.paddingLeft = 28;
+            plaque.style.paddingRight = 28;
+            plaque.style.backgroundColor = heroTheme.Elevated;
+            plaque.style.borderTopWidth = 2;
+            plaque.style.borderBottomWidth = 2;
+            plaque.style.borderLeftWidth = 2;
+            plaque.style.borderRightWidth = 2;
+            plaque.style.borderTopColor = heroTheme.BorderActive;
+            plaque.style.borderBottomColor = heroTheme.BorderActive;
+            plaque.style.borderLeftColor = heroTheme.BorderActive;
+            plaque.style.borderRightColor = heroTheme.BorderActive;
+            plaque.style.borderTopLeftRadius = 6;
+            plaque.style.borderTopRightRadius = 6;
+            plaque.style.borderBottomLeftRadius = 6;
+            plaque.style.borderBottomRightRadius = 6;
+            overlay.Add(plaque);
+
+            Label titleLbl = new Label(selectTitle);
+            titleLbl.style.fontSize = 24;
+            titleLbl.style.unityFontStyleAndWeight = FontStyle.Bold;
+            titleLbl.style.unityTextAlign = TextAnchor.MiddleCenter;
+            titleLbl.style.color = heroTheme.PrimaryInk;
+            if (headerFont != null) titleLbl.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+            plaque.Add(titleLbl);
+
+            Button backBtn = new Button(GameStateManager.Quest.Restart);
+            backBtn.text = CommonStringKeys.BACK.Translate();
+            backBtn.AddToClassList("valk-btn");
+            backBtn.AddToClassList("valk-btn-destructive");
+            backBtn.style.position = Position.Absolute;
+            backBtn.style.left = 20;
+            backBtn.style.bottom = 20;
+            backBtn.style.minWidth = 180;
+            backBtn.style.height = 50;
+            backBtn.style.fontSize = 20;
+            if (headerFont != null) backBtn.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+            overlay.Add(backBtn);
+
+            Button finishBtn = new Button(EndSelection);
+            finishBtn.text = CommonStringKeys.FINISHED.Translate();
+            finishBtn.AddToClassList("valk-btn");
+            finishBtn.AddToClassList("valk-btn-start");
+            finishBtn.style.position = Position.Absolute;
+            finishBtn.style.right = 20;
+            finishBtn.style.bottom = 20;
+            finishBtn.style.minWidth = 180;
+            finishBtn.style.height = 50;
+            finishBtn.style.fontSize = 20;
+            if (headerFont != null) finishBtn.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+            overlay.Add(finishBtn);
+        }
     }
 
     // HeroCanvas validates selection and starts quest if everything is good
