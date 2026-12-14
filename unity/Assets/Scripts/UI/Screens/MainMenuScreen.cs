@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 using ValkyrieTools;
 
 namespace Assets.Scripts.UI.Screens
 {
-
-
     public partial class MainMenuScreen
     {
         private static readonly StringKey SELECT_CONTENT = new StringKey("val", "SELECT_CONTENT");
@@ -23,16 +22,12 @@ namespace Assets.Scripts.UI.Screens
         private static readonly StringKey ABOUT_LIBS_HEADER = new StringKey("val", "ABOUT_LIBS_HEADER");
         private static readonly StringKey START_QUEST = new StringKey("val", "START_QUEST");
         private static readonly StringKey LOAD_QUEST = new StringKey("val", "LOAD_QUEST");
-        private static readonly Color BUTTON_BG_COLOR = new Color(0, 0.03f, 0f, 0.9f);
-        private static readonly Color BUTTON_BORDER_COLOR_ACTIVE = new Color(1, 1, 1, 0.8f);
-        private static readonly Color BUTTON_BORDER_COLOR_INACTIVE = new Color(Color.gray.r, Color.gray.g, Color.gray.b, 0.8f);
 
-        private float ButtonWidth = 14;
+        private static int click_counter = 0;
 
         // Create a menu which will take up the whole screen and have options.  All items are dialog for destruction.
         public MainMenuScreen()
         {
-            // This will destroy all, because we shouldn't have anything left at the main menu
             Destroyer.Destroy();
             Game game = Game.Get();
 
@@ -43,149 +38,94 @@ namespace Assets.Scripts.UI.Screens
             }
             game.audioControl.PlayDefaultQuestMusic(music);
 
-            // Background image with looping video (when available) and subtle breathing fallback
-            UIElement bg = new UIElement();
-            bg.SetLocation(0, 0, UIScaler.GetWidthUnits(), UIScaler.GetHeightUnits());
-            bg.SetImage(Resources.Load($"sprites/GameBackground{game.gameType.TypeName()}") as Texture2D, true, AspectRatioFitter.AspectMode.EnvelopeParent);
-            bg.GetRectTransform().gameObject.AddComponent<MainMenuBackdropAnimator>();
-            TryAttachBackdropVideo(bg, game.gameType);
+            VisualElement root = UIDocumentHost.MountScreen("UI/MainMenuScreen");
+            if (root == null) return;
 
-            // Valkyrie winged logo (fallback to text if banner sprite missing)
+            Image bgImage = root.Q<Image>("BgImage");
+            Texture2D bgTex = Resources.Load($"sprites/GameBackground{game.gameType.TypeName()}") as Texture2D;
+            if (bgImage != null && bgTex != null)
+            {
+                bgImage.image = bgTex;
+                bgImage.scaleMode = ScaleMode.ScaleAndCrop;
+            }
+
+            Image videoImage = root.Q<Image>("VideoImage");
+            if (videoImage != null)
+            {
+                videoImage.style.display = DisplayStyle.None;
+                TryAttachBackdropVideo(videoImage, game.gameType);
+            }
+
+            Image bannerImg = root.Q<Image>("BannerImg");
+            Label bannerFallback = root.Q<Label>("BannerFallback");
             Texture2D bannerTex = Resources.Load("sprites/banner") as Texture2D;
-            if (bannerTex != null)
+            if (bannerTex != null && bannerImg != null)
             {
-                float bannerW = 13.5f;
-                float bannerH = 4.0f;
-                GameObject bannerObj = new GameObject("MainMenuLogo");
-                bannerObj.tag = Game.DIALOG;
-                bannerObj.transform.SetParent(game.uICanvas.transform, false);
-                RectTransform bannerRt = bannerObj.AddComponent<RectTransform>();
-                bannerRt.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, 0.45f * UIScaler.GetPixelsPerUnit(), bannerH * UIScaler.GetPixelsPerUnit());
-                bannerRt.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, (UIScaler.GetWidthUnits() - bannerW) * 0.5f * UIScaler.GetPixelsPerUnit(), bannerW * UIScaler.GetPixelsPerUnit());
-                Image bannerImg = bannerObj.AddComponent<Image>();
-                bannerImg.sprite = Sprite.Create(bannerTex, new Rect(0, 0, bannerTex.width, bannerTex.height), Vector2.zero, 1);
-                bannerImg.preserveAspect = true;
-                bannerImg.raycastTarget = false;
+                bannerImg.image = bannerTex;
+                bannerImg.scaleMode = ScaleMode.ScaleToFit;
+                if (bannerFallback != null) bannerFallback.style.display = DisplayStyle.None;
             }
             else
             {
-                UIElement titleFallback = new UIElement();
-                titleFallback.SetLocation(2, 1, UIScaler.GetWidthUnits() - 4, 3);
-                titleFallback.SetText("Valkyrie");
-                titleFallback.SetBGColor(Color.clear);
-                titleFallback.SetFont(game.gameType.GetHeaderFont());
-                titleFallback.SetFontSize(UIScaler.GetLargeFont());
-                titleFallback.SetTextOutline(Color.black, 1);
+                if (bannerImg != null) bannerImg.style.display = DisplayStyle.None;
+                if (bannerFallback != null) bannerFallback.style.display = DisplayStyle.Flex;
             }
 
-            float menuButtonsX = UIScaler.GetWidthUnits() * 0.05f;
-
-            // Bespoke themed sidebar frame behind menu buttons
-            Assets.Scripts.UI.Widgets.UIWidgets.Panel(menuButtonsX - 1.6f, 3.8f, ButtonWidth + 3.2f, 23.4f);
-
-            // Unified version / beta badge in one framed pill
-            bool isBeta = VersionManager.IsBeta(game.version);
-            string verLabel = !string.IsNullOrEmpty(game.version)
-                ? ("v" + game.version + (isBeta ? "  BETA" : ""))
-                : (isBeta ? "BETA" : "");
-            if (!string.IsNullOrEmpty(verLabel))
+            Button versionBtn = root.Q<Button>("VersionBtn");
+            if (versionBtn != null)
             {
-                var verBtn = Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                    UIScaler.GetRight(-11.5f),
-                    0.6f,
-                    10.5f,
-                    1.55f,
-                    verLabel,
-                    isBeta ? (UnityEngine.Events.UnityAction)delegate { TestCrash(); } : null,
-                    Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
-                verBtn.SetFontSize(UIScaler.GetSmallerFont());
+                bool isBeta = VersionManager.IsBeta(game.version);
+                string verLabel = !string.IsNullOrEmpty(game.version)
+                    ? ("v" + game.version + (isBeta ? "  BETA" : ""))
+                    : (isBeta ? "BETA" : "");
+                if (!string.IsNullOrEmpty(verLabel))
+                {
+                    versionBtn.text = verLabel;
+                    if (isBeta)
+                    {
+                        versionBtn.clicked += TestCrash;
+                    }
+                    else
+                    {
+                        versionBtn.SetEnabled(false);
+                    }
+                }
+                else
+                {
+                    versionBtn.style.display = DisplayStyle.None;
+                }
             }
 
-            // Button for start quest/scenario
-            Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                menuButtonsX,
-                4.9f,
-                ButtonWidth,
-                2.0f,
-                START_QUEST.Translate(),
-                Start,
-                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Primary);
+            WireMenuButton(root, "StartBtn", START_QUEST.Translate(), Start);
 
-            if (SaveManager.SaveExists())
+            Button loadBtn = root.Q<Button>("LoadBtn");
+            if (loadBtn != null)
             {
-                Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                    menuButtonsX,
-                    7.6f,
-                    ButtonWidth,
-                    2.0f,
-                    LOAD_QUEST.Translate(),
-                    delegate { new SaveSelectScreen(); },
-                    Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
-            }
-            else
-            {
-                UIElement ui = new UIElement();
-                ui.SetLocation(menuButtonsX, 7.6f, ButtonWidth, 2.0f);
-                ui.SetText(LOAD_QUEST, Color.grey);
-                ui.SetFont(game.gameType.GetHeaderFont());
-                ui.SetFontSize(UIScaler.GetSmallFont());
-                ui.SetBGColor(UITheme.Current.Surface);
-                new UIElementBorder(ui, UITheme.Current.BorderDefault);
+                loadBtn.text = LOAD_QUEST.Translate();
+                if (SaveManager.SaveExists())
+                {
+                    loadBtn.clicked += () => new SaveSelectScreen();
+                }
+                else
+                {
+                    loadBtn.SetEnabled(false);
+                }
             }
 
-            Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                menuButtonsX,
-                10.3f,
-                ButtonWidth,
-                2.0f,
-                SELECT_CONTENT.Translate(),
-                Content,
-                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
+            WireMenuButton(root, "ContentBtn", SELECT_CONTENT.Translate(), Content);
+            WireMenuButton(root, "EditorBtn", new StringKey("val", "QUEST_NAME_EDITOR", game.gameType.QuestName()).Translate(), Editor);
+            WireMenuButton(root, "AboutBtn", ABOUT.Translate(), About);
+            WireMenuButton(root, "OptionsBtn", OPTIONS.Translate(), Config);
+            WireMenuButton(root, "GameTypeBtn", SELECT_GAME_TYPE.Translate(), GameSelection);
+            WireMenuButton(root, "ExitBtn", CommonStringKeys.EXIT.Translate(), Exit);
+        }
 
-            Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                menuButtonsX,
-                13.0f,
-                ButtonWidth,
-                2.0f,
-                new StringKey("val", "QUEST_NAME_EDITOR", game.gameType.QuestName()).Translate(),
-                Editor,
-                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
-
-            Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                menuButtonsX,
-                15.7f,
-                ButtonWidth,
-                2.0f,
-                ABOUT.Translate(),
-                About,
-                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
-
-            Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                menuButtonsX,
-                18.4f,
-                ButtonWidth,
-                2.0f,
-                OPTIONS.Translate(),
-                Config,
-                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
-
-            Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                menuButtonsX,
-                21.1f,
-                ButtonWidth,
-                2.0f,
-                SELECT_GAME_TYPE.Translate(),
-                GameSelection,
-                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Secondary);
-
-            Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                menuButtonsX,
-                23.8f,
-                ButtonWidth,
-                2.0f,
-                CommonStringKeys.EXIT.Translate(),
-                Exit,
-                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Destructive);
+        private static void WireMenuButton(VisualElement root, string name, string text, System.Action onClick)
+        {
+            Button btn = root.Q<Button>(name);
+            if (btn == null) return;
+            btn.text = text;
+            btn.clicked += onClick;
         }
 
         // Start quest
@@ -194,17 +134,13 @@ namespace Assets.Scripts.UI.Screens
             ValkyrieDebug.Log("INFO: Accessing quests");
 
             Game game = Game.Get();
-
-            // Remove the main menu
             Destroyer.Dialog();
-
             game.SelectQuest();
         }
 
         public void Content()
         {
             ValkyrieDebug.Log("INFO: Accessing content selection screen");
-
             new ContentSelectScreen();
         }
 
@@ -214,26 +150,43 @@ namespace Assets.Scripts.UI.Screens
 
             if (Application.platform == RuntimePlatform.Android)
             {
-                float width = 28;
-                float x = (UIScaler.GetWidthUnits() - width) / 2f;
-
-                UIElement ui = new UIElement(Game.DIALOG_PART);
-                ui.SetLocation(x, 8, width, 6);
-                ui.SetText(new StringKey("val", "EDITOR_ANDROID_NOT_SUPPORTED"));
-                ui.SetFontSize(UIScaler.GetMediumFont());
-                new UIElementBorder(ui);
-
-                ui = new UIElement(Game.DIALOG_PART);
-                ui.SetLocation(x + (width / 2f) - 5, 15, 10, 2);
-                ui.SetText(CommonStringKeys.CLOSE);
-                ui.SetFontSize(UIScaler.GetMediumFont());
-                ui.SetButton(delegate { Destroyer.DialogParts(); });
-                new UIElementBorder(ui);
+                ShowAndroidEditorNotice();
                 return;
             }
 
             Game game = Game.Get();
             game.SelectEditQuest();
+        }
+
+        private static void ShowAndroidEditorNotice()
+        {
+            UIDocumentHost.ClearModals();
+            VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+            if (modalLayer == null) return;
+
+            VisualElement overlay = new VisualElement();
+            overlay.AddToClassList("valk-modal-backdrop");
+            modalLayer.Add(overlay);
+
+            VisualElement panel = new VisualElement();
+            panel.AddToClassList("valk-panel");
+            panel.AddToClassList("valk-dialog-panel");
+            UIDocumentHost.ApplyThemeClasses(panel);
+            overlay.Add(panel);
+
+            Label msg = new Label(new StringKey("val", "EDITOR_ANDROID_NOT_SUPPORTED").Translate());
+            msg.AddToClassList("valk-about-body");
+            panel.Add(msg);
+
+            VisualElement footer = new VisualElement();
+            footer.AddToClassList("valk-footer");
+            panel.Add(footer);
+
+            Button closeBtn = new Button(() => UIDocumentHost.ClearModals());
+            closeBtn.text = CommonStringKeys.CLOSE.Translate();
+            closeBtn.AddToClassList("valk-btn");
+            closeBtn.AddToClassList("valk-btn-danger");
+            footer.Add(closeBtn);
         }
 
         private void Config()
@@ -245,7 +198,6 @@ namespace Assets.Scripts.UI.Screens
         public void GameSelection()
         {
             ValkyrieDebug.Log("INFO: Return to game selection");
-            // Clean up everything
             Destroyer.Destroy();
             Game game = Game.Get();
             if (game.config != null && game.config.data != null)
@@ -257,13 +209,11 @@ namespace Assets.Scripts.UI.Screens
             new GameSelectionScreen(false);
         }
 
-        static int click_counter = 0;
-
         static public void TestCrash()
         {
             click_counter++;
 
-            if(click_counter >= 5)
+            if (click_counter >= 5)
             {
                 DebugManager.Crash();
             }
@@ -274,184 +224,89 @@ namespace Assets.Scripts.UI.Screens
         {
             ValkyrieDebug.Log("INFO: Accessing about");
 
-            // This will destroy all, because we shouldn't have anything left at the main menu
             Destroyer.Destroy();
 
             Game game = Game.Get();
-            UIThemePalette theme = UITheme.Current;
-            UIThemeSprites.AddScreenBackdrop();
+            VisualElement root = UIDocumentHost.MountScreen("UI/MainMenuAboutScreen");
+            if (root == null) return;
 
-            float totalW = UIScaler.GetWidthUnits();
-            float totalH = UIScaler.GetHeightUnits();
-            float panelW = Mathf.Min(42.0f, totalW - 4.0f);
-            float panelH = Mathf.Min(25.4f, totalH - 3.6f);
-            float panelX = (totalW - panelW) * 0.5f;
-            float panelY = 1.8f;
+            Image bgImage = root.Q<Image>("BgImage");
+            Texture2D bgTex = Resources.Load($"sprites/GameBackground{game.gameType.TypeName()}") as Texture2D;
+            if (bgImage != null && bgTex != null)
+            {
+                bgImage.image = bgTex;
+                bgImage.scaleMode = ScaleMode.ScaleAndCrop;
+            }
 
-            Assets.Scripts.UI.Widgets.UIWidgets.Panel(panelX, panelY, panelW, panelH, ABOUT.Translate());
+            Label titleLabel = root.Q<Label>("TitleLabel");
+            if (titleLabel != null) titleLabel.text = ABOUT.Translate();
 
+            Image bannerImg = root.Q<Image>("BannerImg");
             Texture2D bannerTex = Resources.Load("sprites/banner") as Texture2D;
-            if (bannerTex != null)
+            if (bannerImg != null && bannerTex != null)
             {
-                float bannerW = Mathf.Min(11.5f, panelW - 6.0f);
-                float bannerH = 3.2f;
-                GameObject bannerObj = new GameObject("AboutBanner");
-                bannerObj.tag = Game.DIALOG;
-                bannerObj.transform.SetParent(game.uICanvas.transform, false);
-                RectTransform bannerRt = bannerObj.AddComponent<RectTransform>();
-                bannerRt.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top, (panelY + 1.85f) * UIScaler.GetPixelsPerUnit(), bannerH * UIScaler.GetPixelsPerUnit());
-                bannerRt.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, (totalW - bannerW) * 0.5f * UIScaler.GetPixelsPerUnit(), bannerW * UIScaler.GetPixelsPerUnit());
-                Image bannerImg = bannerObj.AddComponent<Image>();
-                bannerImg.sprite = Sprite.Create(bannerTex, new Rect(0, 0, bannerTex.width, bannerTex.height), Vector2.zero, 1);
-                bannerImg.preserveAspect = true;
-                bannerImg.raycastTarget = false;
+                bannerImg.image = bannerTex;
+                bannerImg.scaleMode = ScaleMode.ScaleToFit;
+            }
+            else if (bannerImg != null)
+            {
+                bannerImg.style.display = DisplayStyle.None;
             }
 
-            if (!string.IsNullOrEmpty(game.version))
+            Label versionLabel = root.Q<Label>("VersionLabel");
+            if (versionLabel != null)
             {
-                UIElement verEl = new UIElement();
-                verEl.SetLocation(panelX + 2.0f, bannerTex != null ? panelY + 5.10f : panelY + 1.95f, panelW - 4.0f, 1.2f);
-                verEl.SetText("v" + game.version, theme.Accent);
-                verEl.SetBGColor(Color.clear);
-                verEl.SetFont(game.gameType.GetHeaderFont());
-                verEl.SetFontSize(UIScaler.GetSmallFont());
+                versionLabel.text = string.IsNullOrEmpty(game.version) ? "" : "v" + game.version;
             }
 
-            float footerH = 2.2f;
-            float footerY = panelY + panelH - footerH - 1.3f;
-            float scrollX = panelX + 2.0f;
-            float scrollY = bannerTex != null ? panelY + 6.55f : panelY + 3.4f;
-            float scrollW = panelW - 4.0f;
-            float scrollH = Mathf.Max(6.0f, footerY - scrollY - 0.9f);
+            ScrollView scroll = root.Q<ScrollView>("AboutScroll");
+            if (scroll != null)
+            {
+                Label ffgLabel = new Label(ABOUT_FFG.Translate());
+                ffgLabel.AddToClassList("valk-about-body");
+                scroll.Add(ffgLabel);
 
-            UIElementScrollVertical scrollArea = new UIElementScrollVertical();
-            scrollArea.SetLocation(scrollX, scrollY, scrollW, scrollH);
-            scrollArea.SetBGColor(theme.Surface);
-            new UIElementBorder(scrollArea, theme.BorderDefault);
+                AddAboutSectionHeader(scroll, ABOUT_CREDITS.Translate());
+                AddContributorRow(scroll, ABOUT_CREDITS_CREATOR.Translate(), "NPBruce");
+                AddContributorRow(scroll, ABOUT_CREDITS_CORE.Translate(), "Quantumrunner, BenRQ, eorahil, redwolf2, estarriol, seinsinnes, plbogen2");
+                AddContributorRow(scroll, ABOUT_CREDITS_CONTRIBUTORS.Translate(), "asn-d6, mayjak, LordPyrex, luisbmier, ambush404, chmod555, Sodiumbrella, Landar77, alexandershalin");
 
-            float contentX = 0.5f;
-            float contentW = scrollW - 1.7f;
-            float y = 0.5f;
+                AddAboutSectionHeader(scroll, ABOUT_LIBS_HEADER.Translate());
 
-            UIElement ffgEl = new UIElement(scrollArea.GetScrollTransform());
-            ffgEl.SetLocation(contentX, y, contentW, 4.4f);
-            ffgEl.SetText(ABOUT_FFG.Translate(), theme.PrimaryInk);
-            ffgEl.SetBGColor(Color.clear);
-            ffgEl.SetFont(game.gameType.GetFont());
-            ffgEl.SetFontSize(UIScaler.GetSmallFont());
-            ffgEl.SetTextAlignment(TextAnchor.UpperLeft);
-            y += 4.8f;
+                Label libsLabel = new Label(ABOUT_LIBS.Translate());
+                libsLabel.AddToClassList("valk-about-muted");
+                scroll.Add(libsLabel);
+            }
 
-            y += AddAboutSectionHeader(scrollArea.GetScrollTransform(), contentX, y, contentW, ABOUT_CREDITS.Translate(), theme, game);
-            y += AddContributorRow(
-                scrollArea.GetScrollTransform(),
-                contentX,
-                y,
-                contentW,
-                ABOUT_CREDITS_CREATOR.Translate(),
-                "NPBruce",
-                theme,
-                game,
-                1.5f);
-            y += AddContributorRow(
-                scrollArea.GetScrollTransform(),
-                contentX,
-                y,
-                contentW,
-                ABOUT_CREDITS_CORE.Translate(),
-                "Quantumrunner, BenRQ, eorahil, redwolf2, estarriol, seinsinnes, plbogen2",
-                theme,
-                game,
-                2.4f);
-            y += AddContributorRow(
-                scrollArea.GetScrollTransform(),
-                contentX,
-                y,
-                contentW,
-                ABOUT_CREDITS_CONTRIBUTORS.Translate(),
-                "asn-d6, mayjak, LordPyrex, luisbmier, ambush404, chmod555, Sodiumbrella, Landar77, alexandershalin",
-                theme,
-                game,
-                2.5f);
-
-            y += 0.4f;
-            y += AddAboutSectionHeader(scrollArea.GetScrollTransform(), contentX, y, contentW, ABOUT_LIBS_HEADER.Translate(), theme, game);
-
-            UIElement libsEl = new UIElement(scrollArea.GetScrollTransform());
-            libsEl.SetLocation(contentX, y, contentW, 3.6f);
-            libsEl.SetText(ABOUT_LIBS.Translate(), theme.MutedInk);
-            libsEl.SetBGColor(Color.clear);
-            libsEl.SetFont(game.gameType.GetFont());
-            libsEl.SetFontSize(UIScaler.GetSmallFont());
-            libsEl.SetTextAlignment(TextAnchor.UpperLeft);
-            y += 4.0f;
-
-            scrollArea.SetScrollSize(y + 0.4f);
-
-            float backW = Mathf.Min(12.0f, panelW - 4.0f);
-            Assets.Scripts.UI.Widgets.UIWidgets.Button(
-                (totalW - backW) * 0.5f,
-                footerY,
-                backW,
-                footerH,
-                CommonStringKeys.BACK.Translate(),
-                GameStateManager.MainMenu,
-                Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Destructive);
+            Button backBtn = root.Q<Button>("BackBtn");
+            if (backBtn != null)
+            {
+                backBtn.text = CommonStringKeys.BACK.Translate();
+                backBtn.clicked += GameStateManager.MainMenu;
+            }
         }
 
-        private static float AddAboutSectionHeader(
-            Transform parent,
-            float x,
-            float y,
-            float w,
-            string title,
-            UIThemePalette theme,
-            Game game)
+        private static void AddAboutSectionHeader(ScrollView scroll, string title)
         {
-            UIElement hdr = new UIElement(parent);
-            hdr.SetLocation(x, y, w, 1.5f);
-            hdr.SetText(theme.SectionGlyph + title.ToUpperInvariant(), theme.Accent);
-            hdr.SetBGColor(theme.Elevated);
-            hdr.SetFont(game.gameType.GetHeaderFont());
-            hdr.SetFontSize(UIScaler.GetSmallFont());
-            hdr.SetTextPadding(0.4f);
-            hdr.SetTextAlignment(TextAnchor.MiddleLeft);
-            new UIElementBorder(hdr, theme.BorderDefault);
-            return 1.85f;
+            Label hdr = new Label(title.ToUpperInvariant());
+            hdr.AddToClassList("valk-about-section-header");
+            scroll.Add(hdr);
         }
 
-        private static float AddContributorRow(
-            Transform parent,
-            float x,
-            float y,
-            float w,
-            string role,
-            string names,
-            UIThemePalette theme,
-            Game game,
-            float rowHeight)
+        private static void AddContributorRow(ScrollView scroll, string role, string names)
         {
-            float roleW = Mathf.Min(12.5f, w * 0.36f);
-            float namesX = x + roleW + 0.6f;
-            float namesW = w - roleW - 0.6f;
+            VisualElement row = new VisualElement();
+            row.AddToClassList("valk-about-contrib-row");
 
-            UIElement roleEl = new UIElement(parent);
-            roleEl.SetLocation(x, y, roleW, rowHeight);
-            roleEl.SetText(role, theme.MutedInk);
-            roleEl.SetBGColor(Color.clear);
-            roleEl.SetFont(game.gameType.GetFont());
-            roleEl.SetFontSize(UIScaler.GetSmallFont());
-            roleEl.SetTextAlignment(TextAnchor.UpperLeft);
+            Label roleLabel = new Label(role);
+            roleLabel.AddToClassList("valk-about-contrib-role");
+            row.Add(roleLabel);
 
-            UIElement namesEl = new UIElement(parent);
-            namesEl.SetLocation(namesX, y, namesW, rowHeight);
-            namesEl.SetText(names, theme.PrimaryInk);
-            namesEl.SetBGColor(Color.clear);
-            namesEl.SetFont(game.gameType.GetFont());
-            namesEl.SetFontSize(UIScaler.GetSmallFont());
-            namesEl.SetTextAlignment(TextAnchor.UpperLeft);
+            Label namesLabel = new Label(names);
+            namesLabel.AddToClassList("valk-about-contrib-names");
+            row.Add(namesLabel);
 
-            return rowHeight + 0.35f;
+            scroll.Add(row);
         }
 
         public void Exit()
@@ -459,9 +314,9 @@ namespace Assets.Scripts.UI.Screens
             Application.Quit();
         }
 
-        private static void TryAttachBackdropVideo(UIElement bg, GameType gameType)
+        private static void TryAttachBackdropVideo(Image videoImage, GameType gameType)
         {
-            if (bg == null || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            if (videoImage == null || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
                 return;
             }
@@ -475,21 +330,13 @@ namespace Assets.Scripts.UI.Screens
 
             GameObject videoObj = new GameObject("MainMenuBackdropVideo");
             videoObj.tag = Game.DIALOG;
-            videoObj.transform.SetParent(bg.GetTransform(), false);
-            videoObj.transform.SetAsFirstSibling();
-
-            RectTransform rt = videoObj.AddComponent<RectTransform>();
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
-
-            RawImage raw = videoObj.AddComponent<RawImage>();
-            raw.color = Color.clear;
-            raw.raycastTarget = false;
+            Game game = Game.Get();
+            if (game != null && game.uICanvas != null)
+            {
+                videoObj.transform.SetParent(game.uICanvas.transform, false);
+            }
 
             RenderTexture renderTex = new RenderTexture(1920, 1080, 0);
-            raw.texture = renderTex;
 
             UnityEngine.Video.VideoPlayer player = videoObj.AddComponent<UnityEngine.Video.VideoPlayer>();
             player.playOnAwake = false;
@@ -504,30 +351,13 @@ namespace Assets.Scripts.UI.Screens
             player.aspectRatio = UnityEngine.Video.VideoAspectRatio.FitOutside;
             player.sendFrameReadyEvents = true;
 
-            MainMenuBackdropAnimator animator = bg.GetRectTransform().GetComponent<MainMenuBackdropAnimator>();
             player.frameReady += (vp, frameIdx) =>
             {
-                if (raw != null)
+                if (videoImage != null && videoImage.panel != null)
                 {
-                    raw.color = Color.white;
-                }
-                if (animator != null)
-                {
-                    animator.enabled = false;
-                    RectTransform bgRt = bg.GetRectTransform();
-                    if (bgRt != null)
-                    {
-                        bgRt.localScale = Vector3.one;
-                        bgRt.anchoredPosition = Vector2.zero;
-                        for (int ci = bgRt.childCount - 1; ci >= 0; ci--)
-                        {
-                            Transform ch = bgRt.GetChild(ci);
-                            if (ch.name.StartsWith("MenuBird_") || ch.name.StartsWith("MenuMist_") || ch.name.StartsWith("MenuEmber_"))
-                            {
-                                Object.Destroy(ch.gameObject);
-                            }
-                        }
-                    }
+                    videoImage.image = renderTex;
+                    videoImage.scaleMode = ScaleMode.ScaleAndCrop;
+                    videoImage.style.display = DisplayStyle.Flex;
                 }
                 if (vp != null)
                 {
@@ -544,9 +374,9 @@ namespace Assets.Scripts.UI.Screens
             player.errorReceived += (_, msg) =>
             {
                 ValkyrieDebug.Log($"WARN: MainMenu backdrop video error ({fileName}): {msg}");
-                if (raw != null)
+                if (videoImage != null)
                 {
-                    raw.color = Color.clear;
+                    videoImage.style.display = DisplayStyle.None;
                 }
             };
 
@@ -555,6 +385,5 @@ namespace Assets.Scripts.UI.Screens
             cleanup.player = player;
             player.Prepare();
         }
-
     }
 }

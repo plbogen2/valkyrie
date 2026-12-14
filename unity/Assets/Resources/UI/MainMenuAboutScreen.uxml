@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="MainMenuAboutScreenRoot" class="valk-screen">
+        <ui:Image name="BgImage" class="valk-fullscreen-bg" picking-mode="Ignore" />
+        <ui:VisualElement class="valk-fullscreen-scrim" picking-mode="Ignore" />
+
+        <ui:VisualElement class="valk-panel valk-about-panel">
+            <ui:Label name="TitleLabel" text="" class="valk-title" />
+            <ui:Image name="BannerImg" class="valk-about-banner" picking-mode="Ignore" />
+            <ui:Label name="VersionLabel" text="" class="valk-about-version" picking-mode="Ignore" />
+
+            <ui:ScrollView name="AboutScroll" class="valk-scroll-view valk-about-scroll" />
+
+            <ui:VisualElement class="valk-footer">
+                <ui:Button name="BackBtn" text="" class="valk-btn valk-btn-danger" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

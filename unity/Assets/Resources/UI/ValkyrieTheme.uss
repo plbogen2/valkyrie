@@ -1515,3 +1515,162 @@
     width: 100%;
     height: 100%;
 }
+
+.valk-mainmenu-screen {
+    padding: 0;
+}
+
+.valk-mainmenu-scrim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(4, 6, 10, 0.22);
+}
+
+.valk-mainmenu-foreground {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+    padding: 20px 36px 28px 48px;
+}
+
+.valk-mainmenu-top {
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+    height: 120px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.valk-mainmenu-banner {
+    width: 440px;
+    height: 120px;
+}
+
+.valk-mainmenu-fallback {
+    margin-bottom: 0;
+}
+
+.valk-mainmenu-version-btn {
+    position: absolute;
+    right: 0;
+    top: 0;
+    min-width: 190px;
+    height: 40px;
+    font-size: 14px;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.valk-mainmenu-sidebar {
+    width: 470px;
+    padding: 22px 24px 22px 24px;
+    align-items: stretch;
+    background-color: rgba(14, 18, 26, 0.90);
+}
+
+.valk-mainmenu-btn {
+    height: 54px;
+    font-size: 19px;
+    margin-left: 0;
+    margin-right: 0;
+    margin-bottom: 12px;
+}
+
+.valk-mainmenu-btn-last {
+    margin-bottom: 0;
+}
+
+.valk-about-panel {
+    width: 1180px;
+    height: 820px;
+    max-width: 94%;
+    max-height: 92%;
+}
+
+.valk-about-banner {
+    width: 380px;
+    height: 96px;
+    align-self: center;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+}
+
+.valk-about-version {
+    font-size: 16px;
+    color: #d4af37;
+    -unity-text-align: middle-center;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.theme-descent .valk-about-version {
+    color: #6ea8e5;
+}
+
+.valk-about-scroll {
+    flex-grow: 1;
+}
+
+.valk-about-body {
+    font-size: 16px;
+    color: #f0ece1;
+    white-space: normal;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+}
+
+.valk-about-muted {
+    font-size: 15px;
+    color: #b4b0a6;
+    white-space: normal;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.valk-about-section-header {
+    font-size: 17px;
+    -unity-font-style: bold;
+    color: #d4af37;
+    background-color: #1c222e;
+    border-width: 1px;
+    border-color: #6b5835;
+    border-radius: 4px;
+    padding: 8px 12px 8px 12px;
+    margin-top: 6px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.theme-descent .valk-about-section-header {
+    color: #6ea8e5;
+    border-color: #4f6f8f;
+}
+
+.valk-about-contrib-row {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.valk-about-contrib-role {
+    width: 34%;
+    font-size: 15px;
+    color: #b4b0a6;
+    white-space: normal;
+    padding-right: 12px;
+}
+
+.valk-about-contrib-names {
+    width: 66%;
+    font-size: 15px;
+    color: #f0ece1;
+    white-space: normal;
+}

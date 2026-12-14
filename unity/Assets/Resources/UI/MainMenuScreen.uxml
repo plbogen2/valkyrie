@@ -1,0 +1,26 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="MainMenuScreenRoot" class="valk-screen valk-mainmenu-screen">
+        <ui:Image name="BgImage" class="valk-fullscreen-bg" picking-mode="Ignore" />
+        <ui:Image name="VideoImage" class="valk-fullscreen-bg" picking-mode="Ignore" />
+        <ui:VisualElement class="valk-mainmenu-scrim" picking-mode="Ignore" />
+
+        <ui:VisualElement class="valk-mainmenu-foreground" picking-mode="Ignore">
+            <ui:VisualElement class="valk-mainmenu-top" picking-mode="Ignore">
+                <ui:Image name="BannerImg" class="valk-mainmenu-banner" picking-mode="Ignore" />
+                <ui:Label name="BannerFallback" text="Valkyrie" class="valk-title valk-mainmenu-fallback" picking-mode="Ignore" />
+                <ui:Button name="VersionBtn" text="" class="valk-btn valk-mainmenu-version-btn" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="SidebarPanel" class="valk-panel valk-mainmenu-sidebar">
+                <ui:Button name="StartBtn" text="" class="valk-btn valk-btn-primary valk-mainmenu-btn" />
+                <ui:Button name="LoadBtn" text="" class="valk-btn valk-mainmenu-btn" />
+                <ui:Button name="ContentBtn" text="" class="valk-btn valk-mainmenu-btn" />
+                <ui:Button name="EditorBtn" text="" class="valk-btn valk-mainmenu-btn" />
+                <ui:Button name="AboutBtn" text="" class="valk-btn valk-mainmenu-btn" />
+                <ui:Button name="OptionsBtn" text="" class="valk-btn valk-mainmenu-btn" />
+                <ui:Button name="GameTypeBtn" text="" class="valk-btn valk-mainmenu-btn" />
+                <ui:Button name="ExitBtn" text="" class="valk-btn valk-btn-danger valk-mainmenu-btn valk-mainmenu-btn-last" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -341,6 +341,7 @@ public class Game : MonoBehaviour
     // This is called by 'start quest' on the main menu
     public void SelectQuest()
     {
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearScreens();
         Dictionary<string, string> packs = config.data.Get(gameType.TypeName() + "Packs");
         if (packs != null)
         {
@@ -365,6 +366,7 @@ public class Game : MonoBehaviour
     // This is called by editor on the main menu
     public void SelectEditQuest()
     {
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearScreens();
         // Pull up the quest selection page
         new QuestEditSelection();
     }
