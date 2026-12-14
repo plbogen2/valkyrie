@@ -656,6 +656,40 @@ namespace Assets.Scripts.Content
             return returnData;
         }
 
+        /// <summary>
+        /// Returns all parsed key/value entries for the specified language.
+        /// </summary>
+        public Dictionary<string, string> GetLanguageEntries(string language)
+        {
+            var result = new Dictionary<string, string>();
+            if (string.IsNullOrEmpty(language)) return result;
+
+            if (rawData != null && rawData.TryGetValue(language, out List<string> lines))
+            {
+                foreach (string raw in lines)
+                {
+                    if (string.IsNullOrEmpty(raw)) continue;
+                    int commaIdx = raw.IndexOf(COMMA);
+                    if (commaIdx <= 0) continue;
+                    string k = raw.Substring(0, commaIdx);
+                    if (k == ".") continue;
+                    if (!result.ContainsKey(k))
+                    {
+                        result[k] = ParseEntry(raw.Substring(commaIdx + 1));
+                    }
+                }
+            }
+
+            if (data != null && data.TryGetValue(language, out Dictionary<string, string> parsed))
+            {
+                foreach (KeyValuePair<string, string> kv in parsed)
+                {
+                    result[kv.Key] = kv.Value;
+                }
+            }
+            return result;
+        }
+
 
         /// <summary>
         /// Get list of languages

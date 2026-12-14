@@ -8,6 +8,8 @@ public class Destroyer
     // Destroy everything.  This still keeps game type, Valkyrie must be restarted to swap games
     public static void Destroy()
     {
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearModals();
+
         Resources.UnloadUnusedAssets();
         ContentData.textureCache = null;
         // Clean up everything marked as 'dialog'
@@ -105,8 +107,12 @@ public class Destroyer
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.DIALOG_PART))
             Object.Destroy(go);
 
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearScreens();
+
         CameraController.panDisable = false;
         Game.Get().logWindow = null;
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearModals();
+
         Resources.UnloadUnusedAssets();
     }
 
@@ -115,6 +121,8 @@ public class Destroyer
     {
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.DIALOG_PART))
             Object.Destroy(go);
+
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearModals();
 
         Resources.UnloadUnusedAssets();
     }
@@ -126,8 +134,12 @@ public class Destroyer
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.SETWINDOW))
             Object.Destroy(go);
 
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearScreens();
+
         CameraController.panDisable = false;
         Game.Get().logWindow = null;
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearModals();
+
         Resources.UnloadUnusedAssets();
     }
 

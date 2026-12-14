@@ -1,10 +1,14 @@
+using System.Globalization;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Assets.Scripts.Content;
-using Assets.Scripts.UI.Widgets;
+using Assets.Scripts.UI.Toolkit;
 
 namespace Assets.Scripts.UI.Screens
 {
-    // Class for advanced options menu
+    /// <summary>
+    /// Advanced Options screen hosted via Unity UI Toolkit (UIDocument + AdvancedOptionsScreen.uxml).
+    /// </summary>
     public class AdvancedOptionsScreen
     {
         private readonly StringKey ADVANCED_OPTIONS = new StringKey("val", "ADVANCED_OPTIONS");
@@ -12,7 +16,8 @@ namespace Assets.Scripts.UI.Screens
         private readonly StringKey PLAY_AUDIO_IN_BACKGROUND = new StringKey("val", "PLAY_AUDIO_IN_BACKGROUND");
         private readonly StringKey EXPORT_LOG = new StringKey("val", "EXPORT_LOG");
 
-        Game game = Game.Get();
+        private Game game = Game.Get();
+        private VisualElement root;
 
         public AdvancedOptionsScreen()
         {
@@ -24,187 +29,172 @@ namespace Assets.Scripts.UI.Screens
         private void CreateElements()
         {
             UIThemeSprites.AddScreenBackdrop();
+            root = UIDocumentHost.MountScreen("UI/AdvancedOptionsScreen");
+            if (root == null) return;
 
-            float totalW = UIScaler.GetWidthUnits();
-            float panelW = Mathf.Min(41.0f, totalW - 4.0f);
-            float panelH = 23.8f;
-            float panelX = (totalW - panelW) * 0.5f;
-            float panelY = 1.8f;
+            Label title = root.Q<Label>("title-label");
+            if (title != null) title.text = ADVANCED_OPTIONS.Translate().ToUpperInvariant();
 
-            UIWidgets.Panel(panelX, panelY, panelW, panelH, ADVANCED_OPTIONS.Translate());
+            BindEditorTransparency();
+            BindTableMats();
+            BindSystemAndAccessibility();
 
-            var grid = new UIWidgetGrid(panelX, panelY, panelW, panelH, columns: 2, rowGap: 0.65f);
-            float footerY = grid.CenterContentAndFooter(contentHeight: 13.8f, footerHeight: 2.2f, footerGap: 1.8f);
+            Button backBtn = root.Q<Button>("back-btn");
+            if (backBtn != null)
+            {
+                backBtn.text = CommonStringKeys.BACK.Translate();
+                backBtn.clicked += () =>
+                {
+                    Destroyer.Dialog();
+                    new OptionsScreen();
+                };
+            }
 
-            CreateEditorTransparencyElements(grid);
-            CreateTableMatElements(grid);
-            CreateSystemAndAccessibilityElements(grid);
-
-            float center = panelX + panelW * 0.5f;
-            float footerBtnW = Mathf.Min(12.4f, grid.ColumnWidth);
-            float footerGap = 1.6f;
-            UIWidgets.Button(
-                center - footerBtnW - footerGap * 0.5f,
-                footerY,
-                footerBtnW,
-                2.2f,
-                CommonStringKeys.BACK.Translate(),
-                delegate { Destroyer.Dialog(); new OptionsScreen(); },
-                UIWidgetButtonStyle.Destructive);
-            UIWidgets.Button(
-                center + footerGap * 0.5f,
-                footerY,
-                footerBtnW,
-                2.2f,
-                EXPORT_LOG.Translate(),
-                ExportLog,
-                UIWidgetButtonStyle.Secondary);
+            Button exportBtn = root.Q<Button>("export-log-btn");
+            if (exportBtn != null)
+            {
+                exportBtn.text = EXPORT_LOG.Translate();
+                exportBtn.clicked += ExportLog;
+            }
         }
 
-        private void CreateEditorTransparencyElements(UIWidgetGrid grid)
+        private void BindEditorTransparency()
         {
-            UIWidgetCell hdr = grid.NextCell(0, 1.85f, customGap: 0.85f);
-            UIWidgets.SectionHeader(hdr.X, hdr.Y, hdr.W, hdr.H, SET_EDITOR_ALPHA.Translate());
+            Label hdr = root.Q<Label>("editor-header");
+            if (hdr != null) hdr.text = SET_EDITOR_ALPHA.Translate().ToUpperInvariant();
 
-            UIWidgetCell row = grid.NextCell(0, 3.5f, customGap: 1.4f);
+            Label label = root.Q<Label>("transparency-label");
+            Slider slider = root.Q<Slider>("transparency-slider");
             int pct = Mathf.RoundToInt(game.editorTransparency * 100f);
-            UIWidgetSlider slider = null;
-            slider = UIWidgets.Slider(
-                row.X,
-                row.Y,
-                row.W,
-                "Editor Transparency: " + pct + "%",
-                0.1f,
-                0.6f,
-                game.editorTransparency,
-                delegate (float val)
+            if (label != null) label.text = "EDITOR TRANSPARENCY: " + pct + "%";
+
+            if (slider != null)
+            {
+                slider.SetValueWithoutNotify(game.editorTransparency);
+                slider.RegisterValueChangedCallback(evt =>
                 {
-                    float snapped = Mathf.Round(val * 20f) / 20f;
+                    float snapped = Mathf.Round(evt.newValue * 20f) / 20f;
                     int newPct = Mathf.RoundToInt(snapped * 100f);
-                    if (slider != null && slider.Label != null)
-                    {
-                        slider.Label.SetText("EDITOR TRANSPARENCY: " + newPct + "%", UITheme.Current.MutedInk);
-                    }
+                    if (label != null) label.text = "EDITOR TRANSPARENCY: " + newPct + "%";
                     if (!Mathf.Approximately(snapped, game.editorTransparency))
                     {
                         game.editorTransparency = snapped;
-                        game.config.data.Add("UserConfig", "editortransparency", snapped.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+                        game.config.data.Add("UserConfig", "editortransparency", snapped.ToString("0.00", CultureInfo.InvariantCulture));
                         game.config.Save();
                     }
                 });
+            }
         }
 
-        private void CreateTableMatElements(UIWidgetGrid grid)
+        private void BindTableMats()
         {
-            UIWidgetCell row = grid.NextCell(0, 4.0f, customGap: 0f);
+            Label matLabel = root.Q<Label>("tablemat-label");
+            VisualElement swatchRow = root.Q<VisualElement>("tablemat-swatches");
             string currentMat = TableMatManager.NormalizePreset(game.config.data.Get("UserConfig", "tablemat"));
-            UIElement matLabel = new UIElement();
-            matLabel.SetLocation(row.X, row.Y, row.W, 1.3f);
-            matLabel.SetText(("Table Mat: " + TableMatManager.GetPresetDisplayName(currentMat)).ToUpperInvariant(), UITheme.Current.MutedInk);
-            matLabel.SetFont(game.gameType.GetHeaderFont());
-            matLabel.SetFontSize(UIScaler.GetSmallFont());
-            matLabel.SetBGColor(Color.clear);
-
-            int count = TableMatManager.Presets.Length;
-            float swatchGap = 0.5f;
-            float swatchSize = Mathf.Min(2.4f, (row.W - swatchGap * (count - 1)) / count);
-            float totalW = count * swatchSize + (count - 1) * swatchGap;
-            float startX = row.X + (row.W - totalW) * 0.5f;
-            float rowY = row.Y + 1.55f;
-
-            for (int i = 0; i < count; i++)
+            if (matLabel != null)
             {
-                string preset = TableMatManager.Presets[i];
-                bool selected = preset == currentMat;
-                UIElement swatch = new UIElement();
-                swatch.SetLocation(startX + i * (swatchSize + swatchGap), rowY, swatchSize, swatchSize);
-                Texture2D previewTex = TableMatManager.GetOrBuildPresetTexture(preset, 64);
+                matLabel.text = ("Table Mat: " + TableMatManager.GetPresetDisplayName(currentMat)).ToUpperInvariant();
+            }
+            if (swatchRow == null) return;
+
+            swatchRow.Clear();
+            foreach (string preset in TableMatManager.Presets)
+            {
+                string captured = preset;
+                Button swatch = new Button();
+                swatch.AddToClassList("valk-swatch");
+                if (captured == currentMat)
+                {
+                    swatch.AddToClassList("valk-swatch--selected");
+                }
+
+                Texture2D previewTex = TableMatManager.GetOrBuildPresetTexture(captured, 64);
                 if (previewTex != null)
                 {
-                    swatch.SetImage(previewTex);
+                    swatch.style.backgroundImage = new StyleBackground(previewTex);
                 }
                 else
                 {
-                    swatch.SetBGColor(new Color(0.02f, 0.02f, 0.03f, 1f));
-                    swatch.SetText("None", UITheme.Current.MutedInk);
-                    swatch.SetFontSize(UIScaler.GetSmallerFont());
+                    swatch.text = "None";
                 }
 
-                swatch.SetButton(delegate
+                swatch.clicked += () =>
                 {
-                    game.config.data.Add("UserConfig", "tablemat", preset);
+                    game.config.data.Add("UserConfig", "tablemat", captured);
                     game.config.Save();
                     if (game.CurrentQuest != null) TableMatManager.Apply(game.CurrentQuest);
                     new AdvancedOptionsScreen();
-                });
-                new UIElementBorder(swatch, selected ? UITheme.Current.BorderActive : UITheme.Current.BorderDefault);
+                };
+                swatchRow.Add(swatch);
             }
         }
 
-        private void CreateSystemAndAccessibilityElements(UIWidgetGrid grid)
+        private void BindSystemAndAccessibility()
         {
-            UIWidgetCell hdr = grid.NextCell(1, 1.85f, customGap: 0.75f);
-            UIWidgets.SectionHeader(hdr.X, hdr.Y, hdr.W, hdr.H, "System / Accessibility");
-
             var p = Application.platform;
-            bool isSupportedPlatform =
+            bool isDesktop =
                 p == RuntimePlatform.WindowsPlayer || p == RuntimePlatform.OSXPlayer || p == RuntimePlatform.LinuxPlayer
                 || p == RuntimePlatform.WindowsEditor || p == RuntimePlatform.OSXEditor || p == RuntimePlatform.LinuxEditor;
 
-            if (isSupportedPlatform)
+            Toggle bgAudioToggle = root.Q<Toggle>("bg-audio-toggle");
+            if (bgAudioToggle != null)
             {
-                UIWidgetCell bgAudioRow = grid.NextCell(1, 1.9f, customGap: 0.75f);
-                bool isBgAudio = game.config.data.Get("UserConfig", "playAudioInBackground") == "1";
-                UIWidgets.Toggle(bgAudioRow.X, bgAudioRow.Y, bgAudioRow.W, PLAY_AUDIO_IN_BACKGROUND.Translate(), isBgAudio, next =>
+                bgAudioToggle.style.display = isDesktop ? DisplayStyle.Flex : DisplayStyle.None;
+                if (isDesktop)
                 {
-                    Application.runInBackground = next;
-                    game.config.data.Add("UserConfig", "playAudioInBackground", next ? "1" : "0");
+                    bgAudioToggle.label = PLAY_AUDIO_IN_BACKGROUND.Translate();
+                    bgAudioToggle.SetValueWithoutNotify(game.config.data.Get("UserConfig", "playAudioInBackground") == "1");
+                    bgAudioToggle.RegisterValueChangedCallback(evt =>
+                    {
+                        Application.runInBackground = evt.newValue;
+                        game.config.data.Add("UserConfig", "playAudioInBackground", evt.newValue ? "1" : "0");
+                        game.config.Save();
+                    });
+                }
+            }
+
+            Toggle viewLockToggle = root.Q<Toggle>("view-lock-toggle");
+            if (viewLockToggle != null)
+            {
+                viewLockToggle.SetValueWithoutNotify(game.config.data.Get("UserConfig", "viewLock") == "1");
+                viewLockToggle.RegisterValueChangedCallback(evt =>
+                {
+                    game.config.data.Add("UserConfig", "viewLock", evt.newValue ? "1" : "0");
                     game.config.Save();
                 });
             }
 
-            UIWidgetCell viewLockRow = grid.NextCell(1, 1.9f, customGap: 0.75f);
-            bool isViewLock = game.config.data.Get("UserConfig", "viewLock") == "1";
-            UIWidgets.Toggle(viewLockRow.X, viewLockRow.Y, viewLockRow.W, "Lock Scenario Camera", isViewLock, next =>
+            Toggle hcToggle = root.Q<Toggle>("high-contrast-toggle");
+            if (hcToggle != null)
             {
-                game.config.data.Add("UserConfig", "viewLock", next ? "1" : "0");
-                game.config.Save();
-            });
+                hcToggle.SetValueWithoutNotify(game.config.data.Get("UserConfig", "highcontrast") == "1");
+                hcToggle.RegisterValueChangedCallback(evt =>
+                {
+                    game.config.data.Add("UserConfig", "highcontrast", evt.newValue ? "1" : "0");
+                    game.config.Save();
+                    UIScaler.highContrast = evt.newValue;
+                    UIDocumentHost.ApplyThemeClasses(root);
+                });
+            }
 
-            UIWidgetCell hcRow = grid.NextCell(1, 1.9f, customGap: 0.85f);
-            bool hc = game.config.data.Get("UserConfig", "highcontrast") == "1";
-            UIWidgets.Toggle(hcRow.X, hcRow.Y, hcRow.W, "High Contrast", hc, next =>
-            {
-                game.config.data.Add("UserConfig", "highcontrast", next ? "1" : "0");
-                game.config.Save();
-                UIScaler.highContrast = next;
-                new AdvancedOptionsScreen();
-            });
-
-            UIWidgetCell scaleRow = grid.NextCell(1, 3.25f, customGap: 0f);
             string scalePreset = game.config.data.Get("UserConfig", "uiscale");
             if (string.IsNullOrEmpty(scalePreset)) scalePreset = "default";
-            int scaleIdx = ScalePresetToIndex(scalePreset);
-
-            UIWidgetSlider scaleSlider = UIWidgets.Slider(
-                scaleRow.X,
-                scaleRow.Y,
-                scaleRow.W,
-                "Text Scale: " + scalePreset.ToUpperInvariant(),
-                0f,
-                2f,
-                scaleIdx,
-                val =>
+            Label scaleLabel = root.Q<Label>("text-scale-label");
+            SliderInt scaleSlider = root.Q<SliderInt>("text-scale-slider");
+            if (scaleLabel != null) scaleLabel.text = "Text Scale: " + scalePreset.ToUpperInvariant();
+            if (scaleSlider != null)
+            {
+                scaleSlider.SetValueWithoutNotify(ScalePresetToIndex(scalePreset));
+                scaleSlider.RegisterValueChangedCallback(evt =>
                 {
-                    int idx = Mathf.RoundToInt(val);
-                    string next = IndexToScalePreset(idx);
-                    if (next == scalePreset) return;
+                    string next = IndexToScalePreset(evt.newValue);
+                    if (scaleLabel != null) scaleLabel.text = "Text Scale: " + next.ToUpperInvariant();
                     game.config.data.Add("UserConfig", "uiscale", next);
                     game.config.Save();
                     UIScaler.textScale = UIScaler.GetScalePresetValue(next);
-                    new AdvancedOptionsScreen();
+                    UIDocumentHost.ApplyThemeClasses(root);
                 });
-            scaleSlider.Slider.wholeNumbers = true;
+            }
         }
 
         private static int ScalePresetToIndex(string preset)
@@ -219,14 +209,6 @@ namespace Assets.Scripts.UI.Screens
             if (index <= 0) return "compact";
             if (index >= 2) return "large";
             return "default";
-        }
-
-        private void UpdateEditorTransparency(float alpha)
-        {
-            game.config.data.Add("UserConfig", "editorTransparency", alpha.ToString());
-            game.config.Save();
-            game.editorTransparency = alpha;
-            new AdvancedOptionsScreen();
         }
 
         private static void ExportLog()

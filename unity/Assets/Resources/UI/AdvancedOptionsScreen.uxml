@@ -1,0 +1,31 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="screen-root" class="valk-screen">
+        <ui:VisualElement name="panel" class="valk-panel">
+            <ui:Label name="title-label" text="ADVANCED OPTIONS" class="valk-panel-title" />
+            <ui:VisualElement class="valk-columns">
+                <ui:VisualElement class="valk-col">
+                    <ui:Label name="editor-header" text="SET EDITOR ALPHA" class="valk-section-header" />
+                    <ui:Label name="transparency-label" text="Editor Transparency: 50%" class="valk-field-label" />
+                    <ui:Slider name="transparency-slider" low-value="0.1" high-value="0.6" value="0.5" class="valk-slider" />
+
+                    <ui:Label name="tablemat-label" text="TABLE MAT" class="valk-field-label" />
+                    <ui:VisualElement name="tablemat-swatches" class="valk-swatches" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="valk-col">
+                    <ui:Label name="system-header" text="System / Accessibility" class="valk-section-header" />
+                    <ui:Toggle name="bg-audio-toggle" label="Play audio in background" class="valk-toggle" />
+                    <ui:Toggle name="view-lock-toggle" label="Lock Scenario Camera" class="valk-toggle" />
+                    <ui:Toggle name="high-contrast-toggle" label="High Contrast" class="valk-toggle" />
+                    <ui:Label name="text-scale-label" text="Text Scale: DEFAULT" class="valk-field-label" />
+                    <ui:SliderInt name="text-scale-slider" low-value="0" high-value="2" value="1" class="valk-slider" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="valk-footer">
+                <ui:Button name="back-btn" text="Back" class="valk-btn valk-btn-destructive" />
+                <ui:Button name="export-log-btn" text="Export Log" class="valk-btn valk-btn-secondary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

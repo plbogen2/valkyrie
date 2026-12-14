@@ -18,9 +18,14 @@ namespace Assets.Scripts.Content
         /// <param name="newLang">string for new language</param>
         public static void ChangeCurrentLangTo(string newLang)
         {
+            HybridLocalizationBridge.SetActiveLanguage(newLang);
             foreach (DictionaryI18n d in dicts.Values)
             {
                 d.currentLanguage = newLang;
+            }
+            if (dicts.ContainsKey("val") && dicts["val"] != null)
+            {
+                HybridLocalizationBridge.RegisterValEntries(newLang, dicts["val"]);
             }
         }
         /// <summary>
@@ -245,6 +250,10 @@ namespace Assets.Scripts.Content
             // Add previous element
             elements.Add(input.Substring(lastSection, input.Length - lastSection));
 
+            if (string.Equals(dict, "val", StringComparison.Ordinal) && HybridLocalizationBridge.TryTranslateVal(elements[0], out _))
+            {
+                return true;
+            }
             DictionaryI18n currentDict = selectDictionary(dict);
             if (currentDict == null) return false;
             return currentDict.KeyExists(elements[0]);
@@ -268,6 +277,11 @@ namespace Assets.Scripts.Content
         /// <returns></returns>
         private static string DictKeyLookup(string dict, string key)
         {
+            if (string.Equals(dict, "val", StringComparison.Ordinal) && HybridLocalizationBridge.TryTranslateVal(key, out string valText))
+            {
+                return valText;
+            }
+
             DictionaryI18n currentDict = selectDictionary(dict);
 
             if (currentDict == null)
@@ -305,6 +319,11 @@ namespace Assets.Scripts.Content
             else
             {
                 dicts[name] = dict;
+            }
+            if (string.Equals(name, "val", StringComparison.Ordinal) && dicts["val"] != null)
+            {
+                HybridLocalizationBridge.SetActiveLanguage(dicts["val"].currentLanguage);
+                HybridLocalizationBridge.RegisterValEntries(dicts["val"].currentLanguage, dicts["val"]);
             }
         }
 
