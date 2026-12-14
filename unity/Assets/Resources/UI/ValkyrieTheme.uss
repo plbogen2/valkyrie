@@ -767,3 +767,197 @@
     background-color: #276635;
     border-color: #66e082;
 }
+
+.valk-content-type-panel {
+    width: 960px;
+    max-height: 88%;
+}
+
+.valk-types-scroll {
+    max-height: 520px;
+}
+
+.valk-type-row {
+    flex-direction: row;
+    align-items: center;
+    height: 84px;
+    padding: 8px 16px 8px 12px;
+    margin-bottom: 12px;
+    background-color: #161c26;
+    border-width: 2px;
+    border-color: #6b5835;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.valk-type-row:hover {
+    background-color: #202938;
+    border-color: #d4af37;
+}
+
+.theme-descent .valk-type-row {
+    border-color: #4f6f8f;
+}
+
+.theme-descent .valk-type-row:hover {
+    border-color: #8cb8e8;
+}
+
+.valk-type-icon {
+    width: 64px;
+    height: 64px;
+    margin-right: 16px;
+    border-width: 1px;
+    border-color: #5a5243;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.valk-type-label {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: #f0ece1;
+    flex-grow: 1;
+}
+
+.valk-content-panel {
+    width: 1220px;
+    height: 840px;
+    max-width: 94%;
+    max-height: 90%;
+}
+
+.valk-packs-scroll {
+    flex-grow: 1;
+}
+
+.valk-pack-row {
+    flex-direction: row;
+    align-items: center;
+    height: 112px;
+    padding: 8px 14px 8px 12px;
+    margin-bottom: 10px;
+    background-color: rgba(235, 232, 224, 0.96);
+    border-width: 2px;
+    border-color: #8c6d32;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.valk-pack-row--dim {
+    background-color: rgba(92, 92, 96, 0.88);
+    border-color: #4a4a4a;
+}
+
+.valk-pack-icon {
+    width: 92px;
+    height: 92px;
+    margin-right: 16px;
+    border-width: 1px;
+    border-color: #3a3a3a;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.valk-pack-info {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: center;
+}
+
+.valk-pack-name {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: #111111;
+    margin-right: 8px;
+}
+
+.valk-pack-acronym {
+    font-size: 18px;
+    color: #222222;
+}
+
+.valk-pack-acronym--required {
+    color: #b01c1c;
+}
+
+.valk-pack-lang-btn {
+    min-width: 110px;
+    height: 36px;
+    font-size: 14px;
+    color: #ffffff;
+    background-color: #111318;
+    border-width: 1px;
+    border-color: #ffffff;
+    border-radius: 4px;
+    -unity-text-align: middle-center;
+    flex-shrink: 0;
+}
+
+.valk-ledger-card {
+    height: 52px;
+    margin-bottom: 10px;
+    padding: 0 14px 0 14px;
+    font-size: 17px;
+    -unity-text-align: middle-left;
+    color: #d0ccc2;
+    background-color: #141923;
+    border-width: 1px;
+    border-color: #4a5263;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.valk-ledger-card--selected {
+    color: #f5efe0;
+    background-color: #202836;
+    border-width: 2px;
+    border-color: #d4af37;
+}
+
+.theme-descent .valk-ledger-card--selected {
+    border-color: #6ea8e5;
+}
+
+.valk-stepper {
+    flex-direction: row;
+    align-items: center;
+    height: 40px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+}
+
+.valk-stepper-btn {
+    width: 44px;
+    height: 38px;
+    font-size: 16px;
+    color: #f0ece1;
+    background-color: #232833;
+    border-width: 1px;
+    border-color: #8c6d32;
+    border-radius: 4px;
+    -unity-text-align: middle-center;
+}
+
+.valk-stepper-val {
+    flex-grow: 1;
+    font-size: 17px;
+    color: #f0ece1;
+    -unity-text-align: middle-center;
+}
+
+.valk-gallery-btn-row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.valk-gallery-half-btn {
+    width: 48%;
+    min-width: 0;
+    height: 40px;
+    margin-left: 0;
+    margin-right: 0;
+    font-size: 16px;
+}

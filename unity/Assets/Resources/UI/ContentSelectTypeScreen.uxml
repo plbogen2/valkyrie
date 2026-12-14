@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="screen-root" class="valk-screen">
+        <ui:VisualElement name="panel" class="valk-panel valk-content-type-panel">
+            <ui:Label name="title-label" text="SELECT EXPANSION" class="valk-panel-title" />
+            <ui:ScrollView name="types-scroll" class="valk-scroll-view valk-types-scroll" />
+            <ui:VisualElement class="valk-footer">
+                <ui:Button name="back-btn" text="Back" class="valk-btn valk-btn-destructive" />
+                <ui:Button name="download-btn" text="Download" class="valk-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

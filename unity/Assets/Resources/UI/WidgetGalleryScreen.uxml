@@ -1,0 +1,42 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="screen-root" class="valk-screen">
+        <ui:VisualElement name="panel" class="valk-panel">
+            <ui:Label name="title-label" text="WIDGET LIBRARY" class="valk-panel-title" />
+            <ui:VisualElement class="valk-columns">
+                <ui:VisualElement class="valk-col">
+                    <ui:Label text="Audio / Switchboard" class="valk-section-header" />
+                    <ui:Label text="AMBIENT SOUND" class="valk-field-label" />
+                    <ui:Slider low-value="0" high-value="1" value="0.72" class="valk-slider" />
+                    <ui:Label text="NARRATION" class="valk-field-label" />
+                    <ui:Slider low-value="0" high-value="1" value="0.86" class="valk-slider" />
+                    <ui:Label text="EFFECTS" class="valk-field-label" />
+                    <ui:Slider low-value="0" high-value="1" value="0.48" class="valk-slider" />
+                    <ui:Toggle label="Mythos Whispers" value="true" class="valk-toggle" />
+                    <ui:Toggle label="Subtitles" value="false" class="valk-toggle" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="valk-col">
+                    <ui:Label text="Scenario Ledger" class="valk-section-header" />
+                    <ui:Button text="The Shattered Mansion" class="valk-ledger-card valk-ledger-card--selected" />
+                    <ui:Button text="Darkness over Innsmouth" class="valk-ledger-card" />
+                    <ui:Label text="DIFFICULTY" class="valk-field-label" />
+                    <ui:VisualElement class="valk-stepper">
+                        <ui:Button text="◀" class="valk-stepper-btn" />
+                        <ui:Label text="Investigator" class="valk-stepper-val" />
+                        <ui:Button text="▶" class="valk-stepper-btn" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="valk-gallery-btn-row">
+                        <ui:Button text="Active Tab" class="valk-btn valk-gallery-half-btn valk-sort-btn--active" />
+                        <ui:Button text="Secondary" class="valk-btn valk-btn-secondary valk-gallery-half-btn" />
+                    </ui:VisualElement>
+                    <ui:Button text="Primary Action" class="valk-btn valk-option-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="valk-footer">
+                <ui:Button name="back-btn" text="BACK" class="valk-btn valk-btn-destructive" />
+                <ui:Button name="confirm-btn" text="CONFIRM" class="valk-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
