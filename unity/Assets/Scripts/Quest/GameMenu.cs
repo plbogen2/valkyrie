@@ -1,11 +1,13 @@
-﻿using UnityEngine;
-using Assets.Scripts.Content;
+﻿using Assets.Scripts.Content;
 using Assets.Scripts.UI.Screens;
-using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 // In quest game menu
-public class GameMenu {
-    private static readonly StringKey SAVE = new StringKey("val","SAVE");
+public class GameMenu
+{
+    private static readonly StringKey SAVE = new StringKey("val", "SAVE");
     private static readonly StringKey MAIN_MENU = new StringKey("val", "MAIN_MENU");
     private static readonly StringKey UNDO = new StringKey("val", "UNDO");
 
@@ -13,7 +15,7 @@ public class GameMenu {
     public static void Create()
     {
         Game game = Game.Get();
-        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null)
+        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null || UIDocumentHost.GetModalLayer().childCount > 0)
         {
             return;
         }
@@ -30,66 +32,52 @@ public class GameMenu {
     public static void Draw()
     {
         Game game = Game.Get();
-        // Border around menu items
-        UIElement ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 12) / 2, 6, 12, game.testMode ? 16 : 13);
-        new UIElementBorder(ui);
+        Font headerFont = game.gameType.GetHeaderFont();
 
-        ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 7, 10, 2);
-        ui.SetText(UNDO);
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetFont(game.gameType.GetHeaderFont());
-        ui.SetButton(delegate { Undo(); });
-        new UIElementBorder(ui);
+        UIDocumentHost.ClearModals();
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 10, 10, 2);
-        ui.SetText(SAVE);
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetFont(game.gameType.GetHeaderFont());
-        ui.SetButton(delegate { Save(); });
-        new UIElementBorder(ui);
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 13, 10, 2);
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-gamemenu-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
+
+        panel.Add(BuildMenuButton(UNDO.Translate(), headerFont, Undo));
+        panel.Add(BuildMenuButton(SAVE.Translate(), headerFont, Save));
+
         if (game.testMode)
         {
-            ui.SetText(new StringKey("val", "EDITOR"));
-            ui.SetButton(delegate { Editor(); });
+            panel.Add(BuildMenuButton(new StringKey("val", "EDITOR").Translate(), headerFont, Editor));
+            panel.Add(BuildMenuButton(new StringKey("val", "RELOAD").Translate(), headerFont, ToolsButton.HotReloadTest));
         }
         else
         {
-            ui.SetText(MAIN_MENU);
-            ui.SetButton(delegate { Quit(); });
+            panel.Add(BuildMenuButton(MAIN_MENU.Translate(), headerFont, Quit));
         }
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetFont(game.gameType.GetHeaderFont());
-        new UIElementBorder(ui);
 
-        if (game.testMode)
+        Button cancelBtn = BuildMenuButton(CommonStringKeys.CANCEL.Translate(), headerFont, Destroyer.Dialog);
+        cancelBtn.AddToClassList("valk-btn-danger");
+        cancelBtn.AddToClassList("valk-gamemenu-btn-last");
+        panel.Add(cancelBtn);
+    }
+
+    private static Button BuildMenuButton(string text, Font headerFont, System.Action onClick)
+    {
+        Button btn = new Button(onClick);
+        btn.text = text;
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList("valk-gamemenu-btn");
+        if (headerFont != null)
         {
-            ui = new UIElement();
-            ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, 16, 10, 2);
-            ui.SetText(new StringKey("val", "RELOAD"));
-            ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetFont(game.gameType.GetHeaderFont());
-            ui.SetButton(delegate { ToolsButton.HotReloadTest(); });
-            new UIElementBorder(ui);
+            btn.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
         }
-
-        ui = new UIElement();
-        ui.SetLocation((UIScaler.GetWidthUnits() - 10) / 2, game.testMode ? 19 : 16, 10, 2);
-        ui.SetText(CommonStringKeys.CANCEL);
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetFont(game.gameType.GetHeaderFont());
-        ui.SetButton(delegate { Destroyer.Dialog(); });
-        new UIElementBorder(ui);
+        return btn;
     }
 
     public static void Undo()

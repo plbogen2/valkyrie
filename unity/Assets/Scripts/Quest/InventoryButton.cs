@@ -1,9 +1,9 @@
-﻿using UnityEngine;
-using System.Collections;
-using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+﻿using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
-// Special class for the Menu button present while in a quest
+// Special class for the Inventory button present while in a quest
 public class InventoryButton
 {
     private StringKey ITEMS = new StringKey("val", "ITEMS");
@@ -11,25 +11,31 @@ public class InventoryButton
     public InventoryButton()
     {
         Game game = Game.Get();
-        // For the editor button is moved to the right
         if (game.editMode) return;
-
         if (game.gameType is MoMGameType) return;
 
-        UIElement ui = new UIElement(Game.QUESTUI);
-        ui.SetLocation(17.5f, UIScaler.GetBottom(-2.5f), 6, 2);
-        ui.SetText(ITEMS);
-        ui.SetFont(game.gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(Items);
-        new UIElementBorder(ui);
+        VisualElement hud = UIDocumentHost.GetHudLayer();
+        if (hud == null) return;
+        hud.Q<Button>("valk-hud-items")?.RemoveFromHierarchy();
+
+        Button btn = new Button(Items);
+        btn.name = "valk-hud-items";
+        btn.text = ITEMS.Translate();
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList("valk-hud-d2e-btn");
+        btn.AddToClassList("valk-hud-d2e-items");
+        UIDocumentHost.ApplyThemeClasses(btn);
+        Font headerFont = game.gameType.GetHeaderFont();
+        if (headerFont != null) btn.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+        hud.Add(btn);
     }
 
-    // When pressed bring up the approriate menu
+    // When pressed bring up the appropriate menu
     public void Items()
     {
         if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null) return;
         if (GameObject.FindGameObjectWithTag(Game.ACTIVATION) != null) return;
+        if (UIDocumentHost.GetModalLayer().childCount > 0) return;
         new InventoryWindow();
     }
 }

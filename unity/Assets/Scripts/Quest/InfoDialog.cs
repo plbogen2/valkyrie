@@ -1,12 +1,12 @@
-﻿using UnityEngine;
-using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+﻿using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 using ValkyrieTools;
 
 // Monster information dialog (additional rules)
 public class InfoDialog
 {
-
     public InfoDialog(Quest.Monster m)
     {
         if (m == null)
@@ -15,10 +15,19 @@ public class InfoDialog
             return;
         }
 
-        // box with monster info
-        UIElement ui = new UIElement();
-        ui.SetLocation(10, 0.5f, UIScaler.GetWidthUnits() - 20, 12);
+        UIDocumentHost.ClearModals();
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
+
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-infodialog-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
         string monsterInfoSymbolsReplace = string.Empty;
         if (m.monsterData != null && m.monsterData.info != null)
@@ -26,46 +35,43 @@ public class InfoDialog
             monsterInfoSymbolsReplace = EventManager.OutputSymbolReplace(m.monsterData.info.Translate());
         }
 
-        ui.SetText(monsterInfoSymbolsReplace);
-        new UIElementBorder(ui);
+        ScrollView infoScroll = new ScrollView();
+        infoScroll.AddToClassList("valk-scroll-view");
+        infoScroll.AddToClassList("valk-infodialog-scroll");
+        panel.Add(infoScroll);
 
-        // Unique monsters have additional info
+        Label infoLbl = new Label(monsterInfoSymbolsReplace);
+        infoLbl.AddToClassList("valk-about-body");
+        infoScroll.Add(infoLbl);
+
         if (m.unique && m.uniqueText.KeyExists())
         {
-            ui = new UIElement();
-            ui.SetLocation(12, 13, UIScaler.GetWidthUnits() - 24, 2);
-            ui.SetText(m.uniqueTitle, Color.red);
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            new UIElementBorder(ui, Color.red);
+            Label uniqueTitle = new Label(m.uniqueTitle.Translate());
+            uniqueTitle.AddToClassList("valk-infodialog-unique-title");
+            panel.Add(uniqueTitle);
 
             string uniqueText = EventManager.OutputSymbolReplace(m.uniqueText.Translate().Replace("\\n", "\n"));
-            ui = new UIElement();
-            ui.SetLocation(10, 15, UIScaler.GetWidthUnits() - 20, 8);
-            ui.SetText(uniqueText);
-            new UIElementBorder(ui, Color.red);
+            Label uniqueLbl = new Label(uniqueText);
+            uniqueLbl.AddToClassList("valk-about-body");
+            uniqueLbl.AddToClassList("valk-infodialog-unique-box");
+            panel.Add(uniqueLbl);
+        }
 
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetWidthUnits() - 21, 23.5f, 10, 2);
-            ui.SetText(CommonStringKeys.CLOSE);
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(onClose);
-            new UIElementBorder(ui);
-        }
-        else
-        {
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetWidthUnits() - 21, 13, 10, 2);
-            ui.SetText(CommonStringKeys.CLOSE);
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(onClose);
-            new UIElementBorder(ui);
-        }
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
+
+        Button closeBtn = new Button(onClose);
+        closeBtn.text = CommonStringKeys.CLOSE.Translate();
+        closeBtn.AddToClassList("valk-btn");
+        closeBtn.AddToClassList("valk-btn-danger");
+        footer.Add(closeBtn);
     }
 
     // Close cleans up
     public void onClose()
     {
-        // Clean up everything marked as 'dialog'
+        UIDocumentHost.ClearModals();
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.DIALOG))
             Object.Destroy(go);
     }

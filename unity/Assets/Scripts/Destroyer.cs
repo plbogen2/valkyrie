@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 // This is a helper class because we often need to clean things up.
@@ -8,6 +9,8 @@ public class Destroyer
     // Destroy everything.  This still keeps game type, Valkyrie must be restarted to swap games
     public static void Destroy()
     {
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearHud();
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearLogs();
         Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearModals();
 
         Resources.UnloadUnusedAssets();
@@ -84,6 +87,7 @@ public class Destroyer
     // Close logs
     public static void Logs()
     {
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearLogs();
         // Clean up everything marked as 'dialog'
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.LOGS))
             Object.Destroy(go);
@@ -111,6 +115,8 @@ public class Destroyer
 
         CameraController.panDisable = false;
         Game.Get().logWindow = null;
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearHud();
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearLogs();
         Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearModals();
 
         Resources.UnloadUnusedAssets();
@@ -122,6 +128,8 @@ public class Destroyer
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.DIALOG_PART))
             Object.Destroy(go);
 
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearHud();
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearLogs();
         Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearModals();
 
         Resources.UnloadUnusedAssets();
@@ -138,6 +146,8 @@ public class Destroyer
 
         CameraController.panDisable = false;
         Game.Get().logWindow = null;
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearHud();
+        Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearLogs();
         Assets.Scripts.UI.Toolkit.UIDocumentHost.ClearModals();
 
         Resources.UnloadUnusedAssets();
@@ -146,6 +156,8 @@ public class Destroyer
     // Remove transition screen between phases
     public static void Transition()
     {
+        VisualElement logsLayer = Assets.Scripts.UI.Toolkit.UIDocumentHost.GetLogsLayer();
+        logsLayer?.Q<VisualElement>("valk-transition")?.RemoveFromHierarchy();
         // Clean up everything marked as 'transition'
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.TRANSITION))
             Object.Destroy(go);

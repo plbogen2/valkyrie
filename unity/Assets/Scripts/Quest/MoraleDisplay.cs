@@ -1,38 +1,36 @@
-﻿using UnityEngine;
-using System.Collections;
-using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+﻿using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 // Used to display remaining morale
-public class MoraleDisplay {
-    UIElement md;
+public class MoraleDisplay
+{
+    private readonly Label md;
 
     // Construct and display
     public MoraleDisplay()
     {
-        Game game = Game.Get();
-        int morale = Mathf.RoundToInt(game.CurrentQuest.vars.GetValue("$%morale"));
-        if (morale < 0)
-        {
-            morale = 0;
-        }
-        md = new UIElement(Game.QUESTUI);
-        md.SetLocation(0.75f, 0.5f, 3, 3);
-        md.SetText(morale.ToString(), Color.red);
-        md.SetFontSize(UIScaler.GetLargeFont());
-        new UIElementBorder(md, Color.red);
+        VisualElement hud = UIDocumentHost.GetHudLayer();
+        hud?.Q<Label>("valk-hud-morale")?.RemoveFromHierarchy();
+
+        md = new Label();
+        md.name = "valk-hud-morale";
+        md.AddToClassList("valk-hud-morale");
+        hud?.Add(md);
+
+        Update();
     }
 
     // Update must be called if the morale is changed
     public void Update()
     {
+        if (md == null) return;
         Game game = Game.Get();
         int morale = Mathf.RoundToInt(game.CurrentQuest.vars.GetValue("$%morale"));
         if (morale < 0)
         {
             morale = 0;
         }
-        md.SetText(morale.ToString(), Color.red);
+        md.text = morale.ToString();
     }
 }
-

@@ -1,7 +1,7 @@
-using UnityEngine;
-using System.Collections;
 using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 // Next stage button is used by MoM to move between investigators and monsters
 public class NextStageButton
@@ -21,17 +21,10 @@ public class NextStageButton
 
     public void Update()
     {
-        // do not display the button bar when we reach the end of the game screen
-        if (Game.Get().CurrentQuest.questHasEnded)
-            return;
-
-        // First tile has not been displayed, button bar is not required yet
-        if (!Game.Get().CurrentQuest.firstTileDisplayed) 
-            return;
-
-        // do not display the button bar when we are in the editor
-        if (Game.Get().editMode)
-            return;
+        Game game = Game.Get();
+        if (game.CurrentQuest.questHasEnded) return;
+        if (!game.CurrentQuest.firstTileDisplayed) return;
+        if (game.editMode) return;
 
         bool reopenMinimap = BoardMinimap.IsOpen;
         if (reopenMinimap)
@@ -39,125 +32,70 @@ public class NextStageButton
             BoardMinimap.Close();
         }
 
-        // Clean up everything marked as 'uiphase'
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.UIPHASE))
             Object.Destroy(go);
-                
-        Color bgColor = new Color(0.05f, 0, 0, 0.9f);
+
+        VisualElement hud = UIDocumentHost.GetHudLayer();
+        if (hud == null) return;
+        hud.Q<VisualElement>("valk-hud-phase-bar")?.RemoveFromHierarchy();
+
+        bool isMythos = false;
         StringKey phase;
-        if (Game.Get().CurrentQuest.phase == Quest.MoMPhase.horror)
+        if (game.CurrentQuest.phase == Quest.MoMPhase.horror)
         {
             phase = HORROR_STEP;
+            isMythos = true;
         }
-        else if (Game.Get().CurrentQuest.phase == Quest.MoMPhase.mythos)
+        else if (game.CurrentQuest.phase == Quest.MoMPhase.mythos)
         {
             phase = PHASE_MYTHOS;
+            isMythos = true;
         }
-        else if (Game.Get().CurrentQuest.phase == Quest.MoMPhase.monsters)
+        else if (game.CurrentQuest.phase == Quest.MoMPhase.monsters)
         {
             phase = MONSTER_STEP;
+            isMythos = true;
         }
         else
         {
             phase = PHASE_INVESTIGATOR;
-            bgColor = new Color(0, 0, 0, 0.9f);
         }
 
-        float string_width=0f, offset=0.5f;
-        StringKey text;
+        Font headerFont = game.gameType.GetHeaderFont();
 
-        // Inventory button 
-        UIElement ui = new UIElement(Game.UIPHASE);
-        text = new StringKey("val", "ITEMS_SMALL");
-        ui.SetText(text);
-        string_width = ui.GetStringWidth(text, UIScaler.GetMediumFont(), Game.Get().gameType.GetHeaderFont()) + 0.5f;
-        ui.SetLocation(offset, UIScaler.GetBottom(-2.5f), string_width, 2);
-        ui.SetFont(Game.Get().gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(Items);
-        ui.SetBGColor(bgColor);
-        new UIElementBorder(ui);
-        offset += string_width;
+        VisualElement bar = new VisualElement();
+        bar.name = "valk-hud-phase-bar";
+        bar.pickingMode = PickingMode.Ignore;
+        bar.AddToClassList("valk-hud-phase-bar");
+        UIDocumentHost.ApplyThemeClasses(bar);
 
-        // Action button
-        ui = new UIElement(Game.UIPHASE);
-        text = CommonStringKeys.SET;
-        ui.SetText(text);
-        string_width = ui.GetStringWidth(text, UIScaler.GetMediumFont(), Game.Get().gameType.GetHeaderFont()) + 0.5f;
-        ui.SetLocation(offset, UIScaler.GetBottom(-2.5f), string_width, 2);
-        ui.SetFont(Game.Get().gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(Set);
-        ui.SetBGColor(bgColor);
-        new UIElementBorder(ui);
-        offset += string_width;
+        VisualElement leftGroup = new VisualElement();
+        leftGroup.pickingMode = PickingMode.Ignore;
+        leftGroup.AddToClassList("valk-hud-phase-left");
+        bar.Add(leftGroup);
 
-        // Log button (text from previous event)
-        ui = new UIElement(Game.UIPHASE);
-        text = CommonStringKeys.LOG;
-        ui.SetText(text);
-        string_width = ui.GetStringWidth(text, UIScaler.GetMediumFont(), Game.Get().gameType.GetHeaderFont()) + 0.5f;
-        ui.SetLocation(offset, UIScaler.GetBottom(-2.5f), string_width, 2);
-        ui.SetFont(Game.Get().gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(Log);
-        ui.SetBGColor(bgColor);
-        new UIElementBorder(ui);
-        offset += string_width;
+        leftGroup.Add(BuildPhaseButton(new StringKey("val", "ITEMS_SMALL").Translate(), Items, isMythos, headerFont));
+        leftGroup.Add(BuildPhaseButton(CommonStringKeys.SET.Translate(), Set, isMythos, headerFont));
+        leftGroup.Add(BuildPhaseButton(CommonStringKeys.LOG.Translate(), Log, isMythos, headerFont));
+        leftGroup.Add(BuildPhaseButton("Map", BoardMinimap.Toggle, isMythos, headerFont));
+        leftGroup.Add(BuildPhaseButton("⌖", CameraController.JumpToLastEvent, isMythos, headerFont));
 
-        // Minimap toggle button
-        ui = new UIElement(Game.UIPHASE);
-        ui.SetText("Map");
-        float mapW = ui.GetStringWidth("Map", UIScaler.GetMediumFont(), Game.Get().gameType.GetHeaderFont()) + 0.5f;
-        ui.SetLocation(offset, UIScaler.GetBottom(-2.5f), mapW, 2);
-        ui.SetFont(Game.Get().gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(BoardMinimap.Toggle);
-        ui.SetBGColor(bgColor);
-        new UIElementBorder(ui);
-        offset += mapW;
+        Label phaseLabel = new Label(phase.Translate());
+        phaseLabel.pickingMode = PickingMode.Ignore;
+        phaseLabel.AddToClassList("valk-hud-phase-label");
+        if (isMythos) phaseLabel.AddToClassList("valk-hud-phase-label--mythos");
+        if (headerFont != null) phaseLabel.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+        bar.Add(phaseLabel);
 
-        // Active-event camera jump button
-        ui = new UIElement(Game.UIPHASE);
-        ui.SetText("⌖");
-        float jumpW = 2f;
-        ui.SetLocation(offset, UIScaler.GetBottom(-2.5f), jumpW, 2);
-        ui.SetFont(Game.Get().gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(CameraController.JumpToLastEvent);
-        ui.SetBGColor(bgColor);
-        new UIElementBorder(ui);
-        offset += jumpW;
+        Button nextBtn = new Button(Next);
+        nextBtn.text = CommonStringKeys.TAB.Translate();
+        nextBtn.AddToClassList("valk-btn");
+        nextBtn.AddToClassList("valk-hud-phase-next-btn");
+        if (isMythos) nextBtn.AddToClassList("valk-hud-phase-btn--mythos");
+        if (headerFont != null) nextBtn.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+        bar.Add(nextBtn);
 
-        // Text description for current phase
-        ui = new UIElement(Game.UIPHASE);
-        Color color;
-        if (phase == PHASE_INVESTIGATOR)
-            color = Color.white;
-        else
-            color = Color.red;
-
-        ui.SetText(phase, color);
-        string_width = ui.GetStringWidth(phase, UIScaler.GetMediumFont(), Game.Get().gameType.GetHeaderFont()) + 0.5f;
-        ui.SetLocation(offset + ((UIScaler.GetRight(-4f) - offset - string_width)*0.5f), UIScaler.GetBottom(-1.8f), string_width, 1.8f);
-        ui.SetBGColor(bgColor);
-        ui.SetFont(Game.Get().gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetFontStyle(FontStyle.Italic);
-
-        // Next phase button
-        // Tweak border size so that arrow is centered, should be changed if using another character or picture
-        ui = new UIElement(Game.UIPHASE);
-        ui.SetLocation(UIScaler.GetRight(-4f), UIScaler.GetBottom(-2.5f), 3f, 2.25f);
-        new UIElementBorder(ui);
-        // make button slightly smaller so it does not overlap border
-        ui = new UIElement(Game.UIPHASE);
-        ui.SetLocation(UIScaler.GetRight(-3.95f), UIScaler.GetBottom(-2.5f), 2.9f, 1.65f);
-        ui.SetText(CommonStringKeys.TAB);
-        ui.SetFont(Game.Get().gameType.GetHeaderFont());
-        ui.SetFontSize(UIScaler.GetLargeFont());
-        ui.SetButton(Next);
-        ui.SetBGColor(bgColor);
+        hud.Add(bar);
 
         if (reopenMinimap)
         {
@@ -165,19 +103,27 @@ public class NextStageButton
         }
     }
 
-    // Button pressed
+    private static Button BuildPhaseButton(string text, System.Action onClick, bool isMythos, Font headerFont)
+    {
+        Button btn = new Button(onClick);
+        btn.text = text;
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList("valk-hud-phase-btn");
+        if (isMythos) btn.AddToClassList("valk-hud-phase-btn--mythos");
+        if (headerFont != null) btn.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+        return btn;
+    }
+
     public void Next()
     {
-        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null)
+        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null || UIDocumentHost.GetModalLayer().childCount > 0)
         {
             return;
         }
 
         Game game = Game.Get();
-
         if (game.CurrentQuest.UIItemsPresent()) return;
 
-        // Add to undo stack
         game.CurrentQuest.Save();
 
         if (game.CurrentQuest.phase == Quest.MoMPhase.monsters)
@@ -200,7 +146,7 @@ public class NextStageButton
 
     public void Items()
     {
-        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null)
+        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null || UIDocumentHost.GetModalLayer().childCount > 0)
         {
             return;
         }
@@ -209,14 +155,12 @@ public class NextStageButton
 
     public void Log()
     {
-        // log window should always be available, do not test for Dialog existence
-
         new LogWindow();
     }
 
     public void Set()
     {
-        if (GameObject.FindGameObjectWithTag(Game.SETWINDOW) != null)
+        if (GameObject.FindGameObjectWithTag(Game.SETWINDOW) != null || UIDocumentHost.GetModalLayer().childCount > 0)
         {
             return;
         }

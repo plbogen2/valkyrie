@@ -1,37 +1,36 @@
 ﻿using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 // Special class for the Menu button present while in a quest
-public class MenuButton {
-
+public class MenuButton
+{
     private StringKey MENU = new StringKey("val", "MENU");
 
     public MenuButton()
     {
         Game game = Game.Get();
+        VisualElement hud = UIDocumentHost.GetHudLayer();
+        if (hud == null) return;
+        hud.Q<Button>("valk-hud-menu")?.RemoveFromHierarchy();
 
-        UIElement ui = new UIElement(Game.QUESTUI);
-        // For the editor button is moved to the right
+        Button btn = new Button(Menu);
+        btn.name = "valk-hud-menu";
+        btn.text = MENU.Translate();
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList("valk-hud-menu-btn");
         if (game.editMode)
         {
-            ui.SetLocation(UIScaler.GetRight(-5.8f), UIScaler.GetBottom(-1.55f), 5.4f, 1.25f);
-            ui.SetText(MENU);
-            ui.SetFont(game.gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetSmallFont());
+            btn.AddToClassList("valk-hud-menu-btn--editor");
         }
-        else
-        {
-            ui.SetLocation(UIScaler.GetRight(-5.5f), 0.5f, 5, 2);
-            ui.SetText(MENU);
-            ui.SetFont(game.gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetMediumFont());
-        }
-        ui.SetButton(Menu);
-        new UIElementBorder(ui);
+        UIDocumentHost.ApplyThemeClasses(btn);
+        Font headerFont = game.gameType.GetHeaderFont();
+        if (headerFont != null) btn.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+        hud.Add(btn);
     }
 
-    // When pressed bring up the approriate menu
+    // When pressed bring up the appropriate menu
     public void Menu()
     {
         Game game = Game.Get();
@@ -44,5 +43,4 @@ public class MenuButton {
             GameMenu.Create();
         }
     }
-
 }

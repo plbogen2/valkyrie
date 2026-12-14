@@ -1,16 +1,15 @@
-﻿using Assets.Scripts.Content;
-﻿using UnityEngine;
-using System.Collections.Generic;
-using Assets.Scripts.UI;
+﻿using System.Collections.Generic;
+using System.Globalization;
+using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
-// Next stage button is used by MoM to move between investigators and monsters
 public class LogWindow
 {
-    public Dictionary<string, UIElementEditable> valueUIE;
-
+    public Dictionary<string, TextField> valueFields;
     public bool developerToggle = false;
 
-    // Construct and display
     public LogWindow()
     {
         developerToggle = Game.Get().testMode;
@@ -21,94 +20,91 @@ public class LogWindow
     {
         developerToggle ^= toggle;
 
-        float textWidth = 28;
-        float textStart = UIScaler.GetHCenter(-14.5f);
-        if (developerToggle)
-        {
-            textWidth = 20;
-            textStart = UIScaler.GetHCenter(-18.5f);
-        }
-
         Game game = Game.Get();
         game.logWindow = this;
-        // white background because font rendering is broken
-        UIElement ui = new UIElement(Game.LOGS);
-        ui.SetLocation(textStart, 0.5f, textWidth, 24.5f);
-        ui.SetBGColor(Color.white);
-        ui = new UIElement(Game.LOGS);
-        ui.SetLocation(textStart + textWidth, 0.5f, 1, 24.5f);
 
-        UIElementScrollVertical scrollArea = new UIElementScrollVertical(Game.LOGS);
-        scrollArea.SetLocation(textStart, 0.5f, textWidth + 1, 24.5f);
-        scrollArea.SetBGColor(Color.clear);
-        new UIElementBorder(scrollArea);
+        UIDocumentHost.ClearLogs();
+        VisualElement logsLayer = UIDocumentHost.GetLogsLayer();
+        if (logsLayer == null) return;
 
-        float offset = 0.5f;
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        logsLayer.Add(overlay);
+
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-log-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
+
+        VisualElement columns = new VisualElement();
+        columns.AddToClassList("valk-log-columns");
+        panel.Add(columns);
+
+        ScrollView logScroll = new ScrollView();
+        logScroll.AddToClassList("valk-log-scroll");
+        columns.Add(logScroll);
+
         foreach (Quest.LogEntry e in game.CurrentQuest.log)
         {
             string entry = e.GetEntry(developerToggle).Trim('\n');
             if (entry.Length == 0) continue;
-            ui = new UIElement(scrollArea.GetScrollTransform());
-            float height = ui.GetStringHeight(entry, textWidth);
-            ui.SetLocation(0, offset, textWidth, height);
-            ui.SetText(entry, Color.black);
-            ui.SetBGColor(Color.white);
-
-            offset += height;
+            Label lbl = new Label(entry);
+            lbl.AddToClassList("valk-log-entry");
+            logScroll.Add(lbl);
         }
-        scrollArea.SetScrollSize(offset);
-
-        ui = new UIElement(Game.LOGS);
-        ui.SetLocation(UIScaler.GetHCenter(-3f), 25, 6, 2);
-        ui.SetText(CommonStringKeys.CLOSE);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(Destroyer.Logs);
-        new UIElementBorder(ui);
 
         if (developerToggle)
         {
-            DrawVarList();
+            DrawVarList(columns);
         }
+
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
+
+        Button closeBtn = new Button(Destroyer.Logs);
+        closeBtn.text = CommonStringKeys.CLOSE.Translate();
+        closeBtn.AddToClassList("valk-btn");
+        closeBtn.AddToClassList("valk-btn-danger");
+        footer.Add(closeBtn);
     }
 
-    public void DrawVarList()
+    public void DrawVarList(VisualElement columns)
     {
-        UIElementScrollVertical scrollArea = new UIElementScrollVertical(Game.LOGS);
-        scrollArea.SetLocation(UIScaler.GetHCenter(2.5f), 0.5f, 16, 24.5f);
-        new UIElementBorder(scrollArea);
+        ScrollView varScroll = new ScrollView();
+        varScroll.AddToClassList("valk-log-vars-scroll");
+        columns.Add(varScroll);
 
-        // List of vars
-        float offset = 0.1f;
-        valueUIE = new Dictionary<string, UIElementEditable>();
+        valueFields = new Dictionary<string, TextField>();
         foreach (KeyValuePair<string, float> kv in Game.Get().CurrentQuest.vars.vars)
         {
             string key = kv.Key;
 
-            UIElement ui = new UIElement(scrollArea.GetScrollTransform());
-            ui.SetLocation(0, offset, 12, 1.2f);
-            ui.SetBGColor(Color.white);
-            ui.SetText(key, Color.black);
-            ui.SetButton(delegate { UpdateValue(key); });
-            new UIElementBorder(ui);
+            VisualElement row = new VisualElement();
+            row.AddToClassList("valk-log-var-row");
 
-            UIElementEditable uie = new UIElementEditable(scrollArea.GetScrollTransform());
-            uie.SetLocation(12.5f, offset, 2.5f, 1.2f);
-            uie.SetBGColor(Color.white);
-            uie.SetText(kv.Value.ToString(), Color.black);
-            uie.SetSingleLine();
-            uie.SetButton(delegate { UpdateValue(key); });
-            new UIElementBorder(uie);
-            valueUIE.Add(key, uie);
+            Button keyBtn = new Button(() => UpdateValue(key));
+            keyBtn.text = key;
+            keyBtn.AddToClassList("valk-btn");
+            keyBtn.AddToClassList("valk-log-var-btn");
+            row.Add(keyBtn);
 
-            offset += 1.4f;
+            TextField field = new TextField();
+            field.SetValueWithoutNotify(kv.Value.ToString(CultureInfo.InvariantCulture));
+            field.AddToClassList("valk-log-var-input");
+            field.RegisterCallback<FocusOutEvent>(_ => UpdateValue(key));
+            row.Add(field);
+
+            valueFields.Add(key, field);
+            varScroll.Add(row);
         }
-        scrollArea.SetScrollSize(offset);
     }
 
     public void UpdateValue(string key)
     {
-        float value;
-        float.TryParse(valueUIE[key].GetText(), out value);
+        if (valueFields == null || !valueFields.TryGetValue(key, out TextField field)) return;
+        float.TryParse(field.value, NumberStyles.Float, CultureInfo.InvariantCulture, out float value);
         Game.Get().CurrentQuest.vars.SetValue(key, value);
         Destroyer.Dialog();
         Update();

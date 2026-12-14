@@ -10,6 +10,17 @@
     background-color: rgba(8, 10, 14, 0.55);
 }
 
+.valk-modal-backdrop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(4, 6, 10, 0.65);
+}
+
 .valk-panel {
     width: 1120px;
     max-width: 92%;
@@ -1972,4 +1983,386 @@
     border-width: 2px;
     border-color: #d4af37;
     background-color: #243044;
+}
+
+.valk-log-panel {
+    width: 1200px;
+    height: 820px;
+    max-width: 94%;
+    max-height: 92%;
+}
+
+.valk-log-columns {
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 0;
+    margin-bottom: 14px;
+}
+
+.valk-log-scroll {
+    flex-grow: 1;
+    background-color: #ffffff;
+    border-width: 2px;
+    border-color: #8c6d32;
+    border-radius: 5px;
+    padding: 10px 14px 10px 14px;
+}
+
+.valk-log-entry {
+    font-size: 16px;
+    color: #111111;
+    white-space: normal;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+}
+
+.valk-log-vars-scroll {
+    width: 440px;
+    margin-left: 16px;
+    background-color: #12161f;
+    border-width: 2px;
+    border-color: #8c6d32;
+    border-radius: 5px;
+    padding: 8px;
+    flex-shrink: 0;
+}
+
+.valk-log-var-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+}
+
+.valk-log-var-btn {
+    flex-grow: 1;
+    height: 32px;
+    font-size: 14px;
+    margin-left: 0;
+    margin-right: 8px;
+    -unity-text-align: middle-left;
+}
+
+.valk-log-var-input {
+    width: 96px;
+    height: 32px;
+    flex-shrink: 0;
+}
+
+.valk-log-var-input .unity-text-field__input {
+    background-color: #ffffff;
+    color: #111111;
+    font-size: 14px;
+    padding: 2px 6px 2px 6px;
+}
+
+.valk-gamemenu-panel {
+    width: 440px;
+    padding: 26px 28px 26px 28px;
+    align-items: stretch;
+}
+
+.valk-gamemenu-btn {
+    height: 50px;
+    font-size: 19px;
+    margin-left: 0;
+    margin-right: 0;
+    margin-bottom: 12px;
+}
+
+.valk-gamemenu-btn-last {
+    margin-bottom: 0;
+}
+
+.valk-infodialog-panel {
+    width: 900px;
+    max-width: 92%;
+    max-height: 88%;
+}
+
+.valk-infodialog-scroll {
+    max-height: 360px;
+    margin-bottom: 12px;
+}
+
+.valk-infodialog-unique-title {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: #ff6b6b;
+    -unity-text-align: middle-center;
+    border-width: 1px;
+    border-color: #d94c4c;
+    border-radius: 4px;
+    padding: 8px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.valk-infodialog-unique-box {
+    border-width: 1px;
+    border-color: #d94c4c;
+    border-radius: 4px;
+    padding: 12px;
+    margin-bottom: 14px;
+    background-color: rgba(45, 14, 14, 0.55);
+    flex-shrink: 0;
+}
+
+.valk-hud-morale {
+    position: absolute;
+    left: 24px;
+    top: 18px;
+    width: 96px;
+    height: 96px;
+    background-color: rgba(14, 18, 26, 0.92);
+    border-width: 2px;
+    border-color: #d94c4c;
+    border-radius: 8px;
+    font-size: 36px;
+    -unity-font-style: bold;
+    color: #ff5555;
+    -unity-text-align: middle-center;
+}
+
+.valk-hud-menu-btn {
+    position: absolute;
+    right: 18px;
+    top: 18px;
+    min-width: 150px;
+    height: 54px;
+    font-size: 20px;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.valk-hud-menu-btn--editor {
+    top: auto;
+    bottom: 10px;
+    right: 14px;
+    min-width: 140px;
+    height: 40px;
+    font-size: 16px;
+}
+
+.valk-hud-d2e-btn {
+    position: absolute;
+    bottom: 18px;
+    height: 54px;
+    min-width: 168px;
+    font-size: 18px;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.valk-hud-d2e-log {
+    left: 190px;
+}
+
+.valk-hud-d2e-skills {
+    left: 374px;
+}
+
+.valk-hud-d2e-items {
+    left: 558px;
+}
+
+.valk-hud-phase-bar {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    height: 58px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.valk-hud-phase-left {
+    flex-direction: row;
+    align-items: center;
+}
+
+.valk-hud-phase-btn {
+    height: 52px;
+    min-width: 110px;
+    font-size: 18px;
+    margin-left: 0;
+    margin-right: 8px;
+    padding-left: 14px;
+    padding-right: 14px;
+}
+
+.valk-hud-phase-btn--mythos {
+    background-color: rgba(48, 12, 12, 0.92);
+    border-color: #a83838;
+}
+
+.valk-hud-phase-label {
+    flex-grow: 1;
+    font-size: 22px;
+    -unity-font-style: italic;
+    -unity-text-align: middle-center;
+    color: #ffffff;
+}
+
+.valk-hud-phase-label--mythos {
+    color: #ff4d4d;
+}
+
+.valk-hud-phase-next-btn {
+    width: 96px;
+    height: 54px;
+    font-size: 26px;
+    margin-left: 8px;
+    margin-right: 0;
+}
+
+.valk-transition-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 80px 120px 120px 120px;
+}
+
+.valk-transition-title {
+    font-size: 46px;
+    -unity-font-style: italic;
+    -unity-text-align: middle-left;
+}
+
+.valk-transition-heroes {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    flex-grow: 1;
+}
+
+.valk-transition-hero-img {
+    width: 160px;
+    height: 160px;
+    margin-left: 16px;
+    margin-right: 16px;
+    border-width: 2px;
+    border-color: #8c6d32;
+    border-radius: 6px;
+}
+
+.valk-setwindow-panel {
+    width: 520px;
+    padding: 28px 32px 28px 32px;
+    align-items: stretch;
+}
+
+.valk-setwindow-btn {
+    height: 50px;
+    font-size: 18px;
+    margin-left: 0;
+    margin-right: 0;
+    margin-bottom: 12px;
+}
+
+.valk-dialog-top-anchor {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 16px;
+    align-items: center;
+}
+
+.valk-event-dialog {
+    width: 920px;
+    max-width: 82%;
+    padding: 22px 28px 20px 28px;
+}
+
+.valk-event-header-row {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.valk-event-item-box {
+    width: 150px;
+    margin-right: 18px;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.valk-event-item-img {
+    width: 132px;
+    height: 132px;
+    margin-bottom: 6px;
+}
+
+.valk-event-item-name {
+    font-size: 14px;
+    color: #f0ece1;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.valk-event-text-scroll {
+    flex-grow: 1;
+    max-height: 360px;
+    margin-bottom: 0;
+}
+
+.valk-event-text {
+    font-size: 18px;
+    color: #f0ece1;
+    white-space: normal;
+}
+
+.valk-event-audio-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 0;
+    font-size: 20px;
+    color: #5ce1e6;
+    border-color: #5ce1e6;
+    margin-left: 12px;
+    margin-right: 0;
+    flex-shrink: 0;
+}
+
+.valk-event-buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
+}
+
+.valk-event-btn {
+    min-width: 180px;
+    height: 46px;
+    font-size: 18px;
+    margin: 6px;
+}
+
+.valk-event-quota-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+
+.valk-event-quota-val {
+    min-width: 56px;
+    height: 46px;
+    font-size: 22px;
+    color: #f0ece1;
+    background-color: #141923;
+    border-width: 1px;
+    border-color: #6b5835;
+    border-radius: 4px;
+    -unity-text-align: middle-center;
+    margin-left: 8px;
+    margin-right: 8px;
 }

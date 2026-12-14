@@ -1,8 +1,9 @@
 ﻿using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 
-// Next stage button is used by MoM to move between investigators and monsters
+// SetWindow is used by MoM to toggle fire and investigator elimination
 public class SetWindow
 {
     private StringKey SET_FIRE = new StringKey("val", "SET_FIRE");
@@ -17,55 +18,59 @@ public class SetWindow
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.SETWINDOW))
             Object.Destroy(go);
 
-        UIElement ui = new UIElement(Game.SETWINDOW);
-        ui.SetLocation(UIScaler.GetHCenter(-10), 10, 20, 10);
-        new UIElementBorder(ui);
+        UIDocumentHost.ClearModals();
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        ui = new UIElement(Game.SETWINDOW);
-        ui.SetLocation(UIScaler.GetHCenter(-8), 11, 16, 2);
-        if (game.CurrentQuest.vars.GetValue("$fire") > 0)
-        {
-            ui.SetText(CLEAR_FIRE);
-            ui.SetButton(ClearFire);
-        }
-        else
-        {
-            ui.SetText(SET_FIRE);
-            ui.SetButton(SetFire);
-        }
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        new UIElementBorder(ui);
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        ui = new UIElement(Game.SETWINDOW);
-        ui.SetLocation(UIScaler.GetHCenter(-8), 14, 16, 2);
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.AddToClassList("valk-setwindow-panel");
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
+
+        Button fireBtn = game.CurrentQuest.vars.GetValue("$fire") > 0
+            ? new Button(ClearFire) { text = CLEAR_FIRE.Translate() }
+            : new Button(SetFire) { text = SET_FIRE.Translate() };
+        fireBtn.AddToClassList("valk-btn");
+        fireBtn.AddToClassList("valk-setwindow-btn");
+        panel.Add(fireBtn);
+
+        Button elimBtn = new Button();
+        elimBtn.AddToClassList("valk-btn");
+        elimBtn.AddToClassList("valk-setwindow-btn");
         if (game.CurrentQuest.vars.GetValue("#eliminated") > 0)
         {
             if (IsEliminateLocked(game.CurrentQuest.vars))
             {
-                ui.SetText(INVESTIGATOR_ELIMINATED, Color.gray);
-                new UIElementBorder(ui, Color.gray);
+                elimBtn.text = INVESTIGATOR_ELIMINATED.Translate();
+                elimBtn.SetEnabled(false);
             }
             else
             {
-                ui.SetText(CLEAR_ELIMINATED);
-                ui.SetButton(Uneliminate);
-                new UIElementBorder(ui);
+                elimBtn.text = CLEAR_ELIMINATED.Translate();
+                elimBtn.clicked += Uneliminate;
             }
         }
         else
         {
-            ui.SetText(INVESTIGATOR_ELIMINATED);
-            ui.SetButton(Eliminate);
-            new UIElementBorder(ui);
+            elimBtn.text = INVESTIGATOR_ELIMINATED.Translate();
+            elimBtn.clicked += Eliminate;
         }
-        ui.SetFontSize(UIScaler.GetMediumFont());
+        panel.Add(elimBtn);
 
-        ui = new UIElement(Game.SETWINDOW);
-        ui.SetLocation(UIScaler.GetHCenter(-3), 17, 6, 2);
-        ui.SetText(CommonStringKeys.CLOSE);
-        ui.SetFontSize(UIScaler.GetMediumFont());
-        ui.SetButton(Destroyer.SetWindow);
-        new UIElementBorder(ui);
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
+
+        Button closeBtn = new Button(Destroyer.SetWindow);
+        closeBtn.text = CommonStringKeys.CLOSE.Translate();
+        closeBtn.AddToClassList("valk-btn");
+        closeBtn.AddToClassList("valk-btn-danger");
+        footer.Add(closeBtn);
     }
 
     public void SetFire()

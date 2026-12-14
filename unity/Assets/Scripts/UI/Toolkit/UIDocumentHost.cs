@@ -13,8 +13,10 @@ namespace Assets.Scripts.UI.Toolkit
         private static UIDocument uiDocument;
         private static PanelSettings runtimePanelSettings;
         private static StyleSheet themeSheet;
+        private static VisualElement hudLayer;
         private static VisualElement screenLayer;
         private static VisualElement modalLayer;
+        private static VisualElement logsLayer;
 
         public static bool IsInitialized => uiDocument != null && uiDocument.rootVisualElement != null;
 
@@ -68,6 +70,28 @@ namespace Assets.Scripts.UI.Toolkit
             ApplyThemeClasses(instance);
             modalLayer.Add(instance);
             return instance;
+        }
+
+        public static void ClearHud()
+        {
+            hudLayer?.Clear();
+        }
+
+        public static VisualElement GetHudLayer()
+        {
+            EnsureInitialized();
+            return hudLayer;
+        }
+
+        public static void ClearLogs()
+        {
+            logsLayer?.Clear();
+        }
+
+        public static VisualElement GetLogsLayer()
+        {
+            EnsureInitialized();
+            return logsLayer;
         }
 
         public static void ClearScreens()
@@ -157,26 +181,29 @@ namespace Assets.Scripts.UI.Toolkit
                 if (screenLayer == null || screenLayer.parent != root)
                 {
                     root.Clear();
-                    screenLayer = new VisualElement { name = "valk-screen-layer" };
-                    screenLayer.pickingMode = PickingMode.Ignore;
-                    screenLayer.style.position = Position.Absolute;
-                    screenLayer.style.left = 0;
-                    screenLayer.style.top = 0;
-                    screenLayer.style.right = 0;
-                    screenLayer.style.bottom = 0;
+                    hudLayer = CreateFullLayer("valk-hud-layer");
+                    screenLayer = CreateFullLayer("valk-screen-layer");
+                    modalLayer = CreateFullLayer("valk-modal-layer");
+                    logsLayer = CreateFullLayer("valk-logs-layer");
 
-                    modalLayer = new VisualElement { name = "valk-modal-layer" };
-                    modalLayer.pickingMode = PickingMode.Ignore;
-                    modalLayer.style.position = Position.Absolute;
-                    modalLayer.style.left = 0;
-                    modalLayer.style.top = 0;
-                    modalLayer.style.right = 0;
-                    modalLayer.style.bottom = 0;
-
+                    root.Add(hudLayer);
                     root.Add(screenLayer);
                     root.Add(modalLayer);
+                    root.Add(logsLayer);
                 }
             }
+        }
+
+        private static VisualElement CreateFullLayer(string layerName)
+        {
+            VisualElement layer = new VisualElement { name = layerName };
+            layer.pickingMode = PickingMode.Ignore;
+            layer.style.position = Position.Absolute;
+            layer.style.left = 0;
+            layer.style.top = 0;
+            layer.style.right = 0;
+            layer.style.bottom = 0;
+            return layer;
         }
     }
 }

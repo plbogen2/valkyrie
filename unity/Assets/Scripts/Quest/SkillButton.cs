@@ -1,9 +1,9 @@
-using UnityEngine;
-using System.Collections;
 using Assets.Scripts.Content;
-using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
+using UnityEngine;
+using UnityEngine.UIElements;
 
-// Special class for the Menu button present while in a quest
+// Special class for the Skills button present while in a quest
 public class SkillButton
 {
     private StringKey SKILLS = new StringKey("val", "SKILLS");
@@ -12,30 +12,30 @@ public class SkillButton
     {
         Game game = Game.Get();
         if (game.editMode) return;
-
         if (game.gameType is MoMGameType) return;
 
-        UIElement ui = new UIElement(Game.QUESTUI);
-        ui.SetLocation(11.5f, UIScaler.GetBottom(-2.5f), 6, 2);
-        ui.SetText(SKILLS);
-        ui.SetFont(game.gameType.GetHeaderFont());
-        if (ui.GetStringWidth(SKILLS, UIScaler.GetMediumFont(), game.gameType.GetHeaderFont()) > 5.5f)
-        {
-            ui.SetFontSize(UIScaler.GetSmallFont());
-        }
-        else
-        {
-            ui.SetFontSize(UIScaler.GetMediumFont());
-        }
-        ui.SetButton(Skills);
-        new UIElementBorder(ui);
+        VisualElement hud = UIDocumentHost.GetHudLayer();
+        if (hud == null) return;
+        hud.Q<Button>("valk-hud-skills")?.RemoveFromHierarchy();
+
+        Button btn = new Button(Skills);
+        btn.name = "valk-hud-skills";
+        btn.text = SKILLS.Translate();
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList("valk-hud-d2e-btn");
+        btn.AddToClassList("valk-hud-d2e-skills");
+        UIDocumentHost.ApplyThemeClasses(btn);
+        Font headerFont = game.gameType.GetHeaderFont();
+        if (headerFont != null) btn.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+        hud.Add(btn);
     }
 
-    // When pressed bring up the approriate menu
+    // When pressed bring up the appropriate menu
     public void Skills()
     {
         if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null) return;
         if (GameObject.FindGameObjectWithTag(Game.ACTIVATION) != null) return;
+        if (UIDocumentHost.GetModalLayer().childCount > 0) return;
         new SkillWindow();
     }
 }
