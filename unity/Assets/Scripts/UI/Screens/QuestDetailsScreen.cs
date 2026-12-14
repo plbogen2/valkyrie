@@ -1,6 +1,8 @@
 using System.IO;
 using Assets.Scripts.Content;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 using ValkyrieTools;
 
 namespace Assets.Scripts.UI.Screens
@@ -19,130 +21,95 @@ namespace Assets.Scripts.UI.Screens
             Game game = Game.Get();
             LocalizationRead.RemoveDictionary("qst");
             LocalizationRead.AddDictionary("qst", q.localizationDict);
-            // If a dialog window is open we force it closed (this shouldn't happen)
-            foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.DIALOG))
-                Object.Destroy(go);
+            Destroyer.Dialog();
 
-            // Heading
-            UIElement ui = new UIElement();
-            ui.SetLocation(2, 0.5f, UIScaler.GetWidthUnits() - 4, 3);
-            ui.SetText(q.name);
-            ui.SetFont(game.gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetLargeFont());
+            VisualElement root = UIDocumentHost.MountScreen("UI/QuestDetailsScreen");
+            if (root == null) return;
 
-            // Draw Image
-            if (q.image.Length > 0)
+            Label titleLabel = root.Q<Label>("title-label");
+            if (titleLabel != null) titleLabel.text = q.name.Translate();
+
+            Image questImg = root.Q<Image>("quest-image");
+            if (questImg != null && q.image.Length > 0)
             {
-                ui = new UIElement();
-                ui.SetLocation(UIScaler.GetHCenter(-20), 4, 8, 8);
-                ui.SetImage(ContentData.FileToTexture(Path.Combine(q.path, q.image)));
-                new UIElementBorder(ui);
-            }
-
-            // Draw Description
-            ui = new UIElement();
-            float height = ui.GetStringHeight(q.description, 30);
-            if (height > 25) height = 25;
-            ui.SetLocation(UIScaler.GetHCenter(-7), 15 - (height / 2), 30, height);
-            ui.SetText(q.description);
-            new UIElementBorder(ui);
-
-            // Draw authors
-            ui = new UIElement();
-            height = ui.GetStringHeight(q.authors, 14);
-            if (height > 25) height = 25;
-            ui.SetLocation(UIScaler.GetHCenter(-23), 18.5f - (height / 2), 14, height);
-            ui.SetText(q.authors);
-            new UIElementBorder(ui);
-
-            // Difficulty
-            if (q.difficulty != 0)
-            {
-                ui = new UIElement();
-                ui.SetLocation(UIScaler.GetHCenter(-13), 27, 11, 1);
-                ui.SetText(new StringKey("val","DIFFICULTY"));
-                string symbol = "*";
-                if (game.gameType is MoMGameType)
+                Texture2D tex = ContentData.FileToTexture(Path.Combine(q.path, q.image));
+                if (tex != null)
                 {
-                    symbol = new StringKey("val", "ICON_SUCCESS_RESULT").Translate();
+                    questImg.image = tex;
+                    questImg.scaleMode = ScaleMode.ScaleToFit;
+                    questImg.style.display = DisplayStyle.Flex;
                 }
-                ui = new UIElement();
-                ui.SetLocation(UIScaler.GetHCenter(-13), 28, 11, 2);
-                ui.SetText(symbol + symbol + symbol + symbol + symbol);
-                ui.SetFontSize(UIScaler.GetMediumFont());
-                ui = new UIElement();
-                ui.SetLocation(UIScaler.GetHCenter(-10.95f) + (q.difficulty * 6.9f), 28, (1 - q.difficulty) * 6.9f, 2);
-                ui.SetBGColor(new Color(0, 0, 0, 0.7f));
             }
 
-            // Duration
-            if (q.lengthMax != 0)
+            Label descLabel = root.Q<Label>("desc-label");
+            if (descLabel != null) descLabel.text = q.description.Translate();
+
+            Label authorsLabel = root.Q<Label>("authors-label");
+            if (authorsLabel != null) authorsLabel.text = q.authors.Translate();
+
+            VisualElement diffBox = root.Q<VisualElement>("difficulty-box");
+            if (diffBox != null && q.difficulty != 0)
             {
-                ui = new UIElement();
-                ui.SetLocation(UIScaler.GetHCenter(2), 27, 11, 1);
-                ui.SetText(new StringKey("val","DURATION"));
+                diffBox.style.display = DisplayStyle.Flex;
+                Label diffTitle = root.Q<Label>("difficulty-title");
+                if (diffTitle != null) diffTitle.text = new StringKey("val", "DIFFICULTY").Translate();
 
-                ui = new UIElement();
-                ui.SetLocation(UIScaler.GetHCenter(2), 28, 4, 2);
-                ui.SetText(q.lengthMin.ToString());
-                ui.SetFontSize(UIScaler.GetMediumFont());
-
-                ui = new UIElement();
-                ui.SetLocation(UIScaler.GetHCenter(6.5f), 28, 2, 2);
-                ui.SetText("-");
-                ui.SetFontSize(UIScaler.GetMediumFont());
-
-                ui = new UIElement();
-                ui.SetLocation(UIScaler.GetHCenter(9), 28, 4, 2);
-                ui.SetText(q.lengthMax.ToString());
-                ui.SetFontSize(UIScaler.GetMediumFont());
-            }
-
-            // DELETE button (only for archive, directory might be edited by user)
-            if (Path.GetExtension(Path.GetFileName(q.path)) == ValkyrieConstants.ScenarioDownloadContainerExtension)
-            {
-                ui = new UIElement();
-                ui.SetLocation(UIScaler.GetRight(-8.5f), 0.5f, 8, 2);
-                ui.SetText(CommonStringKeys.DELETE, Color.grey);
-                ui.SetFont(game.gameType.GetHeaderFont());
-                ui.SetFontSize(UIScaler.GetMediumFont());
-                ui.SetButton(delegate { Delete(q); });
-                new UIElementBorder(ui, Color.grey);
-            }
-
-            ui = new UIElement();
-            ui.SetLocation(0.5f, UIScaler.GetBottom(-2.5f), 8, 2);
-            ui.SetText(CommonStringKeys.BACK, Color.red);
-            ui.SetFont(game.gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(Cancel);
-            new UIElementBorder(ui, Color.red);
-
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetRight(-8.5f), UIScaler.GetBottom(-2.5f), 8, 2);
-            ui.SetText(new StringKey("val", "START"), Color.green);
-            ui.SetFont(game.gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetMediumFont());
-            ui.SetButton(delegate { Start(q); });
-            new UIElementBorder(ui, Color.green);
-
-            if (!string.IsNullOrEmpty(q.package_url) && q.package_url.Contains("github"))
-            {
-                UIElement uiIssue = new UIElement();
-                uiIssue.SetLocation(UIScaler.GetRight(-8.5f), 3f, 8, 2);
-                StringKey feedbackKey = new StringKey("val", "REPORT_ISSUE");
-                uiIssue.SetText(feedbackKey, Color.white);
-                uiIssue.SetFont(game.gameType.GetHeaderFont());
-                if (uiIssue.GetStringWidth(feedbackKey, UIScaler.GetMediumFont(), game.gameType.GetHeaderFont()) > 7.5f)
+                int filled = Mathf.Clamp(Mathf.RoundToInt(q.difficulty * 5f), 1, 5);
+                bool isMoM = game.gameType is MoMGameType;
+                string symbol = isMoM
+                    ? new StringKey("val", "ICON_SUCCESS_RESULT").Translate()
+                    : "★";
+                string stars = "";
+                for (int i = 0; i < filled; i++) stars += symbol;
+                Label diffStars = root.Q<Label>("difficulty-stars");
+                if (diffStars != null)
                 {
-                    uiIssue.SetFontSize(UIScaler.GetSmallFont());
+                    if (isMoM && game.gameType.GetFont() != null)
+                    {
+                        diffStars.style.unityFontDefinition = FontDefinition.FromFont(game.gameType.GetFont());
+                    }
+                    diffStars.text = stars;
                 }
-                else
-                {
-                    uiIssue.SetFontSize(UIScaler.GetMediumFont());
-                }
-                uiIssue.SetButton(delegate { ReportIssue(q); });
-                new UIElementBorder(uiIssue, Color.white);
+            }
+
+            VisualElement durBox = root.Q<VisualElement>("duration-box");
+            if (durBox != null && q.lengthMax != 0)
+            {
+                durBox.style.display = DisplayStyle.Flex;
+                Label durTitle = root.Q<Label>("duration-title");
+                if (durTitle != null) durTitle.text = new StringKey("val", "DURATION").Translate();
+                Label durVal = root.Q<Label>("duration-value");
+                if (durVal != null) durVal.text = $"{q.lengthMin} - {q.lengthMax}";
+            }
+
+            Button deleteBtn = root.Q<Button>("delete-btn");
+            if (deleteBtn != null && Path.GetExtension(Path.GetFileName(q.path)) == ValkyrieConstants.ScenarioDownloadContainerExtension)
+            {
+                deleteBtn.style.display = DisplayStyle.Flex;
+                deleteBtn.text = CommonStringKeys.DELETE.Translate();
+                deleteBtn.clicked += () => Delete(q);
+            }
+
+            Button reportBtn = root.Q<Button>("report-btn");
+            if (reportBtn != null && !string.IsNullOrEmpty(q.package_url) && q.package_url.Contains("github"))
+            {
+                reportBtn.style.display = DisplayStyle.Flex;
+                reportBtn.text = new StringKey("val", "REPORT_ISSUE").Translate();
+                reportBtn.clicked += () => ReportIssue(q);
+            }
+
+            Button backBtn = root.Q<Button>("back-btn");
+            if (backBtn != null)
+            {
+                backBtn.text = CommonStringKeys.BACK.Translate();
+                backBtn.clicked += Cancel;
+            }
+
+            Button startBtn = root.Q<Button>("start-btn");
+            if (startBtn != null)
+            {
+                startBtn.text = new StringKey("val", "START").Translate();
+                startBtn.clicked += () => Start(q);
             }
         }
 

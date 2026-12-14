@@ -1,0 +1,43 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="screen-root" class="valk-screen">
+        <ui:VisualElement name="panel" class="valk-panel valk-details-panel">
+            <ui:VisualElement class="valk-details-header">
+                <ui:Label name="title-label" text="Quest Title" class="valk-panel-title valk-details-title" />
+                <ui:VisualElement class="valk-details-header-actions">
+                    <ui:Button name="report-btn" text="Report Issue" class="valk-sort-btn" style="display: none;" />
+                    <ui:Button name="delete-btn" text="Delete" class="valk-sort-btn valk-btn-destructive" style="display: none;" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="valk-details-body">
+                <ui:VisualElement class="valk-details-left">
+                    <ui:Image name="quest-image" class="valk-details-image" style="display: none;" />
+                    <ui:ScrollView name="authors-scroll" class="valk-scroll-view valk-details-authors-scroll">
+                        <ui:Label name="authors-label" text="" class="valk-details-authors" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="valk-details-right">
+                    <ui:ScrollView name="desc-scroll" class="valk-scroll-view valk-details-desc-scroll">
+                        <ui:Label name="desc-label" text="" class="valk-details-desc" />
+                    </ui:ScrollView>
+                    <ui:VisualElement class="valk-details-meta-row">
+                        <ui:VisualElement name="difficulty-box" class="valk-details-meta-box" style="display: none;">
+                            <ui:Label name="difficulty-title" text="DIFFICULTY" class="valk-field-label" />
+                            <ui:Label name="difficulty-stars" text="*****" class="valk-details-meta-value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="duration-box" class="valk-details-meta-box" style="display: none;">
+                            <ui:Label name="duration-title" text="DURATION" class="valk-field-label" />
+                            <ui:Label name="duration-value" text="60 - 120" class="valk-details-meta-value" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="valk-footer">
+                <ui:Button name="back-btn" text="Back" class="valk-btn valk-btn-destructive" />
+                <ui:Button name="start-btn" text="Start" class="valk-btn valk-btn-start" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
