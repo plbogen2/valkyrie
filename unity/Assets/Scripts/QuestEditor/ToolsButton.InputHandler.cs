@@ -1,8 +1,10 @@
 using UnityEngine;
+using UnityEngine.UIElements;
 using System.Collections.Generic;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI.Screens;
 using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using Assets.Scripts;
 
 public partial class ToolsButton
@@ -11,7 +13,7 @@ public partial class ToolsButton
     {
         public System.Action onSave;
         public System.Action onQuickTest;
-        public UIElement coordHud;
+        public Label coordHud;
         private Vector2 mouseDownBoardPos;
         private bool trackingClick = false;
         private bool draggingComponent = false;
@@ -21,8 +23,24 @@ public partial class ToolsButton
         private static bool IsTypingInInputField()
         {
             var es = UnityEngine.EventSystems.EventSystem.current;
-            if (es == null || es.currentSelectedGameObject == null) return false;
-            return es.currentSelectedGameObject.GetComponent<UnityEngine.UI.InputField>() != null;
+            if (es != null && es.currentSelectedGameObject != null &&
+                es.currentSelectedGameObject.GetComponent<UnityEngine.UI.InputField>() != null)
+            {
+                return true;
+            }
+            VisualElement hud = UIDocumentHost.GetHudLayer();
+            if (hud != null && hud.panel != null && hud.panel.focusController != null &&
+                hud.panel.focusController.focusedElement is TextField)
+            {
+                return true;
+            }
+            VisualElement modal = UIDocumentHost.GetModalLayer();
+            if (modal != null && modal.panel != null && modal.panel.focusController != null &&
+                modal.panel.focusController.focusedElement is TextField)
+            {
+                return true;
+            }
+            return false;
         }
 
         private void Update()
@@ -58,7 +76,7 @@ public partial class ToolsButton
             }
             else if (!typing && Input.GetKeyDown(KeyCode.Delete))
             {
-                if (GameObject.FindGameObjectWithTag(Game.DIALOG) == null &&
+                if (!HasOpenDialog() &&
                     game != null && game.qed != null && game.qed.selection != null &&
                     game.qed.selection.component != null)
                 {
@@ -71,7 +89,7 @@ public partial class ToolsButton
             }
             else if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null)
+                if (HasOpenDialog())
                 {
                     Destroyer.Dialog();
                     return;
@@ -92,10 +110,10 @@ public partial class ToolsButton
             Vector2 boardPos = game.cc.GetMouseBoardPlane();
             if (coordHud != null)
             {
-                coordHud.SetText(string.Format(System.Globalization.CultureInfo.InvariantCulture, "x: {0:0.0}  y: {1:0.0}", boardPos.x, boardPos.y));
+                coordHud.text = string.Format(System.Globalization.CultureInfo.InvariantCulture, "x: {0:0.0}  y: {1:0.0}", boardPos.x, boardPos.y);
             }
 
-            bool hasDialog = GameObject.FindGameObjectWithTag(Game.DIALOG) != null;
+            bool hasDialog = HasOpenDialog();
             bool pickingPos = game.qed != null && game.qed.selection != null &&
                 (game.qed.selection.gettingPosition || game.qed.selection.gettingPositionSnap);
             if (hasDialog || pickingPos)

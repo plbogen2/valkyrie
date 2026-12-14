@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 public class EditorWindowQuestButtonEdit
 {
@@ -28,67 +30,88 @@ public class EditorWindowQuestButtonEdit
 
     public void Update()
     {
-        // Border
-        UIElement ui = new UIElement();
-        var width = 22f;
-        float leftBorder = UIScaler.GetHCenter(-11);
-        ui.SetLocation(leftBorder, 2, width, 26);
-        new UIElementBorder(ui);
+        Destroyer.Dialog();
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
+        UIThemePalette theme = UITheme.Current;
 
-        // Title
-        ui = new UIElement();
-        ui.SetLocation(leftBorder + 1, 2, 20, 1);
-        ui.SetText(title);
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        var scrollArea = new UIElementScrollVertical(Game.EDITOR);
-        scrollArea.SetLocation(leftBorder, 3, width, 20);
-        scrollArea.SetScrollSize(newButton.Condition.VarTestsComponents.Count + 4);
-        new UIElementBorder(scrollArea);
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.style.width = 680;
+        panel.style.maxHeight = new Length(86, LengthUnit.Percent);
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
-        EditorComponentVarTestsUtil.AddEventVarConditionComponents(scrollArea.GetScrollTransform(), 1.5f, 1.5f, newButton, Update);
+        Label titleLbl = new Label(title ?? "");
+        titleLbl.AddToClassList("valk-panel-title");
+        titleLbl.style.fontSize = 22;
+        titleLbl.style.marginBottom = 14;
+        panel.Add(titleLbl);
 
-        ui = new UIElement();
-        ui.SetLocation(leftBorder, 23, width, 5);
-        new UIElementBorder(ui);
-        
-        var optionWidth = (width - 1f) / QUEST_BUTTON_ACTIONS.Count;
+        ScrollView scroll = new ScrollView(ScrollViewMode.Vertical);
+        scroll.AddToClassList("valk-scroll-view");
+        scroll.style.height = 380;
+        scroll.style.marginBottom = 14;
+        scroll.style.paddingLeft = 8;
+        scroll.style.paddingRight = 8;
+        panel.Add(scroll);
+
+        EditorComponentVarTestsUtil.AddEventVarConditionComponents(scroll.contentContainer, newButton, Update);
+
+        VisualElement actionsRow = new VisualElement();
+        actionsRow.style.flexDirection = FlexDirection.Row;
+        actionsRow.style.justifyContent = Justify.Center;
+        actionsRow.style.marginBottom = 16;
+        panel.Add(actionsRow);
+
         for (int i = 0; i < QUEST_BUTTON_ACTIONS.Count; i++)
         {
             var action = QUEST_BUTTON_ACTIONS[i];
-            // None button
-            ui = new UIElement();
-            ui.SetLocation(leftBorder + 0.5f + i * optionWidth, 24, optionWidth, 1);
-            Color buttonColor = newButton.ConditionFailedAction == action ? Color.white : Color.gray;
-            ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-            ui.SetText(new StringKey("val", action.ToString()).Translate(), buttonColor);
-            ui.SetButton(delegate
+            bool selected = newButton.ConditionFailedAction == action;
+            Button actBtn = new Button(delegate
             {
                 this.newButton.RawConditionFailedAction = action;
                 Update();
             });
-            new UIElementBorder(ui, buttonColor);
-
+            actBtn.text = new StringKey("val", action.ToString()).Translate();
+            actBtn.AddToClassList("valk-btn");
+            actBtn.AddToClassList("valk-btn-secondary");
+            actBtn.style.flexGrow = 1;
+            actBtn.style.height = 34;
+            actBtn.style.fontSize = 13;
+            actBtn.style.color = selected ? theme.Accent : theme.MutedInk;
+            actBtn.style.marginRight = (i < QUEST_BUTTON_ACTIONS.Count - 1) ? 6 : 0;
+            if (selected)
+            {
+                actBtn.style.borderTopColor = theme.Accent;
+                actBtn.style.borderBottomColor = theme.Accent;
+                actBtn.style.borderLeftColor = theme.Accent;
+                actBtn.style.borderRightColor = theme.Accent;
+            }
+            actionsRow.Add(actBtn);
         }
 
-        // Cancel button
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-10f), 26, 9, 1);
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetText(CommonStringKeys.CANCEL);
-        ui.SetButton(delegate
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
+
+        Button cancelBtn = new Button(delegate
         {
             Destroyer.Dialog();
             okAction.Invoke(originalButton);
         });
-        new UIElementBorder(ui);
+        cancelBtn.text = CommonStringKeys.CANCEL.Translate();
+        cancelBtn.AddToClassList("valk-btn");
+        cancelBtn.AddToClassList("valk-btn-destructive");
+        cancelBtn.style.marginRight = 16;
+        footer.Add(cancelBtn);
 
-        // OK button
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(1), 26, 9, 1);
-        ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-        ui.SetText(CommonStringKeys.OK);
-        ui.SetButton(delegate
+        Button okBtn = new Button(delegate
         {
             if (!newButton.HasCondition)
             {
@@ -97,6 +120,9 @@ public class EditorWindowQuestButtonEdit
             Destroyer.Dialog();
             okAction.Invoke(newButton);
         });
-        new UIElementBorder(ui);
+        okBtn.text = CommonStringKeys.OK.Translate();
+        okBtn.AddToClassList("valk-btn");
+        okBtn.AddToClassList("valk-btn-start");
+        footer.Add(okBtn);
     }
 }

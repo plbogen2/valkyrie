@@ -3,9 +3,233 @@ using System.Collections.Generic;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 public class EditorComponentVarTestsUtil
 {
+    public static void AddEventVarConditionComponents(VisualElement parent, ITestable testable, Action updateAction)
+    {
+        if (parent == null) return;
+        UIThemePalette theme = UITheme.Current;
+
+        VisualElement headerRow = new VisualElement();
+        headerRow.style.flexDirection = FlexDirection.Row;
+        headerRow.style.alignItems = Align.Center;
+        headerRow.style.justifyContent = Justify.SpaceBetween;
+        headerRow.style.marginBottom = 6;
+        parent.Add(headerRow);
+
+        VisualElement leftGroup = new VisualElement();
+        leftGroup.style.flexDirection = FlexDirection.Row;
+        leftGroup.style.alignItems = Align.Center;
+        headerRow.Add(leftGroup);
+
+        if (testable.Tests.VarTestsComponents.Count > 0)
+        {
+            Button parenBtn = new Button(delegate { SelectAddParenthesis(testable, updateAction); });
+            parenBtn.text = CommonStringKeys.PLUS.Translate() + " (...)";
+            parenBtn.AddToClassList("valk-btn");
+            parenBtn.AddToClassList("valk-btn-secondary");
+            parenBtn.style.minWidth = 0;
+            parenBtn.style.height = 28;
+            parenBtn.style.fontSize = 12;
+            parenBtn.style.color = theme.PositiveInk;
+            parenBtn.style.marginRight = 8;
+            leftGroup.Add(parenBtn);
+        }
+
+        Label titleLbl = new Label(new StringKey("val", "X_COLON", CommonStringKeys.TESTS).Translate());
+        titleLbl.style.fontSize = 14;
+        titleLbl.style.color = theme.MutedInk;
+        leftGroup.Add(titleLbl);
+
+        Button addBtn = new Button(delegate { AddTestOp(testable, updateAction); });
+        addBtn.text = CommonStringKeys.PLUS.Translate();
+        addBtn.AddToClassList("valk-btn");
+        addBtn.AddToClassList("valk-btn-secondary");
+        addBtn.style.minWidth = 0;
+        addBtn.style.width = 30;
+        addBtn.style.height = 28;
+        addBtn.style.fontSize = 14;
+        addBtn.style.color = theme.PositiveInk;
+        addBtn.style.paddingLeft = 0;
+        addBtn.style.paddingRight = 0;
+        headerRow.Add(addBtn);
+
+        int component_index = 0;
+        foreach (VarTestsComponent tc in testable.Tests.VarTestsComponents)
+        {
+            VisualElement row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.marginBottom = 4;
+            parent.Add(row);
+
+            if (tc is VarOperation)
+            {
+                int tmp_index = component_index;
+
+                if (component_index != (testable.Tests.VarTestsComponents.Count - 1)
+                    && testable.Tests.VarTestsComponents.Count > 1
+                    && testable.Tests.VarTestsComponents.FindIndex(component_index + 1,
+                        x => x.GetClassVarTestsComponentType() == VarTestsLogicalOperator.GetVarTestsComponentType()) != -1)
+                {
+                    AddSmallIconBtn(row, CommonStringKeys.DOWN.Translate(), Color.yellow, delegate
+                    {
+                        testable.Tests.moveComponent(tmp_index, false);
+                        updateAction.Invoke();
+                    });
+                }
+
+                if (component_index != 0
+                    && testable.Tests.VarTestsComponents.FindLastIndex(component_index - 1,
+                        x => x.GetClassVarTestsComponentType() == VarTestsLogicalOperator.GetVarTestsComponentType()) != -1)
+                {
+                    AddSmallIconBtn(row, CommonStringKeys.UP.Translate(), Color.yellow, delegate
+                    {
+                        testable.Tests.moveComponent(tmp_index, true);
+                        updateAction.Invoke();
+                    });
+                }
+
+                VarOperation tmp = (VarOperation)tc;
+
+                Label varLbl = new Label(tmp.var);
+                varLbl.style.flexGrow = 1;
+                varLbl.style.flexShrink = 1;
+                varLbl.style.fontSize = 13;
+                varLbl.style.color = theme.PrimaryInk;
+                varLbl.style.backgroundColor = theme.Surface;
+                varLbl.style.paddingTop = 4;
+                varLbl.style.paddingBottom = 4;
+                varLbl.style.paddingLeft = 6;
+                varLbl.style.paddingRight = 6;
+                varLbl.style.marginRight = 4;
+                row.Add(varLbl);
+
+                Button opBtn = new Button(delegate { SetTestOpp(tmp, updateAction); });
+                opBtn.text = tmp.operation;
+                opBtn.AddToClassList("valk-btn");
+                opBtn.AddToClassList("valk-btn-secondary");
+                opBtn.style.minWidth = 0;
+                opBtn.style.width = 44;
+                opBtn.style.height = 28;
+                opBtn.style.fontSize = 13;
+                opBtn.style.paddingLeft = 2;
+                opBtn.style.paddingRight = 2;
+                opBtn.style.marginRight = 4;
+                row.Add(opBtn);
+
+                Button valBtn = new Button(delegate { SetValue(tmp, updateAction); });
+                valBtn.text = tmp.value;
+                valBtn.AddToClassList("valk-btn");
+                valBtn.AddToClassList("valk-btn-secondary");
+                valBtn.style.minWidth = 0;
+                valBtn.style.width = 96;
+                valBtn.style.height = 28;
+                valBtn.style.fontSize = 13;
+                valBtn.style.paddingLeft = 4;
+                valBtn.style.paddingRight = 4;
+                valBtn.style.marginRight = 4;
+                row.Add(valBtn);
+
+                AddSmallIconBtn(row, CommonStringKeys.MINUS.Translate(), theme.DestructiveInk, delegate
+                {
+                    RemoveOp(testable.Tests, tmp_index, updateAction);
+                }, isLast: true);
+            }
+            else if (tc is VarTestsLogicalOperator)
+            {
+                VarTestsLogicalOperator tmp = (VarTestsLogicalOperator)tc;
+                row.style.justifyContent = Justify.Center;
+                Button logicBtn = new Button(delegate
+                {
+                    tmp.NextLogicalOperator();
+                    updateAction.Invoke();
+                });
+                logicBtn.text = tmp.op.Equals("AND") ? CommonStringKeys.AND.Translate() : CommonStringKeys.OR.Translate();
+                logicBtn.AddToClassList("valk-btn");
+                logicBtn.AddToClassList("valk-btn-secondary");
+                logicBtn.style.minWidth = 0;
+                logicBtn.style.width = 90;
+                logicBtn.style.height = 26;
+                logicBtn.style.fontSize = 12;
+                row.Add(logicBtn);
+            }
+            else if (tc is VarTestsParenthesis)
+            {
+                int tmp_index = component_index;
+                VarTestsParenthesis tp = (VarTestsParenthesis)tc;
+
+                if (component_index != (testable.Tests.VarTestsComponents.Count - 1)
+                    && testable.Tests.VarTestsComponents.FindIndex(component_index + 1,
+                        x => x.GetClassVarTestsComponentType() == VarOperation.GetVarTestsComponentType()) != -1)
+                {
+                    if ((tp.parenthesis == "(" && testable.Tests.FindNextValidPosition(component_index, false) != -1 &&
+                         testable.Tests.FindClosingParenthesis(testable.Tests.FindNextValidPosition(component_index, false)) != -1)
+                        || tp.parenthesis == ")")
+                    {
+                        AddSmallIconBtn(row, CommonStringKeys.DOWN.Translate(), Color.yellow, delegate
+                        {
+                            testable.Tests.moveComponent(tmp_index, false);
+                            updateAction.Invoke();
+                        });
+                    }
+                }
+
+                if (component_index != 0
+                    && testable.Tests.VarTestsComponents.FindLastIndex(component_index - 1,
+                        x => x.GetClassVarTestsComponentType() == VarOperation.GetVarTestsComponentType()) != -1)
+                {
+                    if (tp.parenthesis == "("
+                        || (tp.parenthesis == ")" && testable.Tests.FindNextValidPosition(component_index, true) != -1 &&
+                            testable.Tests.FindOpeningParenthesis(testable.Tests.FindNextValidPosition(component_index, true)) != -1))
+                    {
+                        AddSmallIconBtn(row, CommonStringKeys.UP.Translate(), Color.yellow, delegate
+                        {
+                            testable.Tests.moveComponent(tmp_index, true);
+                            updateAction.Invoke();
+                        });
+                    }
+                }
+
+                Label pLbl = new Label(tp.parenthesis);
+                pLbl.style.width = 44;
+                pLbl.style.height = 28;
+                pLbl.style.fontSize = 14;
+                pLbl.style.color = theme.Accent;
+                pLbl.style.unityTextAlign = TextAnchor.MiddleCenter;
+                pLbl.style.backgroundColor = theme.Surface;
+                pLbl.style.marginRight = 4;
+                row.Add(pLbl);
+
+                AddSmallIconBtn(row, CommonStringKeys.MINUS.Translate(), theme.DestructiveInk, delegate
+                {
+                    testable.Tests.Remove(tmp_index);
+                    updateAction.Invoke();
+                }, isLast: true);
+            }
+
+            component_index++;
+        }
+    }
+
+    private static void AddSmallIconBtn(VisualElement row, string text, Color color, Action onClick, bool isLast = false)
+    {
+        Button btn = new Button(() => onClick?.Invoke());
+        btn.text = text;
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList("valk-btn-secondary");
+        btn.style.minWidth = 0;
+        btn.style.width = 28;
+        btn.style.height = 28;
+        btn.style.fontSize = 13;
+        btn.style.color = color;
+        btn.style.paddingLeft = 0;
+        btn.style.paddingRight = 0;
+        btn.style.marginRight = isLast ? 0 : 4;
+        row.Add(btn);
+    }
     public static float AddEventVarConditionComponents(Transform parentTransform, float xOffset, float yOffset,
         ITestable testable, Action updateAction)
     {

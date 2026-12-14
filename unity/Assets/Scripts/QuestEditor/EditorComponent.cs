@@ -1,8 +1,10 @@
 using System;
 using UnityEngine;
+using UnityEngine.UIElements;
 using System.Collections.Generic;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using System.IO;
 using Object = UnityEngine.Object;
 
@@ -30,6 +32,15 @@ public class EditorComponent {
 
     // The editor scroll area;
     public UIElementScrollVertical scrollArea;
+    protected ScrollView toolkitScroll;
+    private static float savedToolkitScrollY = 0f;
+    private static string savedToolkitCompName = "";
+
+    protected virtual bool UsesToolkitInspector => false;
+    protected virtual bool ShowToolkitSelectionHeader => true;
+    protected virtual bool ShowToolkitSource => true;
+    protected virtual bool ShowToolkitComment => true;
+    protected virtual void AddSubComponents(VisualElement parent) { }
 
     public static bool IsCollapsed = false;
     private static bool lastCollapsed = false;
@@ -40,6 +51,30 @@ public class EditorComponent {
         RefreshReference();
 
         game = Game.Get();
+
+        if (UsesToolkitInspector)
+        {
+            if (toolkitScroll != null && savedToolkitCompName == name)
+            {
+                savedToolkitScrollY = toolkitScroll.scrollOffset.y;
+            }
+            else if (savedToolkitCompName != name)
+            {
+                savedToolkitScrollY = 0f;
+                savedToolkitCompName = name;
+            }
+
+            Clean();
+
+            if (IsCollapsed != lastCollapsed)
+            {
+                lastCollapsed = IsCollapsed;
+                ToolsButton.Refresh();
+            }
+
+            UpdateToolkit();
+            return;
+        }
 
         float scrollPos = -14.5f * UIScaler.GetPixelsPerUnit();
         if (scrollArea != null && !scrollArea.ObjectDestroyed())
@@ -118,8 +153,280 @@ public class EditorComponent {
         ui.ApplyThemePanel();
     }
 
+    private void UpdateToolkit()
+    {
+        VisualElement hud = UIDocumentHost.GetHudLayer();
+        if (hud == null) return;
+
+        UIThemePalette theme = UITheme.Current;
+
+        if (IsCollapsed)
+        {
+            Button expandBtn = new Button(delegate { IsCollapsed = false; Update(); });
+            expandBtn.name = "valk-editor-sidebar";
+            expandBtn.text = "»";
+            expandBtn.AddToClassList("valk-btn");
+            expandBtn.AddToClassList("valk-btn-secondary");
+            expandBtn.style.minWidth = 0;
+            expandBtn.style.position = Position.Absolute;
+            expandBtn.style.left = 8;
+            expandBtn.style.top = 6;
+            expandBtn.style.width = 48;
+            expandBtn.style.height = 36;
+            expandBtn.style.fontSize = 18;
+            expandBtn.style.color = new Color(0.55f, 0.85f, 1f);
+            UIDocumentHost.ApplyThemeClasses(expandBtn);
+            hud.Add(expandBtn);
+            return;
+        }
+
+        VisualElement sidebar = new VisualElement();
+        sidebar.name = "valk-editor-sidebar";
+        sidebar.style.position = Position.Absolute;
+        sidebar.style.left = 0;
+        sidebar.style.top = 0;
+        sidebar.style.bottom = 0;
+        sidebar.style.width = 416;
+        sidebar.style.flexDirection = FlexDirection.Column;
+        sidebar.style.backgroundColor = new Color(theme.Surface.r, theme.Surface.g, theme.Surface.b, 0.96f);
+        sidebar.style.borderRightWidth = 1;
+        sidebar.style.borderRightColor = theme.BorderDefault;
+        UIDocumentHost.ApplyThemeClasses(sidebar);
+        hud.Add(sidebar);
+
+        VisualElement headerBar = new VisualElement();
+        headerBar.style.height = 46;
+        headerBar.style.flexDirection = FlexDirection.Row;
+        headerBar.style.alignItems = Align.Center;
+        headerBar.style.paddingLeft = 6;
+        headerBar.style.paddingRight = 6;
+        headerBar.style.borderBottomWidth = 1;
+        headerBar.style.borderBottomColor = theme.BorderDefault;
+        headerBar.style.flexShrink = 0;
+        sidebar.Add(headerBar);
+
+        Button backBtn = new Button(delegate { QuestEditorData.Back(); });
+        backBtn.text = "←";
+        backBtn.AddToClassList("valk-btn");
+        backBtn.AddToClassList("valk-btn-secondary");
+        backBtn.style.minWidth = 0;
+        backBtn.style.width = 38;
+        backBtn.style.height = 34;
+        backBtn.style.fontSize = 16;
+        backBtn.style.color = theme.Accent;
+        backBtn.style.paddingLeft = 0;
+        backBtn.style.paddingRight = 0;
+        backBtn.style.marginRight = 6;
+        headerBar.Add(backBtn);
+
+        Button titleBtn = new Button(OnToolkitTitleClick);
+        titleBtn.text = GetToolkitTitle();
+        titleBtn.AddToClassList("valk-btn");
+        titleBtn.AddToClassList("valk-btn-secondary");
+        titleBtn.style.minWidth = 0;
+        titleBtn.style.flexGrow = 1;
+        titleBtn.style.height = 34;
+        titleBtn.style.fontSize = 16;
+        titleBtn.style.color = theme.Accent;
+        titleBtn.style.marginRight = 6;
+        Font headerFont = game.gameType.GetHeaderFont();
+        if (headerFont != null) titleBtn.style.unityFontDefinition = FontDefinition.FromFont(headerFont);
+        headerBar.Add(titleBtn);
+
+        Button minBtn = new Button(delegate { IsCollapsed = true; Update(); });
+        minBtn.text = "«";
+        minBtn.AddToClassList("valk-btn");
+        minBtn.AddToClassList("valk-btn-secondary");
+        minBtn.style.minWidth = 0;
+        minBtn.style.width = 38;
+        minBtn.style.height = 34;
+        minBtn.style.fontSize = 16;
+        minBtn.style.color = theme.PrimaryInk;
+        minBtn.style.paddingLeft = 0;
+        minBtn.style.paddingRight = 0;
+        headerBar.Add(minBtn);
+
+        toolkitScroll = new ScrollView(ScrollViewMode.Vertical);
+        toolkitScroll.AddToClassList("valk-scroll-view");
+        toolkitScroll.style.flexGrow = 1;
+        toolkitScroll.style.paddingTop = 10;
+        toolkitScroll.style.paddingBottom = 16;
+        toolkitScroll.style.paddingLeft = 14;
+        toolkitScroll.style.paddingRight = 14;
+        sidebar.Add(toolkitScroll);
+
+        VisualElement content = toolkitScroll.contentContainer;
+        if (ShowToolkitSelectionHeader)
+        {
+            DrawToolkitComponentSelection(content);
+        }
+        AddSubComponents(content);
+        if (ShowToolkitSource)
+        {
+            AddToolkitSource(content);
+        }
+        if (ShowToolkitComment)
+        {
+            AddToolkitComment(content);
+        }
+
+        float restoreY = savedToolkitScrollY;
+        toolkitScroll.schedule.Execute(() => { toolkitScroll.scrollOffset = new Vector2(0f, restoreY); });
+    }
+
+    protected virtual string GetToolkitTitle()
+    {
+        return name ?? "";
+    }
+
+    protected virtual void OnToolkitTitleClick()
+    {
+        if (component != null)
+        {
+            QuestEditorData.TypeSelect(component.typeDynamic);
+        }
+    }
+
+    protected void DrawToolkitComponentSelection(VisualElement parent)
+    {
+        VisualElement row = new VisualElement();
+        row.style.flexDirection = FlexDirection.Row;
+        row.style.marginBottom = 12;
+        parent.Add(row);
+
+        Button renameBtn = new Button(Rename);
+        renameBtn.text = CommonStringKeys.RENAME.Translate();
+        renameBtn.AddToClassList("valk-btn");
+        renameBtn.AddToClassList("valk-btn-secondary");
+        renameBtn.style.minWidth = 0;
+        renameBtn.style.flexGrow = 1;
+        renameBtn.style.height = 32;
+        renameBtn.style.fontSize = 14;
+        renameBtn.style.marginRight = 8;
+        row.Add(renameBtn);
+
+        Button delBtn = new Button(Delete);
+        delBtn.text = CommonStringKeys.DELETE.Translate();
+        delBtn.AddToClassList("valk-btn");
+        delBtn.AddToClassList("valk-btn-destructive");
+        delBtn.style.minWidth = 0;
+        delBtn.style.flexGrow = 1;
+        delBtn.style.height = 32;
+        delBtn.style.fontSize = 14;
+        row.Add(delBtn);
+    }
+
+    protected void AddToolkitSectionHeader(VisualElement parent, string title)
+    {
+        UIThemePalette theme = UITheme.Current;
+        Label header = new Label(theme.SectionGlyph + title);
+        header.style.fontSize = 14;
+        header.style.unityFontStyleAndWeight = FontStyle.Bold;
+        header.style.color = theme.Accent;
+        header.style.marginTop = 8;
+        header.style.marginBottom = 6;
+        header.style.paddingBottom = 4;
+        header.style.borderBottomWidth = 1;
+        header.style.borderBottomColor = theme.BorderDefault;
+        parent.Add(header);
+    }
+
+    protected Label AddToolkitFieldLabel(VisualElement parent, StringKey label)
+    {
+        Label lbl = new Label(label.Translate());
+        lbl.style.fontSize = 13;
+        lbl.style.color = UITheme.Current.MutedInk;
+        lbl.style.marginBottom = 4;
+        parent.Add(lbl);
+        return lbl;
+    }
+
+    protected void AddToolkitToggleRow(VisualElement parent, StringKey label, bool state, Action onClick)
+    {
+        UIThemePalette theme = UITheme.Current;
+        VisualElement row = new VisualElement();
+        row.style.flexDirection = FlexDirection.Row;
+        row.style.alignItems = Align.Center;
+        row.style.justifyContent = Justify.SpaceBetween;
+        row.style.marginBottom = 8;
+        parent.Add(row);
+
+        Label lbl = new Label(label.Translate());
+        lbl.style.fontSize = 13;
+        lbl.style.color = new Color(0.84f, 0.83f, 0.78f);
+        lbl.style.flexShrink = 1;
+        row.Add(lbl);
+
+        Button toggle = new Button(() => onClick?.Invoke());
+        toggle.text = state ? ("● " + CommonStringKeys.TRUE.Translate()) : ("○ " + CommonStringKeys.FALSE.Translate());
+        toggle.AddToClassList("valk-btn");
+        toggle.AddToClassList("valk-btn-secondary");
+        toggle.style.minWidth = 0;
+        toggle.style.width = 118;
+        toggle.style.height = 28;
+        toggle.style.fontSize = 13;
+        toggle.style.color = state ? theme.PositiveInk : theme.MutedInk;
+        if (state)
+        {
+            toggle.style.backgroundColor = theme.PositiveBg;
+            toggle.style.borderTopColor = theme.PositiveInk;
+            toggle.style.borderBottomColor = theme.PositiveInk;
+            toggle.style.borderLeftColor = theme.PositiveInk;
+            toggle.style.borderRightColor = theme.PositiveInk;
+        }
+        row.Add(toggle);
+    }
+
+    protected void AddToolkitSource(VisualElement parent)
+    {
+        VisualElement row = new VisualElement();
+        row.style.flexDirection = FlexDirection.Row;
+        row.style.alignItems = Align.Center;
+        row.style.marginTop = 8;
+        row.style.marginBottom = 8;
+        parent.Add(row);
+
+        Label lbl = new Label(new StringKey("val", "X_COLON", CommonStringKeys.SOURCE).Translate());
+        lbl.style.width = 88;
+        lbl.style.fontSize = 13;
+        lbl.style.color = UITheme.Current.MutedInk;
+        row.Add(lbl);
+
+        Button btn = new Button(ChangeSource);
+        btn.text = component.source.Replace("\\n", "\n");
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList("valk-btn-secondary");
+        btn.style.minWidth = 0;
+        btn.style.flexGrow = 1;
+        btn.style.height = 28;
+        btn.style.fontSize = 13;
+        row.Add(btn);
+    }
+
+    protected void AddToolkitComment(VisualElement parent)
+    {
+        AddToolkitSectionHeader(parent, "NOTES");
+        TextField field = new TextField();
+        field.multiline = true;
+        field.value = component.comment.Replace("\\n", "\n");
+        field.AddToClassList("valk-endgame-comments");
+        field.style.width = new Length(100, LengthUnit.Percent);
+        field.style.minHeight = 64;
+        field.RegisterCallback<FocusOutEvent>(_ =>
+        {
+            string normalized = (field.value ?? "").Replace("\n", "\\n").Replace("\r", "\\n");
+            if (normalized != component.comment)
+            {
+                component.comment = normalized;
+            }
+        });
+        parent.Add(field);
+    }
+
     public void Clean()
     {
+        UIDocumentHost.GetHudLayer()?.Q<VisualElement>("valk-editor-sidebar")?.RemoveFromHierarchy();
+
         // Clean up everything marked as 'dialog'
         foreach (GameObject go in GameObject.FindGameObjectsWithTag(Game.DIALOG))
             Object.Destroy(go);
@@ -262,29 +569,42 @@ public class EditorComponent {
 
     public void Delete()
     {
-        // Border
-        UIElement ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-6.5f), 1, 13, 4);
-        new UIElementBorder(ui);
+        Destroyer.Dialog();
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        // Heading
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-6f), 1, 12, 1);
-        ui.SetText(CommonStringKeys.CONFIRM);
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-5.5f), 3, 6, 1);
-        ui.SetText(CommonStringKeys.DELETE, Color.red);
-        ui.SetButton(delegate { ConfirmDelete(); });
-        ui.SetBGColor(new Color(0.0f, 0.03f, 0f));
-        new UIElementBorder(ui, Color.red);
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.style.width = 420;
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(1.5f), 3, 4, 1);
-        ui.SetText(CommonStringKeys.CANCEL);
-        ui.SetButton(delegate { Destroyer.Dialog(); });
-        ui.SetBGColor(new Color(0.03f, 0, 0f));
-        new UIElementBorder(ui);
+        Label title = new Label(CommonStringKeys.CONFIRM.Translate());
+        title.AddToClassList("valk-panel-title");
+        title.style.fontSize = 22;
+        title.style.marginBottom = 18;
+        panel.Add(title);
+
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
+
+        Button delBtn = new Button(ConfirmDelete);
+        delBtn.text = CommonStringKeys.DELETE.Translate();
+        delBtn.AddToClassList("valk-btn");
+        delBtn.AddToClassList("valk-btn-destructive");
+        delBtn.style.marginRight = 14;
+        footer.Add(delBtn);
+
+        Button cancelBtn = new Button(Destroyer.Dialog);
+        cancelBtn.text = CommonStringKeys.CANCEL.Translate();
+        cancelBtn.AddToClassList("valk-btn");
+        cancelBtn.AddToClassList("valk-btn-secondary");
+        footer.Add(cancelBtn);
     }
 
     public void ConfirmDelete()

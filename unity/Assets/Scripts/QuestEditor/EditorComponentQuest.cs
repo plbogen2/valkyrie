@@ -1,32 +1,33 @@
-using UnityEngine;
-using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
-using System.IO;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 public class EditorComponentQuest : EditorComponent
 {
-    // Not used yet
-    //private readonly StringKey ACTIVE = new StringKey("val", "ACTIVE");
-
     private readonly StringKey HIDDEN = new StringKey("val", "HIDDEN");
     private readonly StringKey SELECT_PACK = new StringKey("val", "SELECT_PACK");
     private readonly StringKey REQUIRED_EXPANSIONS = new StringKey("val", "REQUIRED_EXPANSIONS");
 
-    // When a component has editable boxes they use these, so that the value can be read
-    public UIElementEditable nameUIE;
-    public UIElementEditable minHeroUIE;
-    public UIElementEditable maxHeroUIE;
-    public UIElementEditable difficultyUIE;
-    public UIElementEditable minLengthUIE;
-    public UIElementEditable maxLengthUIE;
-    public UIElementEditablePaneled descriptionUIE;
-    public UIElementEditablePaneled synopsysUIE;
-    public UIElementEditablePaneled authorsUIE;
-    public UIElementEditable authors_shortUIE;
+    private TextField nameField;
+    private TextField minHeroField;
+    private TextField maxHeroField;
+    private TextField difficultyField;
+    private TextField minLengthField;
+    private TextField maxLengthField;
+    private TextField descriptionField;
+    private TextField synopsysField;
+    private TextField authorsField;
+    private TextField authorsShortField;
 
-    // Quest is a special component with meta data
+    protected override bool UsesToolkitInspector => true;
+    protected override bool ShowToolkitSelectionHeader => false;
+    protected override bool ShowToolkitSource => false;
+    protected override bool ShowToolkitComment => false;
+
     public EditorComponentQuest()
     {
         component = null;
@@ -38,308 +39,296 @@ public class EditorComponentQuest : EditorComponent
     {
     }
 
-    private float AddToggleRow(float offset, StringKey label, bool state, UnityEngine.Events.UnityAction onClick)
+    protected override string GetToolkitTitle()
     {
-        UIElement ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.6f, offset, 12.6f, 1.1f);
-        ui.SetText(label, new Color(0.84f, 0.83f, 0.78f));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetTextAlignment(TextAnchor.MiddleLeft);
-        ui.SetBGColor(Color.clear);
+        return game.gameType.QuestName().Translate();
+    }
 
+    protected override void OnToolkitTitleClick()
+    {
+        QuestEditorData.TypeSelect();
+    }
+
+    protected override void AddSubComponents(VisualElement parent)
+    {
+        Game g = Game.Get();
         UIThemePalette theme = UITheme.Current;
-        UIElement toggle = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        toggle.SetLocation(13.6f, offset, 5.8f, 1.1f);
-        toggle.SetButton(onClick);
-        if (state)
-        {
-            toggle.SetText("● " + CommonStringKeys.TRUE.Translate(), theme.PositiveInk);
-            toggle.SetBGColor(theme.PositiveBg);
-            new UIElementBorder(toggle, theme.PositiveInk);
-        }
-        else
-        {
-            toggle.SetText("○ " + CommonStringKeys.FALSE.Translate(), theme.MutedInk);
-            toggle.SetBGColor(theme.Surface);
-            new UIElementBorder(toggle, theme.BorderDefault);
-        }
-        toggle.SetFontSize(UIScaler.GetSmallerFont());
-        return offset + 1.4f;
-    }
 
-    private void AddLabeledNumericField(
-        float x,
-        float offset,
-        float labelWidth,
-        float inputWidth,
-        StringKey label,
-        string initialValue,
-        UnityEngine.Events.UnityAction onSubmit,
-        System.Action<int> onStep,
-        out UIElementEditable field)
-    {
-        UIElement lbl = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        lbl.SetLocation(x, offset, labelWidth, 1.15f);
-        lbl.SetText(label, UITheme.Current.MutedInk);
-        lbl.SetFontSize(UIScaler.GetSmallerFont());
-        lbl.SetTextAlignment(TextAnchor.MiddleLeft);
-        lbl.SetBGColor(Color.clear);
+        AddToolkitSectionHeader(parent, "GENERAL");
 
-        float rx = x + labelWidth + 0.1f;
-        if (onStep != null && inputWidth >= 2.6f)
-        {
-            float btnW = 0.85f;
-            float valW = inputWidth - (btnW * 2f) - 0.1f;
-            UIElement decBtn = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            decBtn.SetLocation(rx, offset, btnW, 1.15f);
-            decBtn.SetText("-");
-            decBtn.SetFontSize(UIScaler.GetSmallerFont());
-            decBtn.SetButton(delegate { onStep(-1); });
+        AddToolkitFieldLabel(parent, new StringKey("val", "NAME"));
+        nameField = AddSingleLineField(parent, g.CurrentQuest.qd.quest.name.Translate(), UpdateQuestName);
 
-            field = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-            field.SetLocation(rx + btnW + 0.05f, offset, valW, 1.15f);
-            field.SetText(initialValue);
-            field.SetSingleLine();
-            field.SetButton(onSubmit);
-            new UIElementBorder(field);
+        VisualElement imgRow = new VisualElement();
+        imgRow.style.flexDirection = FlexDirection.Row;
+        imgRow.style.alignItems = Align.Center;
+        imgRow.style.marginBottom = 8;
+        parent.Add(imgRow);
 
-            UIElement incBtn = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            incBtn.SetLocation(rx + btnW + valW + 0.1f, offset, btnW, 1.15f);
-            incBtn.SetText("+");
-            incBtn.SetFontSize(UIScaler.GetSmallerFont());
-            incBtn.SetButton(delegate { onStep(1); });
-            return;
-        }
+        Label imgLbl = new Label(new StringKey("val", "X_COLON", new StringKey("val", "IMAGE")).Translate());
+        imgLbl.style.width = 112;
+        imgLbl.style.fontSize = 13;
+        imgLbl.style.color = new Color(0.84f, 0.83f, 0.78f);
+        imgRow.Add(imgLbl);
 
-        field = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-        field.SetLocation(rx, offset, inputWidth, 1.15f);
-        field.SetText(initialValue);
-        field.SetSingleLine();
-        field.SetButton(onSubmit);
-        new UIElementBorder(field);
-    }
+        string imgLabel = string.IsNullOrEmpty(g.CurrentQuest.qd.quest.image) ? "{NONE}" : g.CurrentQuest.qd.quest.image;
+        Button imgBtn = new Button(Image);
+        imgBtn.text = imgLabel;
+        imgBtn.AddToClassList("valk-btn");
+        imgBtn.AddToClassList("valk-btn-secondary");
+        imgBtn.style.minWidth = 0;
+        imgBtn.style.flexGrow = 1;
+        imgBtn.style.height = 28;
+        imgBtn.style.fontSize = 13;
+        imgBtn.style.color = new Color(0.85f, 0.92f, 1f);
+        imgRow.Add(imgBtn);
 
-    override public float AddSubComponents(float offset)
-    {
-        Game game = Game.Get();
-        UIElement ui;
-
-        offset = AddSectionHeader(offset, "GENERAL");
-
-        offset = AddFieldLabel(offset, new StringKey("val", "NAME"));
-        nameUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-        nameUIE.SetLocation(0.6f, offset, 18.8f, 1.2f);
-        nameUIE.SetText(game.CurrentQuest.qd.quest.name.Translate());
-        nameUIE.SetButton(delegate { UpdateQuestName(); });
-        nameUIE.SetSingleLine();
-        new UIElementBorder(nameUIE);
-        offset += 1.55f;
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.6f, offset, 5.8f, 1.15f);
-        ui.SetText(new StringKey("val", "X_COLON", new StringKey("val", "IMAGE")), new Color(0.84f, 0.83f, 0.78f));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetTextAlignment(TextAnchor.MiddleLeft);
-        ui.SetBGColor(Color.clear);
-
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(6.6f, offset, 12.8f, 1.15f);
-        ui.SetButton(delegate { Image(); });
-        string imgLabel = string.IsNullOrEmpty(game.CurrentQuest.qd.quest.image) ? "{NONE}" : game.CurrentQuest.qd.quest.image;
-        ui.SetText(imgLabel, new Color(0.85f, 0.92f, 1f));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetBGColor(new Color(0.07f, 0.09f, 0.14f, 0.95f));
-        new UIElementBorder(ui, new Color(0.45f, 0.72f, 0.95f, 0.75f));
-        offset += 1.5f;
-
-        offset = AddToggleRow(
-            offset,
+        AddToolkitToggleRow(
+            parent,
             new StringKey("val", "X_COLON", HIDDEN),
-            game.CurrentQuest.qd.quest.hidden,
-            delegate { ToggleHidden(); });
+            g.CurrentQuest.qd.quest.hidden,
+            ToggleHidden);
 
-        offset = AddToggleRow(
-            offset,
+        AddToolkitToggleRow(
+            parent,
             new StringKey("val", "X_COLON", new StringKey("val", "DEFAULTMUSICON")),
-            game.CurrentQuest.qd.quest.defaultMusicOn,
-            delegate { ToggleDefaultMusicOff(); });
+            g.CurrentQuest.qd.quest.defaultMusicOn,
+            ToggleDefaultMusicOff);
 
-        offset += 0.3f;
-        offset = AddSectionHeader(offset, "STORY & CREDITS");
+        AddToolkitSectionHeader(parent, "STORY & CREDITS");
 
-        offset = AddFieldLabel(offset, new StringKey("val", "X_COLON", new StringKey("val", "SYNOPSYS")));
-        synopsysUIE = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-        synopsysUIE.SetLocation(0.6f, offset, 18.8f, 4);
-        synopsysUIE.SetText(game.CurrentQuest.qd.quest.synopsys.Translate(true));
-        offset += synopsysUIE.HeightToTextPadding(1);
-        synopsysUIE.SetButton(delegate { UpdateQuestSynopsys(); });
-        synopsysUIE.SetMaxCharacters(100);
-        new UIElementBorder(synopsysUIE);
-        offset += 0.6f;
+        AddToolkitFieldLabel(parent, new StringKey("val", "X_COLON", new StringKey("val", "SYNOPSYS")));
+        synopsysField = AddMultilineField(parent, g.CurrentQuest.qd.quest.synopsys.Translate(true), 60, 100, UpdateQuestSynopsys);
 
-        offset = AddFieldLabel(offset, new StringKey("val", "X_COLON", new StringKey("val", "DESCRIPTION")));
-        descriptionUIE = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-        descriptionUIE.SetLocation(0.6f, offset, 18.8f, 30);
-        descriptionUIE.SetText(game.CurrentQuest.qd.quest.description.Translate(true));
-        offset += descriptionUIE.HeightToTextPadding(1);
-        descriptionUIE.SetButton(delegate { UpdateQuestDesc(); });
-        new UIElementBorder(descriptionUIE);
-        offset += 0.6f;
+        AddToolkitFieldLabel(parent, new StringKey("val", "X_COLON", new StringKey("val", "DESCRIPTION")));
+        descriptionField = AddMultilineField(parent, g.CurrentQuest.qd.quest.description.Translate(true), 120, -1, UpdateQuestDesc);
 
-        offset = AddFieldLabel(offset, new StringKey("val", "X_COLON", new StringKey("val", "AUTHORS")));
-        authorsUIE = new UIElementEditablePaneled(Game.EDITOR, scrollArea.GetScrollTransform());
-        authorsUIE.SetLocation(0.6f, offset, 18.8f, 16);
-        authorsUIE.SetText(game.CurrentQuest.qd.quest.authors.Translate(true));
-        offset += authorsUIE.HeightToTextPadding(1);
-        authorsUIE.SetButton(delegate { UpdateQuestAuth(); });
-        new UIElementBorder(authorsUIE);
-        offset += 0.6f;
+        AddToolkitFieldLabel(parent, new StringKey("val", "X_COLON", new StringKey("val", "AUTHORS")));
+        authorsField = AddMultilineField(parent, g.CurrentQuest.qd.quest.authors.Translate(true), 76, -1, UpdateQuestAuth);
 
-        offset = AddFieldLabel(offset, new StringKey("val", "X_COLON", new StringKey("val", "AUTHORS_SHORT")));
-        authors_shortUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-        authors_shortUIE.SetLocation(0.6f, offset, 18.8f, 1.15f);
-        authors_shortUIE.SetText(game.CurrentQuest.qd.quest.authors_short.Translate(true));
-        offset += authors_shortUIE.HeightToTextPadding(0);
-        authors_shortUIE.SetButton(delegate { UpdateQuestShortAuth(); });
-        authors_shortUIE.SetSingleLine();
-        authors_shortUIE.SetMaxCharacters(75);
-        new UIElementBorder(authors_shortUIE);
-        offset += 0.8f;
+        AddToolkitFieldLabel(parent, new StringKey("val", "X_COLON", new StringKey("val", "AUTHORS_SHORT")));
+        authorsShortField = AddSingleLineField(parent, g.CurrentQuest.qd.quest.authors_short.Translate(true), UpdateQuestShortAuth, 75);
 
-        offset = AddSectionHeader(offset, "EXPANSIONS");
+        AddToolkitSectionHeader(parent, "EXPANSIONS");
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.6f, offset, 13.4f, 1.1f);
-        ui.SetText(REQUIRED_EXPANSIONS, new Color(0.84f, 0.83f, 0.78f));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetTextAlignment(TextAnchor.MiddleLeft);
-        ui.SetBGColor(Color.clear);
+        VisualElement expHeaderRow = new VisualElement();
+        expHeaderRow.style.flexDirection = FlexDirection.Row;
+        expHeaderRow.style.alignItems = Align.Center;
+        expHeaderRow.style.justifyContent = Justify.SpaceBetween;
+        expHeaderRow.style.marginBottom = 8;
+        parent.Add(expHeaderRow);
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(14.4f, offset, 5.0f, 1.1f);
-        ui.SetButton(delegate { QuestAddPack(); });
-        ui.SetText("+ Add", new Color(0.75f, 0.98f, 0.88f));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetBGColor(new Color(0.08f, 0.22f, 0.16f, 0.95f));
-        new UIElementBorder(ui, new Color(0.35f, 0.85f, 0.65f, 0.9f));
-        offset += 1.35f;
+        Label expLbl = new Label(REQUIRED_EXPANSIONS.Translate());
+        expLbl.style.fontSize = 13;
+        expLbl.style.color = new Color(0.84f, 0.83f, 0.78f);
+        expLbl.style.flexShrink = 1;
+        expHeaderRow.Add(expLbl);
 
-        for (int index = 0; index < game.CurrentQuest.qd.quest.packs.Length; index++)
+        Button addPackBtn = new Button(QuestAddPack);
+        addPackBtn.text = "+ Add";
+        addPackBtn.AddToClassList("valk-btn");
+        addPackBtn.AddToClassList("valk-btn-start");
+        addPackBtn.style.minWidth = 0;
+        addPackBtn.style.width = 88;
+        addPackBtn.style.height = 28;
+        addPackBtn.style.fontSize = 13;
+        expHeaderRow.Add(addPackBtn);
+
+        for (int index = 0; index < g.CurrentQuest.qd.quest.packs.Length; index++)
         {
             int i = index;
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(0.6f, offset, 16.2f, 1.1f);
-            ui.SetText(new StringKey("val", game.CurrentQuest.qd.quest.packs[index]), new Color(0.90f, 0.93f, 0.98f));
-            ui.SetFontSize(UIScaler.GetSmallerFont());
-            ui.SetBGColor(new Color(0.07f, 0.09f, 0.13f, 0.92f));
-            new UIElementBorder(ui);
+            VisualElement packRow = new VisualElement();
+            packRow.style.flexDirection = FlexDirection.Row;
+            packRow.style.alignItems = Align.Center;
+            packRow.style.marginBottom = 4;
+            parent.Add(packRow);
 
-            ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-            ui.SetLocation(17.0f, offset, 2.4f, 1.1f);
-            ui.SetButton(delegate { QuestRemovePack(i); });
-            ui.SetText(CommonStringKeys.MINUS, new Color(1f, 0.65f, 0.65f));
-            ui.SetBGColor(new Color(0.22f, 0.08f, 0.10f, 0.92f));
-            new UIElementBorder(ui, new Color(0.9f, 0.4f, 0.45f, 0.85f));
-            offset += 1.25f;
+            Label packLbl = new Label(new StringKey("val", g.CurrentQuest.qd.quest.packs[index]).Translate());
+            packLbl.style.flexGrow = 1;
+            packLbl.style.fontSize = 13;
+            packLbl.style.color = new Color(0.90f, 0.93f, 0.98f);
+            packLbl.style.backgroundColor = theme.Elevated;
+            packLbl.style.paddingTop = 4;
+            packLbl.style.paddingBottom = 4;
+            packLbl.style.paddingLeft = 8;
+            packLbl.style.paddingRight = 8;
+            packLbl.style.marginRight = 6;
+            packRow.Add(packLbl);
+
+            Button remPackBtn = new Button(delegate { QuestRemovePack(i); });
+            remPackBtn.text = CommonStringKeys.MINUS.Translate();
+            remPackBtn.AddToClassList("valk-btn");
+            remPackBtn.AddToClassList("valk-btn-destructive");
+            remPackBtn.style.minWidth = 0;
+            remPackBtn.style.width = 40;
+            remPackBtn.style.height = 28;
+            remPackBtn.style.fontSize = 14;
+            remPackBtn.style.paddingLeft = 0;
+            remPackBtn.style.paddingRight = 0;
+            packRow.Add(remPackBtn);
         }
-        offset += 0.55f;
 
-        offset = AddSectionHeader(offset, "PLAYERS & PACING");
+        AddToolkitSectionHeader(parent, "PLAYERS & PACING");
 
-        AddLabeledNumericField(
-            0.6f,
-            offset,
-            5.6f,
-            3.3f,
-            new StringKey("val", "X_COLON", new StringKey("val", "MIN_X", game.gameType.HeroesName())),
-            game.CurrentQuest.qd.quest.minHero.ToString(),
-            delegate { UpdateMinHero(); },
-            delegate(int d) { game.CurrentQuest.qd.quest.minHero = Mathf.Clamp(game.CurrentQuest.qd.quest.minHero + d, 1, game.gameType.MaxHeroes()); Update(); },
-            out minHeroUIE);
+        VisualElement heroRow = new VisualElement();
+        heroRow.style.flexDirection = FlexDirection.Row;
+        heroRow.style.justifyContent = Justify.SpaceBetween;
+        heroRow.style.marginBottom = 8;
+        parent.Add(heroRow);
 
-        AddLabeledNumericField(
-            10.1f,
-            offset,
-            5.6f,
-            3.4f,
-            new StringKey("val", "X_COLON", new StringKey("val", "MAX_X", game.gameType.HeroesName())),
-            game.CurrentQuest.qd.quest.maxHero.ToString(),
-            delegate { UpdateMaxHero(); },
-            delegate(int d) { game.CurrentQuest.qd.quest.maxHero = Mathf.Clamp(game.CurrentQuest.qd.quest.maxHero + d, 1, game.gameType.MaxHeroes()); Update(); },
-            out maxHeroUIE);
-        offset += 1.55f;
+        minHeroField = AddNumericStepper(
+            heroRow,
+            new StringKey("val", "X_COLON", new StringKey("val", "MIN_X", g.gameType.HeroesName())),
+            g.CurrentQuest.qd.quest.minHero.ToString(),
+            UpdateMinHero,
+            d => { g.CurrentQuest.qd.quest.minHero = Mathf.Clamp(g.CurrentQuest.qd.quest.minHero + d, 1, g.gameType.MaxHeroes()); Update(); },
+            marginRight: 8);
 
-        AddLabeledNumericField(
-            0.6f,
-            offset,
-            5.6f,
-            3.3f,
+        maxHeroField = AddNumericStepper(
+            heroRow,
+            new StringKey("val", "X_COLON", new StringKey("val", "MAX_X", g.gameType.HeroesName())),
+            g.CurrentQuest.qd.quest.maxHero.ToString(),
+            UpdateMaxHero,
+            d => { g.CurrentQuest.qd.quest.maxHero = Mathf.Clamp(g.CurrentQuest.qd.quest.maxHero + d, 1, g.gameType.MaxHeroes()); Update(); });
+
+        VisualElement lenRow = new VisualElement();
+        lenRow.style.flexDirection = FlexDirection.Row;
+        lenRow.style.justifyContent = Justify.SpaceBetween;
+        lenRow.style.marginBottom = 8;
+        parent.Add(lenRow);
+
+        minLengthField = AddNumericStepper(
+            lenRow,
             new StringKey("val", "MIN_X", new StringKey("val", "DURATION")),
-            game.CurrentQuest.qd.quest.lengthMin.ToString(),
-            delegate { UpdateMinLength(); },
-            delegate(int d) { game.CurrentQuest.qd.quest.lengthMin = Mathf.Max(5, game.CurrentQuest.qd.quest.lengthMin + d * 15); Update(); },
-            out minLengthUIE);
+            g.CurrentQuest.qd.quest.lengthMin.ToString(),
+            UpdateMinLength,
+            d => { g.CurrentQuest.qd.quest.lengthMin = Mathf.Max(5, g.CurrentQuest.qd.quest.lengthMin + d * 15); Update(); },
+            marginRight: 8);
 
-        AddLabeledNumericField(
-            10.1f,
-            offset,
-            5.6f,
-            3.4f,
+        maxLengthField = AddNumericStepper(
+            lenRow,
             new StringKey("val", "MAX_X", new StringKey("val", "DURATION")),
-            game.CurrentQuest.qd.quest.lengthMax.ToString(),
-            delegate { UpdateMaxLength(); },
-            delegate(int d) { game.CurrentQuest.qd.quest.lengthMax = Mathf.Max(5, game.CurrentQuest.qd.quest.lengthMax + d * 15); Update(); },
-            out maxLengthUIE);
-        offset += 1.55f;
+            g.CurrentQuest.qd.quest.lengthMax.ToString(),
+            UpdateMaxLength,
+            d => { g.CurrentQuest.qd.quest.lengthMax = Mathf.Max(5, g.CurrentQuest.qd.quest.lengthMax + d * 15); Update(); });
 
-        ui = new UIElement(Game.EDITOR, scrollArea.GetScrollTransform());
-        ui.SetLocation(0.6f, offset, 12.8f, 1.15f);
-        ui.SetText(new StringKey("val", "DIFFICULTY"), new Color(0.84f, 0.83f, 0.78f));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetTextAlignment(TextAnchor.MiddleLeft);
-        ui.SetBGColor(Color.clear);
+        VisualElement diffRow = new VisualElement();
+        diffRow.style.flexDirection = FlexDirection.Row;
+        diffRow.style.alignItems = Align.Center;
+        diffRow.style.justifyContent = Justify.SpaceBetween;
+        diffRow.style.marginBottom = 8;
+        parent.Add(diffRow);
 
-        difficultyUIE = new UIElementEditable(Game.EDITOR, scrollArea.GetScrollTransform());
-        difficultyUIE.SetLocation(13.6f, offset, 5.8f, 1.15f);
-        difficultyUIE.SetText(game.CurrentQuest.qd.quest.difficulty.ToString());
-        difficultyUIE.SetSingleLine();
-        difficultyUIE.SetButton(delegate { UpdateDifficulty(); });
-        new UIElementBorder(difficultyUIE);
-        offset += 1.8f;
+        Label diffLbl = new Label(new StringKey("val", "DIFFICULTY").Translate());
+        diffLbl.style.fontSize = 13;
+        diffLbl.style.color = new Color(0.84f, 0.83f, 0.78f);
+        diffRow.Add(diffLbl);
 
-        return offset;
+        difficultyField = new TextField();
+        difficultyField.value = g.CurrentQuest.qd.quest.difficulty.ToString(CultureInfo.InvariantCulture);
+        difficultyField.AddToClassList("valk-search-field");
+        difficultyField.style.width = 118;
+        difficultyField.style.height = 28;
+        difficultyField.RegisterCallback<FocusOutEvent>(_ => UpdateDifficulty());
+        diffRow.Add(difficultyField);
     }
 
-    override public float DrawComponentSelection(float offset)
+    private TextField AddSingleLineField(VisualElement parent, string initialValue, System.Action onCommit, int maxLength = -1)
     {
-        return offset + 1;
+        TextField field = new TextField();
+        field.value = initialValue ?? "";
+        if (maxLength > 0) field.maxLength = maxLength;
+        field.AddToClassList("valk-search-field");
+        field.style.width = new Length(100, LengthUnit.Percent);
+        field.style.height = 30;
+        field.style.marginBottom = 8;
+        field.RegisterCallback<FocusOutEvent>(_ => onCommit?.Invoke());
+        parent.Add(field);
+        return field;
     }
 
-    override public float AddComment(float offset)
+    private TextField AddMultilineField(VisualElement parent, string initialValue, float minHeight, int maxLength, System.Action onCommit)
     {
-        return offset;
+        TextField field = new TextField();
+        field.multiline = true;
+        field.value = initialValue ?? "";
+        if (maxLength > 0) field.maxLength = maxLength;
+        field.AddToClassList("valk-endgame-comments");
+        field.style.width = new Length(100, LengthUnit.Percent);
+        field.style.minHeight = minHeight;
+        field.style.marginBottom = 8;
+        field.RegisterCallback<FocusOutEvent>(_ => onCommit?.Invoke());
+        parent.Add(field);
+        return field;
     }
 
-    override public float AddSource(float offset)
+    private TextField AddNumericStepper(
+        VisualElement parentRow,
+        StringKey label,
+        string initialValue,
+        System.Action onCommit,
+        System.Action<int> onStep,
+        float marginRight = 0f)
     {
-        return offset;
-    }
+        VisualElement cell = new VisualElement();
+        cell.style.flexGrow = 1;
+        cell.style.flexBasis = 0;
+        cell.style.flexDirection = FlexDirection.Column;
+        cell.style.marginRight = marginRight;
+        parentRow.Add(cell);
 
-    protected override void AddTitle()
-    {
-        UIElement ui = new UIElement(Game.EDITOR);
-        ui.SetLocation(1.9f, 0, 17.2f, 1.2f);
-        ui.SetText(game.gameType.QuestName(), UITheme.Current.Accent);
-        ui.SetFont(game.gameType.GetHeaderFont());
-        ui.SetButton(delegate { QuestEditorData.TypeSelect(); });
-        ui.ApplyThemePanel();
+        Label lbl = new Label(label.Translate());
+        lbl.style.fontSize = 12;
+        lbl.style.color = UITheme.Current.MutedInk;
+        lbl.style.marginBottom = 3;
+        cell.Add(lbl);
+
+        VisualElement row = new VisualElement();
+        row.style.flexDirection = FlexDirection.Row;
+        row.style.alignItems = Align.Center;
+        cell.Add(row);
+
+        Button decBtn = new Button(delegate { onStep(-1); });
+        decBtn.text = "-";
+        decBtn.AddToClassList("valk-btn");
+        decBtn.AddToClassList("valk-btn-secondary");
+        decBtn.style.minWidth = 0;
+        decBtn.style.width = 28;
+        decBtn.style.height = 28;
+        decBtn.style.paddingLeft = 0;
+        decBtn.style.paddingRight = 0;
+        decBtn.style.marginRight = 4;
+        row.Add(decBtn);
+
+        TextField field = new TextField();
+        field.value = initialValue ?? "";
+        field.AddToClassList("valk-search-field");
+        field.style.flexGrow = 1;
+        field.style.height = 28;
+        field.style.marginRight = 4;
+        field.RegisterCallback<FocusOutEvent>(_ => onCommit?.Invoke());
+        row.Add(field);
+
+        Button incBtn = new Button(delegate { onStep(1); });
+        incBtn.text = "+";
+        incBtn.AddToClassList("valk-btn");
+        incBtn.AddToClassList("valk-btn-secondary");
+        incBtn.style.minWidth = 0;
+        incBtn.style.width = 28;
+        incBtn.style.height = 28;
+        incBtn.style.paddingLeft = 0;
+        incBtn.style.paddingRight = 0;
+        row.Add(incBtn);
+
+        return field;
     }
 
     public void UpdateQuestName()
     {
-        if (!nameUIE.Empty() && nameUIE.Changed())
+        string text = nameField != null ? nameField.value : "";
+        if (!string.IsNullOrEmpty(text))
         {
-            LocalizationRead.updateScenarioText(game.CurrentQuest.qd.quest.name_key, nameUIE.GetText());
+            LocalizationRead.updateScenarioText(game.CurrentQuest.qd.quest.name_key, text);
         }
     }
 
@@ -370,92 +359,44 @@ public class EditorComponentQuest : EditorComponent
 
     public void SelectImage(string image)
     {
-        if (image == null)
-        {
-            game.CurrentQuest.qd.quest.image = image;
-        }
-        else
-        {
-            game.CurrentQuest.qd.quest.image = image.Replace('\\', '/');
-        }
+        game.CurrentQuest.qd.quest.image = image == null ? null : image.Replace('\\', '/');
         Update();
     }
 
     public void UpdateQuestDesc()
     {
-        if (descriptionUIE.Changed())
-        {
-            if (descriptionUIE.Empty())
-            {
-                LocalizationRead.dicts["qst"].Remove(game.CurrentQuest.qd.quest.description_key);
-            }
-            else
-            {
-                LocalizationRead.updateScenarioText(game.CurrentQuest.qd.quest.description_key, descriptionUIE.GetText());
-            }
-            if (!descriptionUIE.HeightAtTextPadding(1))
-            {
-                Update();
-            }
-        }
+        string text = descriptionField != null ? descriptionField.value : "";
+        if (string.IsNullOrEmpty(text))
+            LocalizationRead.dicts["qst"].Remove(game.CurrentQuest.qd.quest.description_key);
+        else
+            LocalizationRead.updateScenarioText(game.CurrentQuest.qd.quest.description_key, text);
     }
 
     public void UpdateQuestSynopsys()
     {
-        if (synopsysUIE.Changed())
-        {
-            if (synopsysUIE.Empty())
-            {
-                LocalizationRead.dicts["qst"].Remove(game.CurrentQuest.qd.quest.synopsys_key);
-            }
-            else
-            {
-                LocalizationRead.updateScenarioText(game.CurrentQuest.qd.quest.synopsys_key, synopsysUIE.GetText());
-            }
-            if (!synopsysUIE.HeightAtTextPadding(1))
-            {
-                Update();
-            }
-        }
+        string text = synopsysField != null ? synopsysField.value : "";
+        if (string.IsNullOrEmpty(text))
+            LocalizationRead.dicts["qst"].Remove(game.CurrentQuest.qd.quest.synopsys_key);
+        else
+            LocalizationRead.updateScenarioText(game.CurrentQuest.qd.quest.synopsys_key, text);
     }
-
 
     public void UpdateQuestAuth()
     {
-        if (authorsUIE.Changed())
-        {
-            if (authorsUIE.Empty())
-            {
-                LocalizationRead.dicts["qst"].Remove(game.CurrentQuest.qd.quest.authors_key);
-            }
-            else
-            {
-                LocalizationRead.updateScenarioText(game.CurrentQuest.qd.quest.authors_key, authorsUIE.GetText());
-            }
-            if (!authorsUIE.HeightAtTextPadding(1))
-            {
-                Update();
-            }
-        }
+        string text = authorsField != null ? authorsField.value : "";
+        if (string.IsNullOrEmpty(text))
+            LocalizationRead.dicts["qst"].Remove(game.CurrentQuest.qd.quest.authors_key);
+        else
+            LocalizationRead.updateScenarioText(game.CurrentQuest.qd.quest.authors_key, text);
     }
 
     public void UpdateQuestShortAuth()
     {
-        if (authors_shortUIE.Changed())
-        {
-            if (authors_shortUIE.Empty())
-            {
-                LocalizationRead.dicts["qst"].Remove(game.CurrentQuest.qd.quest.authors_short_key);
-            }
-            else
-            {
-                LocalizationRead.updateScenarioText(game.CurrentQuest.qd.quest.authors_short_key, authors_shortUIE.GetText());
-            }
-            if (!authors_shortUIE.HeightAtTextPadding(0))
-            {
-                Update();
-            }
-        }
+        string text = authorsShortField != null ? authorsShortField.value : "";
+        if (string.IsNullOrEmpty(text))
+            LocalizationRead.dicts["qst"].Remove(game.CurrentQuest.qd.quest.authors_short_key);
+        else
+            LocalizationRead.updateScenarioText(game.CurrentQuest.qd.quest.authors_short_key, text);
     }
 
     public void ToggleDefaultMusicOff()
@@ -521,7 +462,10 @@ public class EditorComponentQuest : EditorComponent
 
     public void UpdateMinHero()
     {
-        int.TryParse(minHeroUIE.GetText(), out game.CurrentQuest.qd.quest.minHero);
+        if (minHeroField != null)
+        {
+            int.TryParse(minHeroField.value, out game.CurrentQuest.qd.quest.minHero);
+        }
         if (game.CurrentQuest.qd.quest.minHero < 1)
         {
             game.CurrentQuest.qd.quest.minHero = 1;
@@ -531,7 +475,10 @@ public class EditorComponentQuest : EditorComponent
 
     public void UpdateMaxHero()
     {
-        int.TryParse(maxHeroUIE.GetText(), out game.CurrentQuest.qd.quest.maxHero);
+        if (maxHeroField != null)
+        {
+            int.TryParse(maxHeroField.value, out game.CurrentQuest.qd.quest.maxHero);
+        }
         if (game.CurrentQuest.qd.quest.maxHero > game.gameType.MaxHeroes())
         {
             game.CurrentQuest.qd.quest.maxHero = game.gameType.MaxHeroes();
@@ -541,19 +488,28 @@ public class EditorComponentQuest : EditorComponent
 
     public void UpdateMinLength()
     {
-        int.TryParse(minLengthUIE.GetText(), out game.CurrentQuest.qd.quest.lengthMin);
+        if (minLengthField != null)
+        {
+            int.TryParse(minLengthField.value, out game.CurrentQuest.qd.quest.lengthMin);
+        }
         Update();
     }
 
     public void UpdateMaxLength()
     {
-        int.TryParse(maxLengthUIE.GetText(), out game.CurrentQuest.qd.quest.lengthMax);
+        if (maxLengthField != null)
+        {
+            int.TryParse(maxLengthField.value, out game.CurrentQuest.qd.quest.lengthMax);
+        }
         Update();
     }
 
     public void UpdateDifficulty()
     {
-        float.TryParse(difficultyUIE.GetText(), out game.CurrentQuest.qd.quest.difficulty);
+        if (difficultyField != null)
+        {
+            float.TryParse(difficultyField.value, NumberStyles.Float, CultureInfo.InvariantCulture, out game.CurrentQuest.qd.quest.difficulty);
+        }
         if (game.CurrentQuest.qd.quest.difficulty > 1)
         {
             game.CurrentQuest.qd.quest.difficulty = 1;

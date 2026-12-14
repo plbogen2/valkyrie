@@ -1,8 +1,10 @@
 using UnityEngine;
+using UnityEngine.UIElements;
 using System.Collections.Generic;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI.Screens;
 using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using Assets.Scripts;
 
 public partial class ToolsButton
@@ -15,6 +17,12 @@ public partial class ToolsButton
         {
             Object.Destroy(go);
         }
+        VisualElement hud = UIDocumentHost.GetHudLayer();
+        if (hud != null)
+        {
+            hud.Q<VisualElement>("valk-editor-dock")?.RemoveFromHierarchy();
+            hud.Q<VisualElement>("valk-editor-coord-hud")?.RemoveFromHierarchy();
+        }
         new MenuButton();
         new ToolsButton();
     }
@@ -25,94 +33,85 @@ public partial class ToolsButton
         if (!game.editMode)
             return;
 
+        VisualElement hud = UIDocumentHost.GetHudLayer();
+        if (hud == null)
+            return;
+
+        hud.Q<VisualElement>("valk-editor-dock")?.RemoveFromHierarchy();
+        hud.Q<VisualElement>("valk-editor-coord-hud")?.RemoveFromHierarchy();
+
         UIThemePalette theme = UITheme.Current;
-        Color barBg = theme.Surface;
-        float leftEdge = EditorComponent.IsCollapsed ? 2.35f : 21.2f;
-        float availWidth = Mathf.Max(20f, UIScaler.GetWidthUnits() - leftEdge - 0.2f);
 
-        // Single-row unified top dock backdrop
-        UIElement topDock = new UIElement(Game.QUESTUI);
-        topDock.SetLocation(leftEdge, 0, UIScaler.GetWidthUnits() - leftEdge, 1.45f);
-        topDock.ApplyThemePanel();
+        VisualElement topDock = new VisualElement();
+        topDock.name = "valk-editor-dock";
+        topDock.style.position = Position.Absolute;
+        topDock.style.top = 0;
+        topDock.style.right = 0;
+        topDock.style.left = EditorComponent.IsCollapsed ? 62 : 422;
+        topDock.style.height = 46;
+        topDock.style.flexDirection = FlexDirection.Row;
+        topDock.style.alignItems = Align.Center;
+        topDock.style.justifyContent = Justify.SpaceBetween;
+        topDock.style.paddingLeft = 8;
+        topDock.style.paddingRight = 8;
+        topDock.style.backgroundColor = new Color(theme.Surface.r, theme.Surface.g, theme.Surface.b, 0.94f);
+        topDock.style.borderBottomWidth = 1;
+        topDock.style.borderBottomColor = theme.BorderDefault;
+        UIDocumentHost.ApplyThemeClasses(topDock);
+        hud.Add(topDock);
 
-        // Scale both category tabs + action buttons onto one clean row
-        float baseTotalWidth = 31.6f;
-        float barScale = Mathf.Min(1.25f, availWidth / baseTotalWidth);
-        float gap = 0.14f * barScale;
-        float rowY = 0.14f;
-        float rowH = 1.15f;
+        // Left-aligned Component Category Quick-Jump tabs
+        VisualElement leftTabs = new VisualElement();
+        leftTabs.style.flexDirection = FlexDirection.Row;
+        leftTabs.style.alignItems = Align.Center;
+        leftTabs.style.flexShrink = 1;
+        topDock.Add(leftTabs);
+
+        string[] quickCats = game.gameType is MoMGameType
+            ? new[] { "Quest", "Tile", "Token", "Event", "Spawn", "Puzzle", "QItem" }
+            : new[] { "Quest", "Tile", "Token", "Event", "Spawn", "Door", "QItem" };
+        string activeCat = GetActiveCategoryName(game);
+        foreach (string cat in quickCats)
+        {
+            string captured = cat;
+            bool isActive = captured == activeCat;
+            Button qbtn = new Button(delegate
+            {
+                if (captured == "Quest") QuestEditorData.SelectQuest();
+                else QuestEditorData.TypeSelect(captured);
+            });
+            qbtn.text = captured == "QItem" ? "Item" : captured;
+            qbtn.AddToClassList("valk-btn");
+            qbtn.AddToClassList("valk-btn-secondary");
+            qbtn.style.minWidth = 0;
+            qbtn.style.height = 34;
+            qbtn.style.paddingLeft = 8;
+            qbtn.style.paddingRight = 8;
+            qbtn.style.marginRight = 4;
+            qbtn.style.fontSize = 13;
+            qbtn.style.color = isActive ? theme.Accent : theme.MutedInk;
+            if (isActive)
+            {
+                qbtn.style.borderBottomWidth = 2;
+                qbtn.style.borderBottomColor = theme.Accent;
+            }
+            leftTabs.Add(qbtn);
+        }
 
         // Right-aligned action buttons
-        float wComp = 3.2f * barScale;
-        float wTools = 2.2f * barScale;
-        float wGraph = 2.3f * barScale;
-        float wQuick = 3.0f * barScale;
-        float wSaveTest = 3.2f * barScale;
-        float wSave = 2.2f * barScale;
-        float wHelp = 1.2f * barScale;
+        VisualElement rightActions = new VisualElement();
+        rightActions.style.flexDirection = FlexDirection.Row;
+        rightActions.style.alignItems = Align.Center;
+        rightActions.style.flexShrink = 0;
+        topDock.Add(rightActions);
 
-        float xComp = UIScaler.GetRight(-wComp - 0.15f);
-        float xTools = xComp - gap - wTools;
-        float xGraph = xTools - gap - wGraph;
-        float xQuick = xGraph - gap - wQuick;
-        float xSaveTest = xQuick - gap - wSaveTest;
-        float xSave = xSaveTest - gap - wSave;
-        float xHelp = xSave - gap - wHelp;
-
-        UIElement ui = new UIElement(Game.QUESTUI);
-        ui.SetLocation(xComp, rowY, wComp, rowH);
-        ui.SetText(new StringKey("val", "COMPONENTS"));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetBGColor(barBg);
-        ui.SetButton(delegate { QuestEditorData.TypeSelect(); });
-        new UIElementBorder(ui);
-
-        ui = new UIElement(Game.QUESTUI);
-        ui.SetLocation(xTools, rowY, wTools, rowH);
-        ui.SetText(TOOLS);
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetBGColor(barBg);
-        ui.SetButton(EditorTools.Create);
-        new UIElementBorder(ui);
-
-        ui = new UIElement(Game.QUESTUI);
-        ui.SetLocation(xGraph, rowY, wGraph, rowH);
-        ui.SetText("Graph");
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetBGColor(barBg);
-        ui.SetButton(delegate { new EditorGraphWindow(); });
-        new UIElementBorder(ui);
-
-        ui = new UIElement(Game.QUESTUI);
-        ui.SetLocation(xQuick, rowY, wQuick, rowH);
-        ui.SetText("Quick Test");
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetBGColor(barBg);
-        ui.SetButton(QuickTest);
-        new UIElementBorder(ui);
-
-        ui = new UIElement(Game.QUESTUI);
-        ui.SetLocation(xSaveTest, rowY, wSaveTest, rowH);
-        ui.SetText(new StringKey("val", "SAVE_TEST"));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetBGColor(barBg);
-        ui.SetButton(Test);
-        new UIElementBorder(ui);
-
-        ui = new UIElement(Game.QUESTUI);
-        ui.SetLocation(xSave, rowY, wSave, rowH);
-        ui.SetText(new StringKey("val", "SAVE"), theme.Accent);
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetButton(QuickSave);
-        new UIElementBorder(ui, theme.Accent);
-
-        ui = new UIElement(Game.QUESTUI);
-        ui.SetLocation(xHelp, rowY, wHelp, rowH);
-        ui.SetText("?", new Color(0.75f, 0.88f, 1f));
-        ui.SetFontSize(UIScaler.GetSmallerFont());
-        ui.SetBGColor(barBg);
-        ui.SetButton(ShowShortcutsHelp);
-        new UIElementBorder(ui);
+        AddDockActionButton(rightActions, "?", ShowShortcutsHelp, new Color(0.75f, 0.88f, 1f));
+        AddDockActionButton(rightActions, new StringKey("val", "SAVE").Translate(), QuickSave, theme.Accent, theme.Accent);
+        AddDockActionButton(rightActions, new StringKey("val", "SAVE_TEST").Translate(), Test);
+        AddDockActionButton(rightActions, "Quick Test", QuickTest);
+        AddDockActionButton(rightActions, "Graph", delegate { new EditorGraphWindow(); });
+        AddDockActionButton(rightActions, TOOLS.Translate(), EditorTools.Create);
+        AddDockActionButton(rightActions, new StringKey("val", "COMPONENTS").Translate(), delegate { QuestEditorData.TypeSelect(); }, isLast: true);
 
         var inputObj = new GameObject("EditorToolbarShortcuts");
         inputObj.tag = Game.QUESTUI;
@@ -121,51 +120,58 @@ public partial class ToolsButton
         handler.onSave = QuickSave;
         handler.onQuickTest = QuickTest;
 
-        // Left-aligned Component Category Quick-Jump tabs sized to fit cleanly before '?'
-        string[] quickCats = game.gameType is MoMGameType
-            ? new[] { "Quest", "Tile", "Token", "Event", "Spawn", "Puzzle", "QItem" }
-            : new[] { "Quest", "Tile", "Token", "Event", "Spawn", "Door", "QItem" };
-        float qx = leftEdge + 0.25f;
-        float availLeft = Mathf.Max(10f, xHelp - qx - 0.5f);
-        float qw = Mathf.Min(2.4f, (availLeft - gap * (quickCats.Length - 1)) / quickCats.Length);
-        string activeCat = GetActiveCategoryName(game);
-        foreach (string cat in quickCats)
-        {
-            string captured = cat;
-            bool isActive = captured == activeCat;
-            UIElement qbtn = new UIElement(Game.QUESTUI);
-            qbtn.SetLocation(qx, rowY, qw, rowH);
-            qbtn.SetText(captured == "QItem" ? "Item" : captured, isActive ? theme.Accent : theme.MutedInk);
-            qbtn.SetFontSize(UIScaler.GetSmallerFont());
-            var qtxt = qbtn.GetRectTransform().GetComponentInChildren<UnityEngine.UI.Text>();
-            if (qtxt != null)
-            {
-                qtxt.resizeTextForBestFit = true;
-                qtxt.resizeTextMinSize = 8;
-                qtxt.resizeTextMaxSize = UIScaler.GetSmallerFont();
-            }
-            qbtn.SetButton(delegate
-            {
-                if (captured == "Quest") QuestEditorData.SelectQuest();
-                else QuestEditorData.TypeSelect(captured);
-            });
-            if (isActive)
-            {
-                UIElement underline = new UIElement(Game.QUESTUI);
-                underline.SetLocation(qx + 0.1f, rowY + rowH + 0.04f, qw - 0.2f, 0.1f);
-                underline.SetBGColor(theme.Accent);
-            }
-            qx += qw + gap;
-        }
-
         // Live cursor coordinate HUD (positioned cleanly to the left of the Menu button)
-        UIElement coordHud = new UIElement(Game.QUESTUI);
-        coordHud.SetLocation(UIScaler.GetRight(-17.0f), UIScaler.GetBottom(-1.55f), 10.2f, 1.25f);
-        coordHud.SetText("x: 0.0  y: 0.0", new Color(0.75f, 0.82f, 0.9f));
-        coordHud.SetFontSize(UIScaler.GetSmallerFont());
-        coordHud.SetBGColor(new Color(0.03f, 0.04f, 0.06f, 0.88f));
-        new UIElementBorder(coordHud);
+        Label coordHud = new Label("x: 0.0  y: 0.0");
+        coordHud.name = "valk-editor-coord-hud";
+        coordHud.pickingMode = PickingMode.Ignore;
+        coordHud.style.position = Position.Absolute;
+        coordHud.style.right = 166;
+        coordHud.style.bottom = 10;
+        coordHud.style.height = 40;
+        coordHud.style.minWidth = 175;
+        coordHud.style.paddingLeft = 10;
+        coordHud.style.paddingRight = 10;
+        coordHud.style.fontSize = 14;
+        coordHud.style.color = new Color(0.75f, 0.82f, 0.9f);
+        coordHud.style.unityTextAlign = TextAnchor.MiddleCenter;
+        coordHud.style.backgroundColor = new Color(0.03f, 0.04f, 0.06f, 0.88f);
+        coordHud.style.borderTopWidth = 1;
+        coordHud.style.borderBottomWidth = 1;
+        coordHud.style.borderLeftWidth = 1;
+        coordHud.style.borderRightWidth = 1;
+        coordHud.style.borderTopColor = theme.BorderDefault;
+        coordHud.style.borderBottomColor = theme.BorderDefault;
+        coordHud.style.borderLeftColor = theme.BorderDefault;
+        coordHud.style.borderRightColor = theme.BorderDefault;
+        coordHud.style.borderTopLeftRadius = 4;
+        coordHud.style.borderTopRightRadius = 4;
+        coordHud.style.borderBottomLeftRadius = 4;
+        coordHud.style.borderBottomRightRadius = 4;
+        hud.Add(coordHud);
         handler.coordHud = coordHud;
+    }
+
+    private static void AddDockActionButton(VisualElement parent, string text, System.Action onClick, Color? textColor = null, Color? borderColor = null, bool isLast = false)
+    {
+        Button btn = new Button(() => onClick?.Invoke());
+        btn.text = text;
+        btn.AddToClassList("valk-btn");
+        btn.AddToClassList("valk-btn-secondary");
+        btn.style.minWidth = 0;
+        btn.style.height = 34;
+        btn.style.paddingLeft = 8;
+        btn.style.paddingRight = 8;
+        btn.style.fontSize = 13;
+        btn.style.marginRight = isLast ? 0 : 4;
+        if (textColor.HasValue) btn.style.color = textColor.Value;
+        if (borderColor.HasValue)
+        {
+            btn.style.borderTopColor = borderColor.Value;
+            btn.style.borderBottomColor = borderColor.Value;
+            btn.style.borderLeftColor = borderColor.Value;
+            btn.style.borderRightColor = borderColor.Value;
+        }
+        parent.Add(btn);
     }
 
     private static string GetActiveCategoryName(Game game)
@@ -231,9 +237,15 @@ public partial class ToolsButton
         return !string.IsNullOrEmpty(bestToken) ? bestToken : hitTile;
     }
 
+    private static bool HasOpenDialog()
+    {
+        VisualElement modal = UIDocumentHost.GetModalLayer();
+        return GameObject.FindGameObjectWithTag(Game.DIALOG) != null || (modal != null && modal.childCount > 0);
+    }
+
     public static void QuickSave()
     {
-        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null) return;
+        if (HasOpenDialog()) return;
         QuestEditor.Save();
         UIToast.Show("Scenario saved");
         ValkyrieTools.ValkyrieDebug.Log("INFO: Scenario saved via quick save");
@@ -241,7 +253,7 @@ public partial class ToolsButton
 
     public void QuickTest()
     {
-        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null) return;
+        if (HasOpenDialog()) return;
         Game game = Game.Get();
         if (game == null || game.CurrentQuest == null || game.CurrentQuest.qd == null) return;
         int min = game.CurrentQuest.qd.quest.minHero;
@@ -455,18 +467,30 @@ public partial class ToolsButton
 
     public static void ShowShortcutsHelp()
     {
-        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null)
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null || (modalLayer != null && modalLayer.childCount > 0))
         {
             Destroyer.Dialog();
             return;
         }
+        if (modalLayer == null) return;
 
         UIThemePalette theme = UITheme.Current;
-        float panelW = 29.0f;
-        float panelH = 23.8f;
-        float panelX = UIScaler.GetHCenter(-panelW * 0.5f);
-        float panelY = 2.4f;
-        Assets.Scripts.UI.Widgets.UIWidgets.Panel(panelX, panelY, panelW, panelH, "Editor Shortcuts & Controls");
+
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
+
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.style.width = 740;
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
+
+        Label title = new Label("Editor Shortcuts & Controls");
+        title.AddToClassList("valk-panel-title");
+        title.style.marginBottom = 16;
+        panel.Add(title);
 
         string[,] rows =
         {
@@ -483,44 +507,45 @@ public partial class ToolsButton
             { "Esc", "Close dialog / Cancel placement" },
         };
 
-        float rowX = panelX + 2.2f;
-        float rowW = panelW - 4.4f;
-        float keyW = 8.4f;
-        float y = panelY + 2.2f;
+        VisualElement list = new VisualElement();
+        list.style.marginBottom = 18;
+        panel.Add(list);
 
         for (int i = 0; i < rows.GetLength(0); i++)
         {
-            Color rowBg = (i % 2 == 0) ? theme.Elevated : theme.Surface;
+            VisualElement row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.paddingTop = 6;
+            row.style.paddingBottom = 6;
+            row.style.paddingLeft = 12;
+            row.style.paddingRight = 12;
+            row.style.backgroundColor = (i % 2 == 0) ? theme.Elevated : theme.Surface;
+            list.Add(row);
 
-            UIElement rowBgEl = new UIElement();
-            rowBgEl.SetLocation(rowX, y, rowW, 1.45f);
-            rowBgEl.SetBGColor(rowBg);
+            Label keyEl = new Label(rows[i, 0]);
+            keyEl.style.width = 210;
+            keyEl.style.fontSize = 14;
+            keyEl.style.unityFontStyleAndWeight = FontStyle.Bold;
+            keyEl.style.color = theme.Accent;
+            row.Add(keyEl);
 
-            UIElement keyEl = new UIElement();
-            keyEl.SetLocation(rowX + 0.4f, y, keyW, 1.45f);
-            keyEl.SetText(rows[i, 0], theme.Accent);
-            keyEl.SetFontSize(UIScaler.GetSmallerFont());
-            keyEl.SetTextAlignment(TextAnchor.MiddleLeft);
-            keyEl.SetBGColor(Color.clear);
-
-            UIElement descEl = new UIElement();
-            descEl.SetLocation(rowX + keyW + 0.6f, y, rowW - keyW - 1.0f, 1.45f);
-            descEl.SetText(rows[i, 1], theme.PrimaryInk);
-            descEl.SetFontSize(UIScaler.GetSmallerFont());
-            descEl.SetTextAlignment(TextAnchor.MiddleLeft);
-            descEl.SetBGColor(Color.clear);
-
-            y += 1.58f;
+            Label descEl = new Label(rows[i, 1]);
+            descEl.style.flexGrow = 1;
+            descEl.style.fontSize = 14;
+            descEl.style.color = theme.PrimaryInk;
+            row.Add(descEl);
         }
 
-        Assets.Scripts.UI.Widgets.UIWidgets.Button(
-            UIScaler.GetHCenter(-5.0f),
-            panelY + panelH - 3.0f,
-            10.0f,
-            1.95f,
-            CommonStringKeys.CLOSE.Translate(),
-            delegate { Destroyer.Dialog(); },
-            Assets.Scripts.UI.Widgets.UIWidgetButtonStyle.Destructive);
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
+
+        Button closeBtn = new Button(Destroyer.Dialog);
+        closeBtn.text = CommonStringKeys.CLOSE.Translate();
+        closeBtn.AddToClassList("valk-btn");
+        closeBtn.AddToClassList("valk-btn-destructive");
+        footer.Add(closeBtn);
     }
 
     private int heroCount = 0;
@@ -553,7 +578,7 @@ public partial class ToolsButton
 
     public void Test()
     {
-        if (GameObject.FindGameObjectWithTag(Game.DIALOG) != null)
+        if (HasOpenDialog())
             return;
 
         Game game = Game.Get();
@@ -586,72 +611,80 @@ public partial class ToolsButton
         int min = game.CurrentQuest.qd.quest.minHero;
         int max = game.CurrentQuest.qd.quest.maxHero;
 
-        // Border
-        UIElement ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-10), 9, 20, 10);
-        new UIElementBorder(ui);
+        VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+        if (modalLayer == null) return;
 
-        // Label
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-9), 10, 18, 2);
-        if (game.gameType is MoMGameType)
-        {
-            ui.SetText(new StringKey("val", "QUEST_EDITOR_INVESTIGATOR_COUNT_LABEL"));
-        }
-        else
-        {
-            ui.SetText(new StringKey("val", "QUEST_EDITOR_HERO_COUNT_LABEL"));
-        }
+        VisualElement overlay = new VisualElement();
+        overlay.AddToClassList("valk-modal-backdrop");
+        modalLayer.Add(overlay);
 
-        // Minus
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-5), 13, 2, 2);
-        if (heroCount > min)
-        {
-            ui.SetButton(HeroCountDec);
-            ui.SetText(CommonStringKeys.MINUS);
-            new UIElementBorder(ui);
-        }
-        else
-        {
-            ui.SetText(CommonStringKeys.MINUS, Color.grey);
-            new UIElementBorder(ui, Color.grey);
-        }
+        VisualElement panel = new VisualElement();
+        panel.AddToClassList("valk-panel");
+        panel.style.width = 520;
+        UIDocumentHost.ApplyThemeClasses(panel);
+        overlay.Add(panel);
 
-        // Count
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-2), 13, 4, 2);
-        ui.SetText(heroCount.ToString());
-        new UIElementBorder(ui);
+        string prompt = game.gameType is MoMGameType
+            ? new StringKey("val", "QUEST_EDITOR_INVESTIGATOR_COUNT_LABEL").Translate()
+            : new StringKey("val", "QUEST_EDITOR_HERO_COUNT_LABEL").Translate();
+        Label label = new Label(prompt);
+        label.AddToClassList("valk-panel-title");
+        label.style.fontSize = 22;
+        label.style.marginBottom = 18;
+        panel.Add(label);
 
-        // Plus
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(3), 13, 2, 2);
-        if (heroCount < max)
-        {
-            ui.SetButton(HeroCountInc);
-            ui.SetText(CommonStringKeys.PLUS);
-            new UIElementBorder(ui);
-        }
-        else
-        {
-            ui.SetText(CommonStringKeys.PLUS, Color.grey);
-            new UIElementBorder(ui, Color.grey);
-        }
+        VisualElement stepperRow = new VisualElement();
+        stepperRow.style.flexDirection = FlexDirection.Row;
+        stepperRow.style.justifyContent = Justify.Center;
+        stepperRow.style.alignItems = Align.Center;
+        stepperRow.style.marginBottom = 24;
+        panel.Add(stepperRow);
 
-        // Start
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(-9), 16, 8, 2);
-        ui.SetText(new StringKey("val", "START"));
-        ui.SetButton(StartTest);
-        new UIElementBorder(ui);
+        Button decBtn = new Button(HeroCountDec);
+        decBtn.text = CommonStringKeys.MINUS.Translate();
+        decBtn.AddToClassList("valk-btn");
+        decBtn.AddToClassList("valk-btn-secondary");
+        decBtn.SetEnabled(heroCount > min);
+        decBtn.style.width = 54;
+        decBtn.style.height = 46;
+        stepperRow.Add(decBtn);
 
-        // Cancel
-        ui = new UIElement();
-        ui.SetLocation(UIScaler.GetHCenter(1), 16, 8, 2);
-        ui.SetText(CommonStringKeys.CANCEL);
-        ui.SetButton(CancelTest);
-        new UIElementBorder(ui);
+        Label countLabel = new Label(heroCount.ToString());
+        countLabel.style.width = 96;
+        countLabel.style.height = 46;
+        countLabel.style.fontSize = 22;
+        countLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+        countLabel.style.color = Color.white;
+        countLabel.style.marginLeft = 14;
+        countLabel.style.marginRight = 14;
+        countLabel.style.backgroundColor = new Color(0.08f, 0.10f, 0.15f, 0.95f);
+        stepperRow.Add(countLabel);
+
+        Button incBtn = new Button(HeroCountInc);
+        incBtn.text = CommonStringKeys.PLUS.Translate();
+        incBtn.AddToClassList("valk-btn");
+        incBtn.AddToClassList("valk-btn-secondary");
+        incBtn.SetEnabled(heroCount < max);
+        incBtn.style.width = 54;
+        incBtn.style.height = 46;
+        stepperRow.Add(incBtn);
+
+        VisualElement footer = new VisualElement();
+        footer.AddToClassList("valk-footer");
+        panel.Add(footer);
+
+        Button startBtn = new Button(StartTest);
+        startBtn.text = new StringKey("val", "START").Translate();
+        startBtn.AddToClassList("valk-btn");
+        startBtn.AddToClassList("valk-btn-start");
+        startBtn.style.marginRight = 16;
+        footer.Add(startBtn);
+
+        Button cancelBtn = new Button(CancelTest);
+        cancelBtn.text = CommonStringKeys.CANCEL.Translate();
+        cancelBtn.AddToClassList("valk-btn");
+        cancelBtn.AddToClassList("valk-btn-destructive");
+        footer.Add(cancelBtn);
     }
 
     public void HeroCountInc()

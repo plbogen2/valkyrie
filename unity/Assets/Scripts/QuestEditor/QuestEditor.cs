@@ -57,6 +57,7 @@ public class QuestEditor {
 
         // Create a new QED
         game.qed = new QuestEditorData(game.qed);
+        ToolsButton.Refresh();
     }
 
     // Save the quest
