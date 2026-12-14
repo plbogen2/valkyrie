@@ -1,16 +1,15 @@
 ﻿using System.Collections.Generic;
 using Assets.Scripts.Content;
-using Assets.Scripts.UI.Widgets;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace Assets.Scripts.UI.Screens
 {
     class SaveSelectScreen
     {
         public bool save;
-        List<SaveManager.SaveData> saves;
-        Game game = Game.Get();
+        private readonly List<SaveManager.SaveData> saves;
         private readonly StringKey SELECT_SAVE = new StringKey("val", "SELECT_SAVE");
         private readonly StringKey SAVE = new StringKey("val", "SAVE");
         private readonly StringKey AUTOSAVE = new StringKey("val", "AUTOSAVE");
@@ -34,130 +33,101 @@ namespace Assets.Scripts.UI.Screens
                 UIThemeSprites.AddScreenBackdrop();
             }
 
-            float totalW = UIScaler.GetWidthUnits();
-            float panelW = Mathf.Min(42.0f, totalW - 4.0f);
-            float panelH = 24.4f;
-            float panelX = (totalW - panelW) * 0.5f;
-            float panelY = 1.8f;
+            VisualElement root = UIDocumentHost.MountScreen("UI/SaveSelectScreen");
+            if (root == null) return;
 
-            UIWidgets.Panel(panelX, panelY, panelW, panelH, SELECT_SAVE.Translate());
+            Label title = root.Q<Label>("title-label");
+            if (title != null) title.text = SELECT_SAVE.Translate().ToUpperInvariant();
 
-            int visibleSlots = 0;
-            for (int i = 0; i < saves.Count; i++)
+            VisualElement slots = root.Q<VisualElement>("slots-container");
+            if (slots != null)
             {
-                if (i == 0 && save) continue;
-                visibleSlots++;
+                slots.Clear();
+                for (int i = 0; i < saves.Count; i++)
+                {
+                    if (i == 0 && save) continue;
+
+                    int slotIdx = i;
+                    if (saves[i].valid)
+                    {
+                        slots.Add(BuildValidSaveCard(slotIdx, saves[i]));
+                    }
+                    else
+                    {
+                        slots.Add(BuildEmptySaveCard(slotIdx));
+                    }
+                }
             }
 
-            float slotH = 3.8f;
-            float rowGap = 0.6f;
-            float contentH = visibleSlots > 0 ? (visibleSlots * slotH + (visibleSlots - 1) * rowGap) : slotH;
-
-            var grid = new UIWidgetGrid(panelX, panelY, panelW, panelH, columns: 1, rowGap: rowGap);
-            float footerY = grid.CenterContentAndFooter(contentHeight: contentH, footerHeight: 2.2f, footerGap: 1.2f);
-
-            for (int i = 0; i < saves.Count; i++)
+            Button cancelBtn = root.Q<Button>("cancel-btn");
+            if (cancelBtn != null)
             {
-                if (i == 0 && save) continue;
-
-                int slotIdx = i;
-                UIWidgetCell cell = grid.NextCell(0, slotH);
-                if (saves[i].valid)
+                if (save)
                 {
-                    DrawValidSaveSlot(cell, slotIdx, saves[i]);
+                    cancelBtn.text = CommonStringKeys.CANCEL.Translate();
+                    cancelBtn.clicked += Destroyer.Dialog;
                 }
                 else
                 {
-                    DrawEmptySaveSlot(cell, slotIdx);
+                    cancelBtn.text = CommonStringKeys.BACK.Translate();
+                    cancelBtn.clicked += GameStateManager.MainMenu;
                 }
             }
-
-            float center = panelX + panelW * 0.5f;
-            float btnW = 10.4f;
-            if (save)
-            {
-                UIWidgets.Button(center - btnW * 0.5f, footerY, btnW, 2.2f, CommonStringKeys.CANCEL.Translate(), Destroyer.Dialog, UIWidgetButtonStyle.Destructive);
-            }
-            else
-            {
-                UIWidgets.Button(center - btnW * 0.5f, footerY, btnW, 2.2f, CommonStringKeys.BACK.Translate(), GameStateManager.MainMenu, UIWidgetButtonStyle.Destructive);
-            }
         }
 
-        private void DrawValidSaveSlot(UIWidgetCell cell, int slotIdx, SaveManager.SaveData data)
+        private VisualElement BuildValidSaveCard(int slotIdx, SaveManager.SaveData data)
         {
-            UIThemePalette theme = UITheme.Current;
-            UIElement card = new UIElement();
-            card.SetLocation(cell.X, cell.Y, cell.W, cell.H);
-            card.SetButton(delegate { Select(slotIdx); });
-            Image bgImg = card.GetRectTransform().GetComponent<Image>();
-            if (bgImg != null)
-            {
-                bgImg.sprite = UIThemeSprites.GetButtonSprite();
-                bgImg.type = Image.Type.Sliced;
-                bgImg.pixelsPerUnitMultiplier = 1.4f;
-                bgImg.color = Color.white;
-                var hover = card.GetRectTransform().GetComponent<UIElementHover>();
-                if (hover != null) hover.SetBaseColor(Color.white);
-            }
+            Button card = new Button();
+            card.AddToClassList("valk-save-card");
+            card.clicked += () => Select(slotIdx);
 
-            float textOffsetX = 1.0f;
             if (data.image != null)
             {
-                float thumbH = cell.H - 0.6f;
-                float thumbW = thumbH * (float)data.image.width / (float)data.image.height;
-                Sprite imgSprite = Sprite.Create(data.image, new Rect(0, 0, data.image.width, data.image.height), Vector2.zero, 1, 0, SpriteMeshType.FullRect);
-                UIElement thumb = new UIElement();
-                thumb.SetLocation(cell.X + 0.5f, cell.Y + 0.3f, thumbW, thumbH);
-                thumb.SetImage(imgSprite);
-                DisableRaycast(thumb);
-                new UIElementBorder(thumb, theme.BorderDefault);
-                textOffsetX = thumbW + 1.2f;
+                Image thumb = new Image();
+                thumb.AddToClassList("valk-save-thumb");
+                thumb.image = data.image;
+                thumb.scaleMode = ScaleMode.ScaleToFit;
+                thumb.pickingMode = PickingMode.Ignore;
+                card.Add(thumb);
             }
+
+            VisualElement info = new VisualElement();
+            info.AddToClassList("valk-save-info");
+            info.pickingMode = PickingMode.Ignore;
+
+            VisualElement header = new VisualElement();
+            header.AddToClassList("valk-save-header-row");
+            header.pickingMode = PickingMode.Ignore;
 
             string name = slotIdx == 0 ? AUTOSAVE.Translate() : (SAVE.Translate() + " " + slotIdx);
-            float textW = cell.W - textOffsetX - 0.8f;
+            Label nameLabel = new Label(name);
+            nameLabel.AddToClassList("valk-save-name");
+            nameLabel.pickingMode = PickingMode.Ignore;
 
-            UIElement titleEl = new UIElement();
-            titleEl.SetLocation(cell.X + textOffsetX, cell.Y + 0.45f, textW * 0.55f, 1.5f);
-            titleEl.SetText(name, theme.PrimaryInk);
-            titleEl.SetTextAlignment(TextAnchor.MiddleLeft);
-            titleEl.SetFont(game.gameType.GetHeaderFont());
-            titleEl.SetFontSize(UIScaler.GetSmallFont());
-            titleEl.SetBGColor(Color.clear);
-            DisableRaycast(titleEl);
+            Label dateLabel = new Label(data.saveTime.ToString());
+            dateLabel.AddToClassList("valk-save-date");
+            dateLabel.pickingMode = PickingMode.Ignore;
 
-            UIElement dateEl = new UIElement();
-            dateEl.SetLocation(cell.X + textOffsetX + textW * 0.45f, cell.Y + 0.45f, textW * 0.55f, 1.5f);
-            dateEl.SetText(data.saveTime.ToString(), theme.Accent);
-            dateEl.SetTextAlignment(TextAnchor.MiddleRight);
-            dateEl.SetFont(game.gameType.GetHeaderFont());
-            dateEl.SetFontSize(UIScaler.GetSmallFont());
-            dateEl.SetBGColor(Color.clear);
-            DisableRaycast(dateEl);
+            header.Add(nameLabel);
+            header.Add(dateLabel);
 
-            UIElement questEl = new UIElement();
-            questEl.SetLocation(cell.X + textOffsetX, cell.Y + 2.0f, textW, 1.3f);
-            questEl.SetText(data.quest_name, theme.MutedInk);
-            questEl.SetTextAlignment(TextAnchor.MiddleLeft);
-            questEl.SetFont(game.gameType.GetFont());
-            questEl.SetFontSize(UIScaler.GetSmallFont());
-            questEl.SetBGColor(Color.clear);
-            DisableRaycast(questEl);
+            Label questLabel = new Label(data.quest_name);
+            questLabel.AddToClassList("valk-save-quest");
+            questLabel.pickingMode = PickingMode.Ignore;
+
+            info.Add(header);
+            info.Add(questLabel);
+            card.Add(info);
+            return card;
         }
 
-        private void DrawEmptySaveSlot(UIWidgetCell cell, int slotIdx)
+        private VisualElement BuildEmptySaveCard(int slotIdx)
         {
-            string label = SAVE.Translate() + " " + slotIdx + " — Empty";
-            UIWidgets.Button(cell.X, cell.Y, cell.W, cell.H, label, delegate { Select(slotIdx); }, UIWidgetButtonStyle.Secondary);
-        }
-
-        private static void DisableRaycast(UIElement el)
-        {
-            foreach (Graphic g in el.GetTransform().GetComponentsInChildren<Graphic>(true))
-            {
-                g.raycastTarget = false;
-            }
+            Button emptyBtn = new Button();
+            emptyBtn.AddToClassList("valk-save-empty");
+            emptyBtn.text = SAVE.Translate() + " " + slotIdx + " — Empty";
+            emptyBtn.clicked += () => Select(slotIdx);
+            return emptyBtn;
         }
 
         public void Select(int num)

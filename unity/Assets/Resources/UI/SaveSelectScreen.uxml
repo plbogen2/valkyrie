@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="screen-root" class="valk-screen">
+        <ui:VisualElement name="panel" class="valk-panel valk-save-panel">
+            <ui:Label name="title-label" text="SELECT SAVE" class="valk-panel-title" />
+            <ui:VisualElement name="slots-container" class="valk-save-slots" />
+            <ui:VisualElement class="valk-footer">
+                <ui:Button name="cancel-btn" text="Back" class="valk-btn valk-btn-destructive" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

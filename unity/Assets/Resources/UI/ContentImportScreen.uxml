@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="screen-root" class="valk-screen">
+        <ui:VisualElement name="panel" class="valk-panel valk-import-panel">
+            <ui:Label name="title-label" text="IMPORT CONTENT" class="valk-panel-title" />
+            <ui:Label name="subtitle-label" text="" class="valk-import-subtitle" />
+            <ui:Button name="app-card" text="" class="valk-import-card" />
+            <ui:Button name="zip-card" text="" class="valk-import-card" />
+            <ui:VisualElement name="error-box" class="valk-import-error-box" style="display: none;">
+                <ui:Label name="error-title" text="ERROR" class="valk-import-error-title" />
+                <ui:Label name="error-detail" text="" class="valk-import-error-detail" />
+            </ui:VisualElement>
+            <ui:VisualElement class="valk-footer">
+                <ui:Button name="back-btn" text="Back" class="valk-btn valk-btn-destructive" />
+                <ui:Button name="continue-btn" text="Continue" class="valk-btn" style="display: none;" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

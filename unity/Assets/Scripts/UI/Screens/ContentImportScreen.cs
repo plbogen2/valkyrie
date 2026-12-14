@@ -2,7 +2,9 @@
 using System.IO;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
+using Assets.Scripts.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 using ValkyrieTools;
 
 namespace Assets.Scripts.UI.Screens
@@ -22,6 +24,8 @@ namespace Assets.Scripts.UI.Screens
         private static readonly StringKey D2E_NAME               = new StringKey("val", "D2E_NAME");
         private static readonly StringKey MOM_NAME               = new StringKey("val", "MOM_NAME");
 
+        private VisualElement root;
+
         public ContentImportScreen(string gameType, bool needImport)
         {
             this.gameType = gameType;
@@ -33,75 +37,51 @@ namespace Assets.Scripts.UI.Screens
         private void Draw()
         {
             Destroyer.Destroy();
+            root = UIDocumentHost.MountScreen("UI/ContentImportScreen");
+            if (root == null) return;
 
-            float centerX = (UIScaler.GetWidthUnits() - 30) / 2;
             bool appFound = ImportManager.ImportAvailable(gameType);
             bool isAndroid = Application.platform == RuntimePlatform.Android;
             bool isLinux   = Application.platform == RuntimePlatform.LinuxPlayer;
             string gameName = GetGameName();
 
-            // Back button
-            UIElement back = new UIElement();
-            back.SetLocation(1, UIScaler.GetBottom(-3), 8, 2);
-            back.SetText(CommonStringKeys.BACK, Color.red);
-            back.SetFontSize(UIScaler.GetMediumFont());
-            back.SetButton(OnBack);
-            back.SetBGColor(new Color(0, 0.03f, 0f));
-            new UIElementBorder(back, Color.red);
+            Label title = root.Q<Label>("title-label");
+            if (title != null) title.text = IMPORT_SCREEN_TITLE.Translate().ToUpperInvariant();
 
-            // Title
-            UIElement title = new UIElement();
-            title.SetLocation(centerX, 1, 30, 2);
-            title.SetText(IMPORT_SCREEN_TITLE);
-            title.SetFontSize(UIScaler.GetMediumFont());
-            title.SetBGColor(Color.clear);
+            Label subtitle = root.Q<Label>("subtitle-label");
+            if (subtitle != null) subtitle.text = string.Format(IMPORT_SCREEN_SUBTITLE.Translate(), gameName);
 
-            // Subtitle
-            UIElement subtitle = new UIElement();
-            subtitle.SetLocation(centerX, 3.5f, 30, 2.5f);
-            subtitle.SetText(string.Format(IMPORT_SCREEN_SUBTITLE.Translate(), gameName));
-            subtitle.SetFontSize(UIScaler.GetSmallFont());
-            subtitle.SetBGColor(Color.clear);
+            Button appCard = root.Q<Button>("app-card");
+            if (appCard != null)
+            {
+                if (isAndroid)
+                {
+                    appCard.style.display = DisplayStyle.None;
+                }
+                else
+                {
+                    bool active = !isLinux;
+                    string desc = isLinux ? IMPORT_LINUX_UNAVAILABLE.Translate() : IMPORT_FROM_APP_DESC.Translate();
+                    appCard.text = IMPORT_FROM_APP.Translate() + System.Environment.NewLine + desc;
+                    appCard.EnableInClassList("valk-import-card--disabled", !active);
+                    appCard.SetEnabled(active);
+                    if (active) appCard.clicked += OnImportFromApp;
+                }
+            }
 
-            if (!isAndroid)
-                DrawAppCard(centerX, 7f, appFound, isLinux);
-            DrawZipCard(centerX, 13f);
-        }
+            Button zipCard = root.Q<Button>("zip-card");
+            if (zipCard != null)
+            {
+                zipCard.text = IMPORT_FROM_ZIP.Translate() + System.Environment.NewLine + IMPORT_FROM_ZIP_DESC.Translate();
+                zipCard.clicked += OnImportFromZip;
+            }
 
-        private void DrawAppCard(float x, float y, bool appFound, bool isLinux)
-        {
-            bool active = !isLinux;
-            Color cardColor = active ? Color.white : Color.grey;
-
-            string desc = isLinux
-                ? IMPORT_LINUX_UNAVAILABLE.Translate()
-                : IMPORT_FROM_APP_DESC.Translate();
-
-            string cardText = IMPORT_FROM_APP.Translate()
-                + System.Environment.NewLine + desc;
-
-            UIElement card = new UIElement();
-            card.SetLocation(x, y, 30, 3f);
-            card.SetText(cardText, cardColor);
-            card.SetFontSize(UIScaler.GetSmallFont());
-            card.SetBGColor(new Color(0, 0.03f, 0f));
-            if (active)
-                card.SetButton(OnImportFromApp);
-            new UIElementBorder(card, cardColor);
-        }
-
-        private void DrawZipCard(float x, float y)
-        {
-            string cardText = IMPORT_FROM_ZIP.Translate()
-                + System.Environment.NewLine + IMPORT_FROM_ZIP_DESC.Translate();
-
-            UIElement card = new UIElement();
-            card.SetLocation(x, y, 30, 3f);
-            card.SetText(cardText);
-            card.SetFontSize(UIScaler.GetSmallFont());
-            card.SetButton(OnImportFromZip);
-            card.SetBGColor(new Color(0, 0.03f, 0f));
-            new UIElementBorder(card);
+            Button backBtn = root.Q<Button>("back-btn");
+            if (backBtn != null)
+            {
+                backBtn.text = CommonStringKeys.BACK.Translate();
+                backBtn.clicked += OnBack;
+            }
         }
 
         private void OnBack()
@@ -169,39 +149,32 @@ namespace Assets.Scripts.UI.Screens
 
         private void ShowImportError(string error)
         {
-            // Dark background panel
-            UIElement ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-15), UIScaler.GetVCenter(-8), 30, 16);
-            ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-            new UIElementBorder(ui);
+            root = UIDocumentHost.MountScreen("UI/ContentImportScreen");
+            if (root == null) return;
 
-            // Error heading
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-14), UIScaler.GetVCenter(-7), 28, 2);
-            ui.SetText(new StringKey("val", "ERROR"), Color.red);
-            ui.SetBGColor(Color.clear);
-            ui.SetFontSize(UIScaler.GetMediumFont());
+            Button appCard = root.Q<Button>("app-card");
+            if (appCard != null) appCard.style.display = DisplayStyle.None;
+            Button zipCard = root.Q<Button>("zip-card");
+            if (zipCard != null) zipCard.style.display = DisplayStyle.None;
 
-            // Error detail
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-14), UIScaler.GetVCenter(-4.5f), 28, 8);
-            ui.SetText(error, Color.white);
-            ui.SetBGColor(Color.clear);
-            ui.SetFontSize(UIScaler.GetSmallFont());
+            VisualElement errorBox = root.Q<VisualElement>("error-box");
+            if (errorBox != null) errorBox.style.display = DisplayStyle.Flex;
+            Label errTitle = root.Q<Label>("error-title");
+            if (errTitle != null) errTitle.text = new StringKey("val", "ERROR").Translate();
+            Label errDetail = root.Q<Label>("error-detail");
+            if (errDetail != null) errDetail.text = error ?? "";
 
-            // Return button
-            ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-6), UIScaler.GetVCenter(4.5f), 12, 2);
-            ui.SetText(CommonStringKeys.BACK);
-            ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-            ui.SetFont(Game.Get().gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetSmallFont());
-            ui.SetButton(delegate {
-                ImportManager.importError = null;
-                Game.Get().contentImport = null;
-                Game.Get().gameSelect.Draw();
-            });
-            new UIElementBorder(ui);
+            Button backBtn = root.Q<Button>("back-btn");
+            if (backBtn != null)
+            {
+                backBtn.text = CommonStringKeys.BACK.Translate();
+                backBtn.clicked += () =>
+                {
+                    ImportManager.importError = null;
+                    Game.Get().contentImport = null;
+                    Game.Get().gameSelect.Draw();
+                };
+            }
         }
 
         private void ShowImportSuccess()
@@ -212,20 +185,23 @@ namespace Assets.Scripts.UI.Screens
                 ImportManager.loadingScreen.UpdateDisplay($"<color=#008800><b>{successMessage}</b></color>");
             }
 
-            // Continue button
-            UIElement ui = new UIElement();
-            ui.SetLocation(UIScaler.GetHCenter(-6), 27f, 12, 2);
-            ui.SetText(CommonStringKeys.CONTINUE);
-            ui.SetBGColor(new Color(0.03f, 0.0f, 0f));
-            ui.SetFont(Game.Get().gameType.GetHeaderFont());
-            ui.SetFontSize(UIScaler.GetSmallFont());
-            ui.SetButton(delegate {
+            VisualElement modalLayer = UIDocumentHost.GetModalLayer();
+            if (modalLayer == null) return;
+
+            Button contBtn = new Button();
+            contBtn.AddToClassList("valk-btn");
+            contBtn.style.position = Position.Absolute;
+            contBtn.style.bottom = 48f;
+            contBtn.style.alignSelf = Align.Center;
+            contBtn.text = CommonStringKeys.CONTINUE.Translate();
+            contBtn.clicked += () =>
+            {
                 Destroyer.Dialog();
                 ImportManager.loadingScreen = null;
                 Game.Get().contentImport = null;
                 Game.Get().gameSelect.Draw();
-            });
-            new UIElementBorder(ui);
+            };
+            modalLayer.Add(contBtn);
         }
 
         private string GetGameName()
