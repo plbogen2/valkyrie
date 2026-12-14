@@ -478,3 +478,21 @@
     border-radius: 4px;
     flex-shrink: 0;
 }
+
+.valk-option-btn {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    margin-left: 0;
+    margin-right: 0;
+    margin-bottom: 14px;
+    font-size: 17px;
+}
+
+.valk-restart-note {
+    font-size: 13px;
+    color: #e06666;
+    margin-top: -8px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}

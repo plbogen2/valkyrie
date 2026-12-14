@@ -1,0 +1,43 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="screen-root" class="valk-screen">
+        <ui:VisualElement name="panel" class="valk-panel">
+            <ui:Label name="title-label" text="OPTIONS" class="valk-panel-title" />
+            <ui:VisualElement class="valk-columns">
+                <ui:VisualElement class="valk-col">
+                    <ui:Label name="general-header" text="General / Display" class="valk-section-header" />
+                    <ui:Label name="lang-label" text="LANGUAGE" class="valk-field-label" />
+                    <ui:Button name="lang-btn" text="English" class="valk-btn valk-btn-secondary valk-option-btn" />
+
+                    <ui:Label name="fallback-lang-label" text="FALLBACK LANGUAGE" class="valk-field-label" />
+                    <ui:Button name="fallback-lang-btn" text="None" class="valk-btn valk-btn-secondary valk-option-btn" />
+
+                    <ui:VisualElement name="resolution-group" class="valk-col" style="width: 100%;">
+                        <ui:Label name="resolution-label" text="RESOLUTION" class="valk-field-label" />
+                        <ui:Button name="resolution-btn" text="1920 x 1080" class="valk-btn valk-btn-secondary valk-option-btn" />
+                        <ui:Label name="restart-note" text="" class="valk-restart-note" />
+                        <ui:Toggle name="fullscreen-toggle" label="Fullscreen" class="valk-toggle" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="valk-col">
+                    <ui:Label name="audio-header" text="Music / Effects" class="valk-section-header" />
+                    <ui:Label name="music-label" text="MUSIC" class="valk-field-label" />
+                    <ui:Slider name="music-slider" low-value="0" high-value="1" value="1" class="valk-slider" />
+
+                    <ui:Label name="effects-label" text="EFFECTS" class="valk-field-label" />
+                    <ui:Slider name="effects-slider" low-value="0" high-value="1" value="1" class="valk-slider" />
+
+                    <ui:Label name="voice-label" text="VOICE" class="valk-field-label" />
+                    <ui:Slider name="voice-slider" low-value="0" high-value="1" value="1" class="valk-slider" />
+
+                    <ui:Toggle name="tts-toggle" label="Auto-TTS" class="valk-toggle" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="valk-footer">
+                <ui:Button name="back-btn" text="Back" class="valk-btn valk-btn-destructive" />
+                <ui:Button name="advanced-btn" text="Advanced Options" class="valk-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

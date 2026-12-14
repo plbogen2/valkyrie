@@ -1,13 +1,13 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 using ValkyrieTools;
 using Assets.Scripts.Content;
 using Assets.Scripts.UI;
-using Assets.Scripts.UI.Widgets;
+using Assets.Scripts.UI.Toolkit;
 
 namespace Assets.Scripts.UI.Screens
 {
@@ -29,10 +29,7 @@ namespace Assets.Scripts.UI.Screens
         private readonly StringKey ADVANCED_OPTIONS = new StringKey("val", "ADVANCED_OPTIONS");
 
         Game game = Game.Get();
-
-        public Slider musicSlide;
-        public Slider effectSlide;
-        public Slider voiceSlide;
+        private VisualElement root;
 
         public OptionsScreen()
         {
@@ -44,71 +41,68 @@ namespace Assets.Scripts.UI.Screens
         private void CreateElements()
         {
             UIThemeSprites.AddScreenBackdrop();
+            root = UIDocumentHost.MountScreen("UI/OptionsScreen");
+            if (root == null) return;
 
-            float totalW = UIScaler.GetWidthUnits();
-            float panelW = Mathf.Min(41.0f, totalW - 4.0f);
-            float panelH = 23.8f;
-            float panelX = (totalW - panelW) * 0.5f;
-            float panelY = 1.8f;
+            Label title = root.Q<Label>("title-label");
+            if (title != null) title.text = OPTIONS.Translate().ToUpperInvariant();
 
-            UIWidgets.Panel(panelX, panelY, panelW, panelH, OPTIONS.Translate());
+            BindLanguageElements();
+            BindResolutionAndFullScreenOptions();
+            BindAudioElements();
 
-            var grid = new UIWidgetGrid(panelX, panelY, panelW, panelH, columns: 2, rowGap: 0.40f);
-            float footerY = grid.CenterContentAndFooter(contentHeight: 16.05f, footerHeight: 2.2f, footerGap: 1.45f);
+            Button backBtn = root.Q<Button>("back-btn");
+            if (backBtn != null)
+            {
+                backBtn.text = CommonStringKeys.BACK.Translate();
+                backBtn.clicked += GameStateManager.MainMenu;
+            }
 
-            CreateLanguageElements(grid);
-            CreateFallbackLanguageElements(grid);
-            CreateResolutionAndFullScreenOptions(grid);
-            CreateAudioElements(grid);
-
-            float center = panelX + panelW * 0.5f;
-            float footerBtnW = Mathf.Min(14.4f, grid.ColumnWidth);
-            float footerGap = 1.2f;
-            UIWidgets.Button(
-                center - footerBtnW - footerGap * 0.5f,
-                footerY,
-                footerBtnW,
-                2.2f,
-                CommonStringKeys.BACK.Translate(),
-                GameStateManager.MainMenu,
-                UIWidgetButtonStyle.Destructive);
-            UIWidgets.Button(
-                center + footerGap * 0.5f,
-                footerY,
-                footerBtnW,
-                2.2f,
-                ADVANCED_OPTIONS.Translate(),
-                delegate { new AdvancedOptionsScreen(); },
-                UIWidgetButtonStyle.Primary);
+            Button advBtn = root.Q<Button>("advanced-btn");
+            if (advBtn != null)
+            {
+                advBtn.text = ADVANCED_OPTIONS.Translate();
+                advBtn.clicked += () => new AdvancedOptionsScreen();
+            }
         }
 
-        private void CreateLanguageElements(UIWidgetGrid grid)
+        private void BindLanguageElements()
         {
-            UIWidgetCell hdr = grid.NextCell(0, 1.85f, customGap: 0.45f);
-            UIWidgets.SectionHeader(hdr.X, hdr.Y, hdr.W, hdr.H, "General / Display");
+            Label langLabel = root.Q<Label>("lang-label");
+            if (langLabel != null) langLabel.text = LANGUAGE.Translate().ToUpperInvariant();
 
-            UIWidgetCell row = grid.NextCell(0, 3.25f);
-            CreateFieldLabel(row.X, row.Y, row.W, LANGUAGE.Translate());
-            UIWidgets.Button(row.X, row.Y + 1.25f, row.W, 2.0f, game.currentLang, OpenLanguageSelection, UIWidgetButtonStyle.Secondary);
+            Button langBtn = root.Q<Button>("lang-btn");
+            if (langBtn != null)
+            {
+                langBtn.text = game.currentLang;
+                langBtn.clicked += OpenLanguageSelection;
+            }
+
+            Label fbLabel = root.Q<Label>("fallback-lang-label");
+            if (fbLabel != null) fbLabel.text = FALLBACK_LANG.Translate().ToUpperInvariant();
+
+            Button fbBtn = root.Q<Button>("fallback-lang-btn");
+            if (fbBtn != null)
+            {
+                string currentFallback = game.fallbackLang ?? string.Empty;
+                fbBtn.text = string.IsNullOrEmpty(currentFallback) ? NONE.Translate() : currentFallback;
+                fbBtn.clicked += OpenFallbackLangSelection;
+            }
         }
 
-        private void CreateFallbackLanguageElements(UIWidgetGrid grid)
+        private void BindResolutionAndFullScreenOptions()
         {
-            UIWidgetCell row = grid.NextCell(0, 3.25f);
-            CreateFieldLabel(row.X, row.Y, row.W, FALLBACK_LANG.Translate());
-            string currentFallback = game.fallbackLang ?? string.Empty;
-            string displayLabel = string.IsNullOrEmpty(currentFallback) ? NONE.Translate() : currentFallback;
-            UIWidgets.Button(row.X, row.Y + 1.25f, row.W, 2.0f, displayLabel, OpenFallbackLangSelection, UIWidgetButtonStyle.Secondary);
-        }
-
-        private void CreateResolutionAndFullScreenOptions(UIWidgetGrid grid)
-        {
+            VisualElement resGroup = root.Q<VisualElement>("resolution-group");
             var p = Application.platform;
             bool isSupportedPlatform =
                 p == RuntimePlatform.WindowsPlayer || p == RuntimePlatform.OSXPlayer || p == RuntimePlatform.LinuxPlayer
                 || p == RuntimePlatform.WindowsEditor || p == RuntimePlatform.OSXEditor || p == RuntimePlatform.LinuxEditor;
 
-            if (!isSupportedPlatform) return;
+            if (!isSupportedPlatform)
+            {
+                if (resGroup != null) resGroup.style.display = DisplayStyle.None;
+                return;
+            }
 
             var resolutions = ResolutionManager.GetAvailableResolutions();
             int currentIndex = -1;
@@ -125,102 +119,108 @@ namespace Assets.Scripts.UI.Screens
             if (currentIndex < 0) currentIndex = 0;
 
             var cur = resolutions[currentIndex];
-            UIWidgetCell resRow = grid.NextCell(0, 3.25f, customGap: 1.30f);
-            CreateFieldLabel(resRow.X, resRow.Y, resRow.W, RESOLUTION.Translate());
-            UIWidgets.Button(
-                resRow.X,
-                resRow.Y + 1.25f,
-                resRow.W,
-                2.0f,
-                $"{cur.width} x {cur.height}",
-                delegate { OpenResolutionSelection(game, resolutions); },
-                UIWidgetButtonStyle.Secondary);
+            Label resLabel = root.Q<Label>("resolution-label");
+            if (resLabel != null) resLabel.text = RESOLUTION.Translate().ToUpperInvariant();
 
-            UIElement note = new UIElement();
-            note.SetLocation(resRow.X, resRow.Y + 3.30f, resRow.W, 1.15f);
-            note.SetText(RESTART_TO_APPLY, UITheme.Current.DestructiveInk);
-            note.SetBGColor(Color.clear);
-            note.SetFont(game.gameType.GetFont());
-            note.SetFontSize(UIScaler.GetSmallFont());
+            Button resBtn = root.Q<Button>("resolution-btn");
+            if (resBtn != null)
+            {
+                resBtn.text = $"{cur.width} x {cur.height}";
+                resBtn.clicked += () => OpenResolutionSelection(game, resolutions);
+            }
+
+            Label note = root.Q<Label>("restart-note");
+            if (note != null) note.text = RESTART_TO_APPLY.Translate();
 
             string configFs = game.config.data.Get("UserConfig", "fullscreen");
             bool isFs = !string.IsNullOrEmpty(configFs) ? configFs == "1" : ResolutionManager.IsFullscreen();
 
-            UIWidgetCell fsRow = grid.NextCell(0, 1.90f, customGap: 0f);
-            UIWidgets.Toggle(fsRow.X, fsRow.Y, fsRow.W, FULLSCREEN.Translate(), isFs, next =>
+            Toggle fsToggle = root.Q<Toggle>("fullscreen-toggle");
+            if (fsToggle != null)
             {
-                ResolutionManager.SetFullscreen(next);
-                game.config.data.Add("UserConfig", "fullscreen", next ? "1" : "0");
-                game.config.Save();
-                Game.Get().StartCoroutine(ReloadOptionsScreenNextFrame());
-            });
+                fsToggle.label = FULLSCREEN.Translate();
+                fsToggle.SetValueWithoutNotify(isFs);
+                fsToggle.RegisterValueChangedCallback(evt =>
+                {
+                    ResolutionManager.SetFullscreen(evt.newValue);
+                    game.config.data.Add("UserConfig", "fullscreen", evt.newValue ? "1" : "0");
+                    game.config.Save();
+                    Game.Get().StartCoroutine(ReloadOptionsScreenNextFrame());
+                });
+            }
         }
 
-        private void CreateAudioElements(UIWidgetGrid grid)
+        private void BindAudioElements()
         {
-            UIWidgetCell hdr = grid.NextCell(1, 1.85f, customGap: 0.45f);
-            UIWidgets.SectionHeader(hdr.X, hdr.Y, hdr.W, hdr.H, MUSIC.Translate() + " / " + EFFECTS.Translate());
+            Label hdr = root.Q<Label>("audio-header");
+            if (hdr != null) hdr.text = MUSIC.Translate() + " / " + EFFECTS.Translate();
 
-            UIWidgetCell musicRow = grid.NextCell(1, 3.25f);
+            Label musicLabel = root.Q<Label>("music-label");
+            if (musicLabel != null) musicLabel.text = MUSIC.Translate().ToUpperInvariant();
             float mVolume = ReadFloatConfig("music", 1f);
-            UIWidgetSlider musicWidget = UIWidgets.Slider(musicRow.X, musicRow.Y, musicRow.W, MUSIC.Translate(), 0f, 1f, mVolume, val =>
+            Slider musicSlider = root.Q<Slider>("music-slider");
+            if (musicSlider != null)
             {
-                game.config.data.Add("UserConfig", "music", val.ToString());
-                game.config.Save();
-                game.audioControl.audioSource.volume = val;
-                game.audioControl.musicVolume = val;
-            });
-            musicSlide = musicWidget.Slider;
+                musicSlider.SetValueWithoutNotify(mVolume);
+                musicSlider.RegisterValueChangedCallback(evt =>
+                {
+                    game.config.data.Add("UserConfig", "music", evt.newValue.ToString(CultureInfo.InvariantCulture));
+                    game.config.Save();
+                    game.audioControl.audioSource.volume = evt.newValue;
+                    game.audioControl.musicVolume = evt.newValue;
+                });
+            }
 
-            UIWidgetCell fxRow = grid.NextCell(1, 3.25f);
+            Label fxLabel = root.Q<Label>("effects-label");
+            if (fxLabel != null) fxLabel.text = EFFECTS.Translate().ToUpperInvariant();
             float eVolume = ReadFloatConfig("effects", 1f);
-            UIWidgetSlider effectWidget = UIWidgets.Slider(fxRow.X, fxRow.Y, fxRow.W, EFFECTS.Translate(), 0f, 1f, eVolume, val =>
+            Slider fxSlider = root.Q<Slider>("effects-slider");
+            if (fxSlider != null)
             {
-                game.config.data.Add("UserConfig", "effects", val.ToString());
-                game.config.Save();
-                game.audioControl.effectVolume = val;
-            });
-            effectSlide = effectWidget.Slider;
-            EventTrigger.Entry entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
-            entry.callback.AddListener(delegate { PlayTestSound(); });
-            effectWidget.Root.AddComponent<EventTrigger>().triggers.Add(entry);
+                fxSlider.SetValueWithoutNotify(eVolume);
+                fxSlider.RegisterValueChangedCallback(evt =>
+                {
+                    game.config.data.Add("UserConfig", "effects", evt.newValue.ToString(CultureInfo.InvariantCulture));
+                    game.config.Save();
+                    game.audioControl.effectVolume = evt.newValue;
+                });
+                fxSlider.RegisterCallback<PointerUpEvent>(_ => PlayTestSound());
+            }
 
-            UIWidgetCell voiceRow = grid.NextCell(1, 3.25f, customGap: 1.30f);
+            Label voiceLabel = root.Q<Label>("voice-label");
+            if (voiceLabel != null) voiceLabel.text = "VOICE";
             float vVolume = Audio.ResolveVoiceVolume(game.config.data.Get("UserConfig", "voice"), eVolume);
-            UIWidgetSlider voiceWidget = UIWidgets.Slider(voiceRow.X, voiceRow.Y, voiceRow.W, "Voice", 0f, 1f, vVolume, val =>
+            Slider voiceSlider = root.Q<Slider>("voice-slider");
+            if (voiceSlider != null)
             {
-                game.config.data.Add("UserConfig", "voice", val.ToString());
-                game.config.Save();
-                game.audioControl.voiceVolume = val;
-            });
-            voiceSlide = voiceWidget.Slider;
+                voiceSlider.SetValueWithoutNotify(vVolume);
+                voiceSlider.RegisterValueChangedCallback(evt =>
+                {
+                    game.config.data.Add("UserConfig", "voice", evt.newValue.ToString(CultureInfo.InvariantCulture));
+                    game.config.Save();
+                    game.audioControl.voiceVolume = evt.newValue;
+                });
+            }
 
-            UIWidgetCell ttsRow = grid.NextCell(1, 1.90f, customGap: 0f);
-            bool ttsOn = game.config.data.Get("UserConfig", "tts") == "1";
-            UIWidgets.Toggle(ttsRow.X, ttsRow.Y, ttsRow.W, "Auto-TTS", ttsOn, next =>
+            Toggle ttsToggle = root.Q<Toggle>("tts-toggle");
+            if (ttsToggle != null)
             {
-                game.config.data.Add("UserConfig", "tts", next ? "1" : "0");
-                game.config.Save();
-                if (next) TextToSpeech.WarmUp(Application.temporaryCachePath);
-                else TextToSpeech.Stop();
-            });
+                ttsToggle.SetValueWithoutNotify(game.config.data.Get("UserConfig", "tts") == "1");
+                ttsToggle.RegisterValueChangedCallback(evt =>
+                {
+                    game.config.data.Add("UserConfig", "tts", evt.newValue ? "1" : "0");
+                    game.config.Save();
+                    if (evt.newValue) TextToSpeech.WarmUp(Application.temporaryCachePath);
+                    else TextToSpeech.Stop();
+                });
+            }
         }
 
         private float ReadFloatConfig(string key, float fallback)
         {
             string raw = game.config.data.Get("UserConfig", key);
             if (string.IsNullOrEmpty(raw)) return fallback;
-            return float.TryParse(raw, out float v) ? v : fallback;
-        }
-
-        private void CreateFieldLabel(float x, float y, float w, string label)
-        {
-            UIElement el = new UIElement();
-            el.SetLocation(x, y, w, 1.2f);
-            el.SetText(label.ToUpperInvariant(), UITheme.Current.MutedInk);
-            el.SetBGColor(Color.clear);
-            el.SetFont(game.gameType.GetHeaderFont());
-            el.SetFontSize(UIScaler.GetSmallFont());
+            return float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : fallback;
         }
 
         private static void OpenResolutionSelection(Game game, List<Resolution> resolutions)
