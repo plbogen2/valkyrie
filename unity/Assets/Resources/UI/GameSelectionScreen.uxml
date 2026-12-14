@@ -1,0 +1,54 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="GameSelectionScreenRoot" class="valk-screen valk-gamesel-screen">
+        <!-- Split Backdrop -->
+        <ui:VisualElement class="valk-gamesel-bg-row" picking-mode="Ignore">
+            <ui:VisualElement class="valk-gamesel-bg-half" picking-mode="Ignore">
+                <ui:Image name="BgD2E" class="valk-gamesel-bg-img" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="valk-gamesel-bg-divider" picking-mode="Ignore" />
+            <ui:VisualElement class="valk-gamesel-bg-half" picking-mode="Ignore">
+                <ui:Image name="BgMoM" class="valk-gamesel-bg-img" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="valk-fullscreen-scrim" picking-mode="Ignore" />
+
+        <!-- Foreground Layout -->
+        <ui:VisualElement class="valk-gamesel-foreground" picking-mode="Ignore">
+            <ui:VisualElement class="valk-gamesel-top" picking-mode="Ignore">
+                <ui:Image name="BannerImg" class="valk-gamesel-banner" picking-mode="Ignore" />
+                <ui:Label name="VersionLabel" text="" class="valk-gamesel-version" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="valk-gamesel-cards-row" picking-mode="Ignore">
+                <!-- D2E Card -->
+                <ui:VisualElement name="D2ECard" class="valk-gamesel-card valk-gamesel-card--descent">
+                    <ui:Label name="D2ETitle" text="" class="valk-gamesel-card-title" picking-mode="Ignore" />
+                    <ui:Button name="D2EPrimaryBtn" text="" class="valk-btn valk-gamesel-primary-btn valk-gamesel-primary-btn--descent" />
+                    <ui:Button name="D2ESecondaryBtn" text="" class="valk-btn valk-gamesel-secondary-btn" />
+                    <ui:Label name="D2EStatusBadge" text="" class="valk-gamesel-badge" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <!-- MoM Card -->
+                <ui:VisualElement name="MoMCard" class="valk-gamesel-card valk-gamesel-card--mom">
+                    <ui:Label name="MoMTitle" text="" class="valk-gamesel-card-title" picking-mode="Ignore" />
+                    <ui:Button name="MoMPrimaryBtn" text="" class="valk-btn valk-gamesel-primary-btn valk-gamesel-primary-btn--mom" />
+                    <ui:Button name="MoMSecondaryBtn" text="" class="valk-btn valk-gamesel-secondary-btn" />
+                    <ui:Label name="MoMStatusBadge" text="" class="valk-gamesel-badge" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="valk-gamesel-bottom" picking-mode="Ignore">
+                <ui:VisualElement class="valk-gamesel-bottom-slot-left" picking-mode="Ignore">
+                    <ui:Button name="ExitBtn" text="Exit" class="valk-btn valk-btn-danger valk-gamesel-exit-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="valk-gamesel-bottom-slot-center" picking-mode="Ignore">
+                    <ui:Toggle name="RememberToggle" label="Remember Choice" class="valk-toggle valk-gamesel-remember-toggle" />
+                </ui:VisualElement>
+                <ui:VisualElement class="valk-gamesel-bottom-slot-right" picking-mode="Ignore">
+                    <ui:Button name="NewVersionBtn" text="" class="valk-btn valk-gamesel-newversion-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

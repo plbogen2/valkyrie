@@ -1189,3 +1189,207 @@
     width: 100%;
     margin-bottom: 8px;
 }
+
+.valk-gamesel-screen {
+    padding: 0;
+}
+
+.valk-gamesel-bg-row {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: row;
+}
+
+.valk-gamesel-bg-half {
+    flex-grow: 1;
+    height: 100%;
+    background-color: #000000;
+    overflow: hidden;
+}
+
+.valk-gamesel-bg-img {
+    width: 100%;
+    height: 100%;
+}
+
+.valk-gamesel-bg-divider {
+    width: 2px;
+    height: 100%;
+    background-color: rgba(255, 255, 255, 0.16);
+    flex-shrink: 0;
+}
+
+.valk-gamesel-foreground {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 28px 36px 28px 36px;
+}
+
+.valk-gamesel-top {
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+    height: 220px;
+    flex-shrink: 0;
+}
+
+.valk-gamesel-banner {
+    width: 520px;
+    height: 200px;
+}
+
+.valk-gamesel-version {
+    position: absolute;
+    right: 8px;
+    top: 0;
+    font-size: 16px;
+    color: rgba(191, 204, 224, 0.85);
+    -unity-text-align: middle-right;
+}
+
+.valk-gamesel-cards-row {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    flex-grow: 1;
+}
+
+.valk-gamesel-card {
+    width: 540px;
+    max-width: 44%;
+    padding: 28px 32px 28px 32px;
+    margin-left: 28px;
+    margin-right: 28px;
+    background-color: rgba(14, 18, 26, 0.90);
+    border-width: 2px;
+    border-radius: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    flex-shrink: 0;
+}
+
+.valk-gamesel-card--descent {
+    border-color: #4f6f8f;
+}
+
+.valk-gamesel-card--mom {
+    border-color: #8c6d32;
+}
+
+.valk-gamesel-card-title {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: #f0ece1;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    min-height: 76px;
+    margin-bottom: 20px;
+    flex-shrink: 0;
+}
+
+.valk-gamesel-primary-btn {
+    height: 64px;
+    font-size: 24px;
+    margin-left: 0;
+    margin-right: 0;
+    margin-bottom: 14px;
+    border-width: 2px;
+}
+
+.valk-gamesel-primary-btn--descent {
+    border-color: #6ea8e5;
+}
+
+.valk-gamesel-primary-btn--mom {
+    border-color: #44c7a8;
+}
+
+.valk-gamesel-secondary-btn {
+    height: 44px;
+    font-size: 16px;
+    margin-left: 0;
+    margin-right: 0;
+    color: #b8b4aa;
+}
+
+.valk-gamesel-badge {
+    min-height: 44px;
+    padding: 8px 12px 8px 12px;
+    font-size: 16px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    background-color: rgba(30, 34, 44, 0.92);
+    border-width: 1px;
+    border-color: #5a5243;
+    border-radius: 5px;
+    color: #f0ece1;
+    flex-shrink: 0;
+}
+
+.valk-gamesel-badge--error {
+    background-color: rgba(120, 28, 28, 0.85);
+    border-color: #e05c5c;
+    color: #ffd6d6;
+}
+
+.valk-gamesel-bottom {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    flex-shrink: 0;
+}
+
+.valk-gamesel-bottom-slot-left {
+    width: 30%;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+}
+
+.valk-gamesel-bottom-slot-center {
+    width: 40%;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.valk-gamesel-bottom-slot-right {
+    width: 30%;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.valk-gamesel-exit-btn {
+    min-width: 150px;
+    height: 46px;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.valk-gamesel-remember-toggle {
+    background-color: rgba(18, 22, 30, 0.88);
+    border-width: 1px;
+    border-color: #6b5835;
+    border-radius: 6px;
+    padding: 8px 16px 8px 16px;
+    margin-bottom: 0;
+}
+
+.valk-gamesel-newversion-btn {
+    background-color: #082410;
+    border-color: #44d468;
+    color: #66ff88;
+    height: 44px;
+    margin-left: 0;
+    margin-right: 0;
+}
